@@ -11,7 +11,7 @@ export function exemple() {
       tache('Déposer le dossier à la mairie', j(-1), { nb_reports: 1 }),
       tache('Appeler le garagiste', t, { heure: '10:00:00' }),
       tache('Payer le forfait téléphone', t, { repetition: 'mois', repetition_valeur: Number(t.slice(8)), montant_prevu: 1000, categorie: 'telephone' }),
-      tache('Envoyer le plan à Zinou', j(1), { par_claude: true, heure: '09:30:00' }),
+      tache('Envoyer le plan au client', j(1), { par_claude: true, heure: '09:30:00' }),
       tache('Faire le plein', j(1), { repetition: 'semaine', repetition_valeur: 6 }),
       tache('Acheter un cadeau pour maman', j(4)),
     ],
@@ -21,7 +21,7 @@ export function exemple() {
       { id: uid(), sens: 'promesse', personne: 'Sofiane', description: "M'aider pour le déménagement", echeance: j(20), statut: 'en_cours', par_claude: false, supprime: false },
     ],
     mouvements: [
-      mv('depart', 27421, j(-20), { note: 'Argent de départ' }),
+      mv('depart', 25000, j(-20), { note: 'Argent de départ' }),
       mv('revenu', 85000, j(-15), { categorie: 'salaire' }),
       mv('depense', 4500, j(-14), { categorie: 'courses' }),
       mv('depense', 2000, j(-12), { categorie: 'transport' }),

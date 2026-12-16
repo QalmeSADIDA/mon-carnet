@@ -19,7 +19,7 @@ Mahmoud dit par ex. « ajoute à mes tâches : … pour samedi ». Claude écrit
 
 Exemples SQL :
 ```sql
-insert into taches (titre, date, heure, par_claude) values ('Envoyer le plan à Zinou', '2026-12-20', '10:00', true);
+insert into taches (titre, date, heure, par_claude) values ('Envoyer le plan au client', '2026-12-20', '10:00', true);
 insert into mouvements (type, montant, categorie, date, par_claude) values ('depense', 500, 'sorties', current_date, true);
 insert into engagements (sens, personne, montant, echeance, par_claude) values ('je_dois', 'Karim', 10000, '2027-02-15', true);
 select total from solde; -- argent disponible
