@@ -323,3 +323,6 @@ button:not(:disabled):active { transform: scale(.96); }
 .eng-fiche .eng-dates { margin-top: 6px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .date-pret { color: var(--vert); font-weight: 700; padding: 2px 0; font-size: 13px; }
 .eng-fiche .champ { margin: 8px 0 0; }
+.carte.tache, .carte.engagement { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.carte.engagement:active { transform: scale(.99); transition: transform 400ms ease-out; }
+.titre-promesse { font-size: 18px; font-weight: 700; margin-top: 6px; }

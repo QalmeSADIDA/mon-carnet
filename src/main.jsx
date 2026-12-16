@@ -244,12 +244,12 @@ function App() {
         ))}
       </nav>
 
-      {feuille?.type === 'menu' && <MenuAjout onFermer={fermer} onChoix={(t) => setFeuille({ type: t })} />}
-      {feuille?.type === 'tache' && <NouvelleTache onFermer={fermer} onFait={fait} />}
+      {feuille?.type === 'menu' && <MenuAjout onFermer={fermer} onChoix={(t) => ouvrir(t)} />}
+      {feuille?.type === 'tache' && <NouvelleTache initial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'reporter' && <Reporter tache={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'depense' && <Depense initial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'revenu' && <Revenu typeInitial={feuille.data} onFermer={fermer} onFait={fait} />}
-      {feuille?.type === 'engagement' && <NouvelEngagement onFermer={fermer} onFait={fait} />}
+      {feuille?.type === 'engagement' && <NouvelEngagement initial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'partiel' && <Partiel eng={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'personne' && <FichePersonne nom={feuille.data} data={data} onFermer={fermer} />}
       {propositions && <Propositions onFermer={() => setPropositions(false)} aller={(o) => { setPropositions(false); setEcran(null); setOnglet(o) }} />}

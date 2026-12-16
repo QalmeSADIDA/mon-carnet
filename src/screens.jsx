@@ -1,6 +1,6 @@
 // Les écrans principaux : Aujourd'hui, Bilan du soir, Argent, Engagements, Tableau de bord.
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { Puces, Vide, demander, vibre, useCompteur, Confettis, Nouveau } from './ui.jsx'
+import { Puces, Vide, demander, vibre, useCompteur, Confettis, Nouveau, useAppuiLong } from './ui.jsx'
 import {
   today, addDays, fmtDate, fmtHeure, fmtDA, fmtMois, cat, rev, SENS, libelleRepetition, trierTaches,
   tachesActives, periode, statsPeriode, evolutionMensuelle, total, signe, MOIS_LONGS, parse,
@@ -10,15 +10,17 @@ import { marquerFait, supprimer, reglerEngagement, reporterEngagement, instantan
 import { interpreter } from './saisie.js'
 
 // ---------- Une ligne de tâche ----------
-function LigneTache({ t, onReporter, onFait, mode = 'normal' }) {
+function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal' }) {
   const [faite, setFaite] = useState(false)
+  const long = useAppuiLong(() => onModifier && onModifier(t))
   const [dx, setDx] = useState(0)
   const depart = useRef(null)
   const valider = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 260) }
   // 🆕 Proposition 1 : balayer la carte (droite = fait, gauche = reporter)
   const SEUIL = 90
-  const bas = (e) => { depart.current = { x: e.clientX, y: e.clientY, actif: false } }
+  const bas = (e) => { long.onPointerDown(e); depart.current = { x: e.clientX, y: e.clientY, actif: false } }
   const bouge = (e) => {
+    long.onPointerMove(e)
     const d = depart.current
     if (!d) return
     const x = e.clientX - d.x
@@ -26,6 +28,7 @@ function LigneTache({ t, onReporter, onFait, mode = 'normal' }) {
     if (d.actif) { setDx(Math.max(-140, Math.min(140, x))); if (Math.abs(x) > SEUIL && Math.abs(dx) <= SEUIL) vibre() }
   }
   const haut = () => {
+    long.onPointerUp()
     const d = depart.current
     depart.current = null
     if (!d?.actif) return
@@ -38,7 +41,7 @@ function LigneTache({ t, onReporter, onFait, mode = 'normal' }) {
       </div>
     <div class={`carte tache ${t.date && t.date < today() ? 'retard' : ''} ${faite ? 'faite' : ''} ${dx ? 'glisse' : ''}`}
       style={dx ? { transform: `translateX(${dx}px)` } : undefined}
-      onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
+      onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} onContextMenu={long.onContextMenu}>
       <div class="tache-texte">
         <div class="tache-titre">{t.titre}</div>
         <div class="badges">
@@ -161,7 +164,7 @@ export function Aujourdhui({ data, ouvrir, toast }) {
         <section key={g.titre}>
           <h3>{g.titre} <span class="compte">{g.liste.length}</span></h3>
           {g.liste.map((t) => (
-            <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} />
+            <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('tache', x)} />
           ))}
         </section>
       ))}
@@ -198,7 +201,7 @@ export function Bilan({ data, ouvrir, toast, retour }) {
       <section>
         <h3>1. Aujourd'hui — c'est fait ?</h3>
         {!aValider.length && !engAValider.length && <p class="aide">✔️ Rien à valider.</p>}
-        {aValider.map((t) => <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} />)}
+        {aValider.map((t) => <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('tache', x)} />)}
         {engAValider.map((e) => (
           <div class="carte tache retard" key={e.id}>
             <div class="tache-texte"><div class="tache-titre">{SENS[e.sens].emoji} {SENS[e.sens].court} {e.personne}</div><div class="badges"><span class="badge rouge">Échéance {fmtDate(e.echeance)}</span>{e.montant && <span class="badge">{fmtDA(e.montant)}</span>}</div></div>
@@ -213,7 +216,7 @@ export function Bilan({ data, ouvrir, toast, retour }) {
       <section>
         <h3>2. Demain — on garde ?</h3>
         {!pourDemain.length && <p class="aide">{gardees.length ? '👍 Demain est prêt.' : "Rien de prévu demain. Touche + pour ajouter."}</p>}
-        {pourDemain.map((t) => <LigneTache key={t.id} t={t} mode="garder" onFait={(x) => setGardees([...gardees, x.id])} onReporter={(x) => ouvrir('reporter', x)} />)}
+        {pourDemain.map((t) => <LigneTache key={t.id} t={t} mode="garder" onFait={(x) => setGardees([...gardees, x.id])} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('tache', x)} />)}
       </section>
 
       {argent7.length > 0 && (
@@ -309,14 +312,11 @@ export function Argent({ data, ouvrir, toast }) {
 }
 
 // ---------- Engagements ----------
-export function Engagements({ data, ouvrir, toast }) {
-  const [voirRegles, setVoirRegles] = useState(false)
-  const engs = data.engagements.filter((e) => !e.supprime)
-  const enCours = engs.filter((e) => e.statut === 'en_cours').sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999'))
-  const regles = engs.filter((e) => e.statut === 'regle')
-  const somme = (sens) => enCours.filter((e) => e.sens === sens).reduce((s, e) => s + Number(e.montant || 0) - Number(e.rembourse || 0), 0)
-  const Carte = ({ e }) => (
-    <div class={`carte engagement ${e.echeance && e.echeance < today() && e.statut === 'en_cours' ? 'retard' : ''}`}>
+// Carte d'un engagement : appui long = modifier
+function CarteEngagement({ e, ouvrir, toast }) {
+  const long = useAppuiLong(() => ouvrir('engagement', e))
+  return (
+    <div class={`carte engagement ${e.echeance && e.echeance < today() && e.statut === 'en_cours' ? 'retard' : ''}`} {...long}>
       <div class="tache-texte">
         <button class="tache-titre lien-personne" onClick={() => ouvrir('personne', e.personne)}>{SENS[e.sens].emoji} {SENS[e.sens].court} <u>{e.personne}</u> ›</button>
         <div class="badges">
@@ -341,6 +341,14 @@ export function Engagements({ data, ouvrir, toast }) {
       )}
     </div>
   )
+}
+
+export function Engagements({ data, ouvrir, toast }) {
+  const [voirRegles, setVoirRegles] = useState(false)
+  const engs = data.engagements.filter((e) => !e.supprime)
+  const enCours = engs.filter((e) => e.statut === 'en_cours').sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999'))
+  const regles = engs.filter((e) => e.statut === 'regle')
+  const somme = (sens) => enCours.filter((e) => e.sens === sens).reduce((s, e) => s + Number(e.montant || 0) - Number(e.rembourse || 0), 0)
   return (
     <div class="ecran">
       <div class="grille-2">
@@ -348,13 +356,13 @@ export function Engagements({ data, ouvrir, toast }) {
         <div class="carte chiffre"><small>On me doit</small><b class="vert">{fmtDA(somme('on_me_doit'))}</b></div>
       </div>
       <button class="btn-secondaire" onClick={() => ouvrir('engagement')}>＋ Nouvel engagement</button>
-      <p class="aide">Touche un nom pour voir sa fiche <Nouveau n={7} /></p>
+      <p class="aide">Touche un nom pour voir sa fiche · reste appuyé sur une carte pour la modifier <Nouveau n={7} /></p>
       {enCours.length === 0 && <Vide emoji="🤝" texte="Aucun engagement en cours." />}
-      {enCours.map((e) => <Carte key={e.id} e={e} />)}
+      {enCours.map((e) => <CarteEngagement key={e.id} e={e} ouvrir={ouvrir} toast={toast} />)}
       {regles.length > 0 && (
         <>
           <button class="lien" onClick={() => setVoirRegles(!voirRegles)}>{voirRegles ? 'Masquer' : 'Voir'} les réglés ({regles.length})</button>
-          {voirRegles && regles.map((e) => <Carte key={e.id} e={e} />)}
+          {voirRegles && regles.map((e) => <CarteEngagement key={e.id} e={e} ouvrir={ouvrir} toast={toast} />)}
         </>
       )}
     </div>

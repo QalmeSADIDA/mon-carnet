@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks'
 import { Feuille, Puces, Pave, Montant, ChoixDate, vibre, Nouveau, demander } from './ui.jsx'
 import { CATEGORIES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, depensesFavorites, signe } from './logic.js'
-import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut } from './store.js'
+import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut, enregistrer, supprimer, modifierEngagement, supprimerEngagement } from './store.js'
 import { Share } from '@capacitor/share'
 import { Capacitor } from '@capacitor/core'
 
@@ -34,25 +34,27 @@ export function MenuAjout({ onChoix, onFermer }) {
   )
 }
 
-export function NouvelleTache({ onFermer, onFait }) {
-  const [titre, setTitre] = useState('')
-  const [date, setDate] = useState(today())
-  const [avecHeure, setAvecHeure] = useState(false)
-  const [heure, setHeure] = useState('09:00')
-  const [rappel, setRappel] = useState(60)
-  const [repete, setRepete] = useState(false)
-  const [rep, setRep] = useState('semaine')
-  const [repVal, setRepVal] = useState(new Date().getDay())
-  const [joursX, setJoursX] = useState(15)
-  const [jourMois, setJourMois] = useState(new Date().getDate())
-  const [avecMontant, setAvecMontant] = useState(false)
-  const [montant, setMontant] = useState('')
-  const [categorie, setCategorie] = useState('divers')
+// Sert à créer une tâche, ou à la modifier quand « initial » est fourni (appui long sur une tâche)
+export function NouvelleTache({ onFermer, onFait, initial }) {
+  const i = initial || {}
+  const [titre, setTitre] = useState(i.titre || '')
+  const [date, setDate] = useState(initial ? i.date ?? null : today())
+  const [avecHeure, setAvecHeure] = useState(!!i.heure)
+  const [heure, setHeure] = useState(i.heure ? i.heure.slice(0, 5) : '09:00')
+  const [rappel, setRappel] = useState(i.rappel_avant_min ?? 60)
+  const [repete, setRepete] = useState(!!i.repetition)
+  const [rep, setRep] = useState(i.repetition || 'semaine')
+  const [repVal, setRepVal] = useState(i.repetition === 'semaine' ? i.repetition_valeur : new Date().getDay())
+  const [joursX, setJoursX] = useState(i.repetition === 'x_jours' ? i.repetition_valeur : 15)
+  const [jourMois, setJourMois] = useState(i.repetition === 'mois' ? i.repetition_valeur : new Date().getDate())
+  const [avecMontant, setAvecMontant] = useState(Number(i.montant_prevu) > 0)
+  const [montant, setMontant] = useState(i.montant_prevu ? String(Number(i.montant_prevu)) : '')
+  const [categorie, setCategorie] = useState(i.categorie || 'divers')
 
   const valider = () => {
     if (!titre.trim()) return
     const valeurRep = rep === 'semaine' ? repVal : rep === 'mois' ? jourMois : rep === 'x_jours' ? joursX : null
-    const t = ajouterTache({
+    const champs = {
       titre: titre.trim(),
       date: repete && !date ? premiereDate(rep, valeurRep) : date,
       heure: avecHeure ? `${heure}:00` : null,
@@ -61,13 +63,14 @@ export function NouvelleTache({ onFermer, onFait }) {
       repetition_valeur: repete ? valeurRep : null,
       montant_prevu: avecMontant && Number(montant) > 0 ? Number(montant) : null,
       categorie: avecMontant ? categorie : null,
-    })
-    onFait(`Tâche ajoutée : ${t.titre}`)
+    }
+    if (initial) { enregistrer('taches', { id: initial.id, ...champs }); onFait(`Tâche modifiée : ${champs.titre}`) }
+    else { const t = ajouterTache(champs); onFait(`Tâche ajoutée : ${t.titre}`) }
   }
 
   return (
-    <Feuille titre="Nouvelle tâche" onFermer={onFermer}>
-      <input class="champ grand" placeholder="Quoi ?" value={titre} onInput={(e) => setTitre(e.currentTarget.value)} autoFocus />
+    <Feuille titre={initial ? '✏️ Modifier la tâche' : 'Nouvelle tâche'} onFermer={onFermer}>
+      <input class="champ grand" placeholder="Quoi ?" value={titre} onInput={(e) => setTitre(e.currentTarget.value)} autoFocus={!initial} />
 
       <h3>Quand ?</h3>
       <ChoixDate valeur={date} onChoix={setDate} options={optionsDate()} />
@@ -116,7 +119,8 @@ export function NouvelleTache({ onFermer, onFait }) {
         </div>
       )}
 
-      <button class="btn-principal" disabled={!titre.trim()} onClick={valider}>Ajouter la tâche</button>
+      <button class="btn-principal" disabled={!titre.trim()} onClick={valider}>{initial ? 'Enregistrer les changements' : 'Ajouter la tâche'}</button>
+      {initial && <button class="lien danger" onClick={() => { if (demander('Supprimer cette tâche ?')) { supprimer('taches', initial); onFait(`Tâche supprimée : ${initial.titre}`) } }}>🗑 Supprimer la tâche</button>}
     </Feuille>
   )
 }
@@ -205,18 +209,20 @@ export function Revenu({ onFermer, onFait, typeInitial }) {
   )
 }
 
-export function NouvelEngagement({ onFermer, onFait }) {
+// Sert à créer un engagement, ou à le modifier quand « initial » est fourni (appui long)
+export function NouvelEngagement({ onFermer, onFait, initial }) {
   const t = today()
-  const [sens, setSens] = useState(null)
-  const [personne, setPersonne] = useState('')
-  const [montant, setMontant] = useState('')
-  const [echeance, setEcheance] = useState(addDays(t, 7))
-  const [dateDebut, setDateDebut] = useState(t)
-  const [description, setDescription] = useState('')
+  const i = initial || {}
+  const [sens, setSens] = useState(i.sens || null)
+  const [personne, setPersonne] = useState(i.personne || '')
+  const [montant, setMontant] = useState(i.montant ? String(Number(i.montant)) : '')
+  const [echeance, setEcheance] = useState(initial ? i.echeance ?? null : addDays(t, 7))
+  const [dateDebut, setDateDebut] = useState(i.date_debut || t)
+  const [description, setDescription] = useState(i.description || '')
   const [bouge, setBouge] = useState(true)
   const ok = sens && personne.trim() && (sens === 'promesse' || Number(montant) > 0 || description.trim())
   return (
-    <Feuille titre="🤝 Engagement" onFermer={onFermer}>
+    <Feuille titre={initial ? '✏️ Modifier' : '🤝 Engagement'} onFermer={onFermer}>
       <div class="grille-3">
         {Object.entries(SENS).map(([id, s]) => (
           <button key={id} class={`gros-bouton ${sens === id ? 'actif' : ''}`} onClick={() => setSens(id)}><span class="emoji-l">{s.emoji}</span>{s.label}</button>
@@ -240,16 +246,18 @@ export function NouvelEngagement({ onFermer, onFait }) {
             { id: '2s', label: '2 semaines', date: addDays(t, 14) },
             { id: '1m', label: '1 mois', date: addDays(t, 30) },
           ]} />
-          {sens !== 'promesse' && Number(montant) > 0 && (
+          {!initial && sens !== 'promesse' && Number(montant) > 0 && (
             <>
               <h3>{sens === 'je_dois' ? "Cet argent est-il dans mon total ?" : "Cet argent est-il sorti de mon total ?"}</h3>
               <Puces options={[{ id: true, label: 'Oui, ça change mon total' }, { id: false, label: 'Non, déjà compté avant' }]} valeur={bouge} onChoix={setBouge} />
             </>
           )}
           <button class="btn-principal" disabled={!ok} onClick={() => {
-            ajouterEngagement({ sens, personne: personne.trim(), montant: Number(montant) || null, echeance, date_debut: dateDebut, description: description.trim() || null }, bouge)
-            onFait('Engagement noté')
-          }}>Enregistrer</button>
+            const champs = { sens, personne: personne.trim(), montant: Number(montant) || null, echeance, date_debut: dateDebut, description: description.trim() || null }
+            if (initial) { modifierEngagement(initial, champs); onFait('Modifié ✅') }
+            else { ajouterEngagement(champs, bouge); onFait('Engagement noté') }
+          }}>{initial ? 'Enregistrer les changements' : 'Enregistrer'}</button>
+          {initial && <button class="lien danger" onClick={() => { if (demander(`Supprimer cet engagement (et l'argent qui y est lié) ?`)) { supprimerEngagement(initial); onFait('Engagement supprimé') } }}>🗑 Supprimer</button>}
         </>
       )}
     </Feuille>
@@ -292,9 +300,14 @@ export function FichePersonne({ nom, data, onFermer }) {
   const detail = (sens) => enCours.filter((e) => e.sens === sens && reste(e) > 0)
     .map((e) => `${fmtDA(e.montant)}${e.date_debut ? ` le ${fmtDateLongue(e.date_debut)}` : ''}${Number(e.rembourse) > 0 ? ` (il reste ${fmtDA(reste(e))})` : ''}`)
   const liste = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0] || '')
+  const promesses = enCours.filter((e) => e.sens === 'promesse')
   const message = solde > 0
     ? `Salam ${nom}, j'espère que tu vas bien. Petit rappel amical : je t'ai prêté ${liste(detail('on_me_doit'))}${prochaine ? `, à rendre pour le ${fmtDateLongue(prochaine.echeance)}` : ''}. Dis-moi quand ça t'arrange. Merci !`
-    : `Salam ${nom}, je n'oublie pas : tu m'as prêté ${liste(detail('je_dois'))}${prochaine ? `. Je compte te rendre ça pour le ${fmtDateLongue(prochaine.echeance)}` : ''}. Merci encore !`
+    : solde < 0
+    ? `Salam ${nom}, je n'oublie pas : tu m'as prêté ${liste(detail('je_dois'))}${prochaine ? `. Je compte te rendre ça pour le ${fmtDateLongue(prochaine.echeance)}` : ''}. Merci encore !`
+    : promesses.length
+    ? `Salam ${nom}, j'espère que tu vas bien. Petit rappel amical : ${liste(promesses.map((p) => `${p.description ? `« ${p.description} »` : 'ta promesse'}${p.date_debut ? ` (promis le ${fmtDateLongue(p.date_debut)})` : ''}`))}${promesses[0].echeance ? `, prévu pour le ${fmtDateLongue(promesses[0].echeance)}` : ''}. Merci !`
+    : null
   const [modif, setModif] = useState(null)
   const partager = async () => {
     // Dans l'APK : la fenêtre de partage d'Android (WhatsApp, SMS…) ; ailleurs : celle du navigateur
@@ -304,11 +317,15 @@ export function FichePersonne({ nom, data, onFermer }) {
   }
   return (
     <Feuille titre={`👤 ${nom}`} onFermer={onFermer}>
-      <div class={`carte solde-personne ${solde > 0 ? 'vert-bord' : solde < 0 ? 'rouge-bord' : ''}`}>
-        <small>{solde > 0 ? `${nom} te doit` : solde < 0 ? `Tu dois à ${nom}` : 'Vous êtes quittes'}</small>
-        <div class="gros-chiffre">{fmtDA(Math.abs(solde))}</div>
-      </div>
-      {enCours.length > 0 && (
+      {solde === 0 && promesses.length ? (
+        <div class="carte solde-personne"><small>🤝 Promesse en cours</small><div class="titre-promesse">{promesses.map((p) => p.description || 'Promesse').join(' · ')}</div></div>
+      ) : (
+        <div class={`carte solde-personne ${solde > 0 ? 'vert-bord' : solde < 0 ? 'rouge-bord' : ''}`}>
+          <small>{solde > 0 ? `${nom} te doit` : solde < 0 ? `Tu dois à ${nom}` : 'Vous êtes quittes'}</small>
+          <div class="gros-chiffre">{fmtDA(Math.abs(solde))}</div>
+        </div>
+      )}
+      {message && (
         <>
           <h3>Message de rappel</h3>
           <div class="message-rappel">{message}</div>

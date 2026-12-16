@@ -185,3 +185,15 @@ export function rembourserPartiel(e, montant) {
   enregistrer('engagements', { id: e.id, rembourse: deja, ...(fini ? { statut: 'regle', regle_le: new Date().toISOString() } : {}) })
   ajouterMouvement({ type: e.sens === 'je_dois' ? 'remboursement_paye' : 'remboursement_recu', montant: Number(montant), engagement_id: e.id, note: `${e.sens === 'je_dois' ? 'Rendu à' : 'Rendu par'} ${e.personne} (partiel)` })
 }
+
+// Modifier un engagement (et le montant du prêt d'origine s'il change)
+export function modifierEngagement(e, champs) {
+  enregistrer('engagements', { id: e.id, ...champs })
+  const pret = etat.mouvements.find((m) => m.engagement_id === e.id && !m.supprime && (m.type === 'pret_recu' || m.type === 'pret_donne'))
+  if (pret) enregistrer('mouvements', { id: pret.id, ...(champs.montant ? { montant: Number(champs.montant) } : {}), ...(champs.date_debut ? { date: champs.date_debut } : {}) })
+}
+// Supprimer un engagement saisi par erreur, avec l'argent qui y est lié (pour que le total reste juste)
+export function supprimerEngagement(e) {
+  enregistrer('engagements', { id: e.id, supprime: true })
+  for (const m of etat.mouvements.filter((m) => m.engagement_id === e.id && !m.supprime)) enregistrer('mouvements', { id: m.id, supprime: true })
+}

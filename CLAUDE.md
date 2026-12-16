@@ -44,6 +44,11 @@ Remboursement partiel : `update engagements set rembourse = rembourse + 2000 whe
 Date du prêt sur chaque engagement (`date_debut`) : choix dans le formulaire (Aujourd'hui / Hier / Il y a une semaine / Choisir), modifiable dans la fiche personne (✏️),
 affichée sur les cartes, comprise par la saisie rapide (« Karim m'a prêté 10000 le 12/11 à rendre le 15/02 »), reprise dans le message de rappel.
 
+## Mise à jour 1.3 (16/12/2026)
+Appui long (0,5 s, `useAppuiLong` dans `src/ui.jsx`) sur une tâche ou un engagement (promesse comprise) → formulaire « ✏️ Modifier » prérempli
+(mêmes feuilles que la création, prop `initial`), avec « 🗑 Supprimer ». Modifier le montant/la date d'un engagement met à jour le mouvement de prêt lié ;
+supprimer un engagement supprime aussi l'argent qui y est lié. Message de rappel adapté aux promesses.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report, widget d'écran d'accueil,
 synchro en arrière-plan quand l'appli est fermée.

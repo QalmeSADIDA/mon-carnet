@@ -127,3 +127,25 @@ export function Confettis() {
 export function Nouveau({ n }) {
   return DEMO ? <span class="nouveau" title={`Proposition ${n}`}>🆕 {n}</span> : null
 }
+
+// Appui long (≈ 0,5 s sans bouger le doigt) → onLong(). Ignore les appuis sur les boutons.
+export function useAppuiLong(onLong, delai = 500) {
+  const ref = useRef(null)
+  const declenche = useRef(false)
+  const annuler = () => { if (ref.current) { clearTimeout(ref.current.t); ref.current = null } }
+  return {
+    onPointerDown: (e) => {
+      // Les boutons d'action (✅ ⏭ …) gardent leur rôle ; le nom d'une personne accepte aussi l'appui long
+      if (e.target.closest('button:not(.lien-personne), input, a')) return
+      const x = e.clientX, y = e.clientY
+      declenche.current = false
+      ref.current = { x, y, t: setTimeout(() => { ref.current = null; declenche.current = true; vibre(); onLong() }, delai) }
+    },
+    // Après un appui long, on ignore le « clic » qui suit le relâchement du doigt
+    onClickCapture: (e) => { if (declenche.current) { e.preventDefault(); e.stopPropagation(); declenche.current = false } },
+    onPointerMove: (e) => { if (ref.current && Math.hypot(e.clientX - ref.current.x, e.clientY - ref.current.y) > 8) annuler() },
+    onPointerUp: annuler,
+    onPointerCancel: annuler,
+    onContextMenu: (e) => e.preventDefault(),
+  }
+}
