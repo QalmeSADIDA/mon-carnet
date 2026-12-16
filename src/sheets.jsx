@@ -3,6 +3,8 @@ import { useState } from 'preact/hooks'
 import { Feuille, Puces, Pave, Montant, ChoixDate, vibre, Nouveau, demander } from './ui.jsx'
 import { CATEGORIES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, cat, depensesFavorites, signe } from './logic.js'
 import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat } from './store.js'
+import { Share } from '@capacitor/share'
+import { Capacitor } from '@capacitor/core'
 
 const optionsDate = () => {
   const t = today()
@@ -282,6 +284,8 @@ export function FichePersonne({ nom, data, onFermer }) {
     ? `Salam ${nom}, j'espère que tu vas bien. Petit rappel amical pour les ${fmtDA(meDoit)}${prochaine ? ` (prévu pour le ${fmtDate(prochaine.echeance).toLowerCase()})` : ''}. Dis-moi quand ça t'arrange. Merci !`
     : `Salam ${nom}, je n'oublie pas les ${fmtDA(jeDois)} que je te dois${prochaine ? `, c'est prévu pour le ${fmtDate(prochaine.echeance).toLowerCase()}` : ''}. Merci encore !`
   const partager = async () => {
+    // Dans l'APK : la fenêtre de partage d'Android (WhatsApp, SMS…) ; ailleurs : celle du navigateur
+    try { if (Capacitor.isNativePlatform()) { await Share.share({ text: message, dialogTitle: `Envoyer à ${nom}` }); return } } catch { return }
     try { if (navigator.share) { await navigator.share({ text: message }); return } } catch {}
     try { await navigator.clipboard.writeText(message); setCopie(true) } catch { setCopie(true) }
   }

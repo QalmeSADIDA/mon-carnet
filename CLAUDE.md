@@ -31,6 +31,13 @@ catégories de dépense : courses, sorties, transport, logement, telephone, fami
 revenus : salaire, prime, cote, autre ; `engagements.sens` ∈ je_dois, on_me_doit, promesse ;
 `taches.repetition` ∈ jour, semaine (valeur 0=dim…6=sam), mois (valeur = jour du mois), annee, x_jours (valeur = nb de jours).
 Supprimer = mettre `supprime = true` (jamais de DELETE).
+Remboursement partiel : `update engagements set rembourse = rembourse + 2000 where id = …` + une ligne `mouvements` de type `remboursement_paye` / `remboursement_recu` avec `engagement_id` ; quand `rembourse >= montant`, mettre `statut = 'regle'`.
+
+## Mise à jour 1.1 (16/12/2026) — les 10 propositions validées par Mahmoud
+1 balayer une tâche (droite = fait, gauche = reporter) · 2 saisie rapide en une phrase (`src/saisie.js`) · 3 bouton « Annuler » (photo des données avant l'action) ·
+4 dépenses favorites en un geste · 5 « tu peux dépenser X DA/jour jusqu'au 1er » · 6 remboursements partiels (colonne `engagements.rembourse`) ·
+7 fiche par personne + message de rappel (partage Android via `@capacitor/share`) · 8 bande de la semaine · 9 série de bilans 🔥 (stockée sur le téléphone) ·
+10 écran de connexion plus clair. Dans l'aperçu (`build:demo`), chaque nouveauté porte une étiquette « 🆕 n » ; dans l'APK, rien ne s'affiche.
 
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report, widget d'écran d'accueil,
