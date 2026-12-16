@@ -149,9 +149,32 @@ export function ajouterEngagement(e, argentBouge) {
 
 export function reglerEngagement(e) {
   enregistrer('engagements', { id: e.id, statut: 'regle', regle_le: new Date().toISOString() })
-  if (Number(e.montant) > 0 && e.sens !== 'promesse') {
-    ajouterMouvement({ type: e.sens === 'je_dois' ? 'remboursement_paye' : 'remboursement_recu', montant: Number(e.montant), engagement_id: e.id, note: `${e.sens === 'je_dois' ? 'Rendu à' : 'Rendu par'} ${e.personne}` })
+  const reste = Number(e.montant || 0) - Number(e.rembourse || 0)
+  if (reste > 0 && e.sens !== 'promesse') {
+    ajouterMouvement({ type: e.sens === 'je_dois' ? 'remboursement_paye' : 'remboursement_recu', montant: reste, engagement_id: e.id, note: `${e.sens === 'je_dois' ? 'Rendu à' : 'Rendu par'} ${e.personne}` })
   }
 }
 
 export function reporterEngagement(e, jours) { enregistrer('engagements', { id: e.id, echeance: addDays(e.echeance || today(), jours) }) }
+
+// ---------- 🆕 Proposition 3 : annuler la dernière action ----------
+// On prend une « photo » des données avant l'action ; « Annuler » remet les lignes comme avant.
+export function instantane() { return JSON.parse(JSON.stringify(etat)) }
+export function restaurer(photo) {
+  for (const table of TABLES) {
+    const avant = new Map(photo[table].map((l) => [l.id, l]))
+    for (const ligne of etat[table]) {
+      const ancienne = avant.get(ligne.id)
+      if (!ancienne) enregistrer(table, { id: ligne.id, supprime: true })
+      else if (JSON.stringify(ancienne) !== JSON.stringify(ligne)) enregistrer(table, ancienne)
+    }
+  }
+}
+
+// ---------- 🆕 Proposition 6 : remboursement partiel ----------
+export function rembourserPartiel(e, montant) {
+  const deja = Number(e.rembourse || 0) + Number(montant)
+  const fini = e.montant && deja >= Number(e.montant)
+  enregistrer('engagements', { id: e.id, rembourse: deja, ...(fini ? { statut: 'regle', regle_le: new Date().toISOString() } : {}) })
+  ajouterMouvement({ type: e.sens === 'je_dois' ? 'remboursement_paye' : 'remboursement_recu', montant: Number(montant), engagement_id: e.id, note: `${e.sens === 'je_dois' ? 'Rendu à' : 'Rendu par'} ${e.personne} (partiel)` })
+}

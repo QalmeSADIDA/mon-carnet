@@ -1,8 +1,8 @@
 // Les feuilles de saisie : tâche, report, dépense, revenu, engagement.
 import { useState } from 'preact/hooks'
-import { Feuille, Puces, Pave, Montant, ChoixDate, vibre } from './ui.jsx'
-import { CATEGORIES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, cat } from './logic.js'
-import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement } from './store.js'
+import { Feuille, Puces, Pave, Montant, ChoixDate, vibre, Nouveau, demander } from './ui.jsx'
+import { CATEGORIES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, cat, depensesFavorites, signe } from './logic.js'
+import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat } from './store.js'
 
 const optionsDate = () => {
   const t = today()
@@ -156,6 +156,16 @@ export function Depense({ onFermer, onFait, initial }) {
   return (
     <Feuille titre="➖ Dépense" onFermer={onFermer}>
       <Montant valeur={montant} />
+      {!initial && depensesFavorites(getEtat().mouvements).length > 0 && (
+        <div class="favoris mini">
+          {depensesFavorites(getEtat().mouvements).map((f) => (
+            <button key={f.categorie + f.montant} class="favori" onClick={() => { vibre(); ajouterMouvement({ type: 'depense', montant: f.montant, categorie: f.categorie, note: f.note }); onFait(`${f.note || cat(f.categorie).label} · ${fmtDA(f.montant)} noté`) }}>
+              <span>{cat(f.categorie).emoji}</span><span><b>{f.note || cat(f.categorie).label}</b><small>{fmtDA(f.montant)}</small></span>
+            </button>
+          ))}
+          <Nouveau n={4} />
+        </div>
+      )}
       <Pave valeur={montant} onChange={setMontant} />
       <div class="puces petit">
         <button class={`puce ${date === today() ? 'actif' : ''}`} onClick={() => setDate(today())}>Aujourd'hui</button>
@@ -232,6 +242,68 @@ export function NouvelEngagement({ onFermer, onFait }) {
           }}>Enregistrer</button>
         </>
       )}
+    </Feuille>
+  )
+}
+
+// ---------- 🆕 Proposition 6 : remboursement partiel ----------
+export function Partiel({ eng, onFermer, onFait }) {
+  const reste = Number(eng.montant || 0) - Number(eng.rembourse || 0)
+  const [montant, setMontant] = useState('')
+  const ok = Number(montant) > 0 && Number(montant) <= reste
+  return (
+    <Feuille titre={`½ ${eng.sens === 'je_dois' ? 'Je rends une partie à' : 'On me rend une partie :'} ${eng.personne}`} onFermer={onFermer}>
+      <p class="aide">Reste à {eng.sens === 'je_dois' ? 'rendre' : 'recevoir'} : <b>{fmtDA(reste)}</b> sur {fmtDA(eng.montant)}</p>
+      <Montant valeur={montant} />
+      <div class="puces petit">
+        {[0.25, 0.5].map((f) => <button key={f} class="puce" onClick={() => setMontant(String(Math.round(reste * f)))}>{f * 100} %</button>)}
+        <button class="puce" onClick={() => setMontant(String(reste))}>Tout ({fmtDA(reste)})</button>
+      </div>
+      <Pave valeur={montant} onChange={setMontant} />
+      {Number(montant) > reste && <p class="avertissement">C'est plus que ce qui reste.</p>}
+      <button class="btn-principal" disabled={!ok} onClick={() => { rembourserPartiel(eng, Number(montant)); vibre('succes'); onFait(Number(montant) >= reste ? 'Tout est rendu ✅' : `${fmtDA(montant)} notés · reste ${fmtDA(reste - Number(montant))}`) }}>Enregistrer</button>
+    </Feuille>
+  )
+}
+
+// ---------- 🆕 Proposition 7 : fiche d'une personne + message de rappel ----------
+export function FichePersonne({ nom, data, onFermer }) {
+  const [copie, setCopie] = useState(false)
+  const engs = data.engagements.filter((e) => !e.supprime && e.personne.toLowerCase() === nom.toLowerCase())
+  const ids = new Set(engs.map((e) => e.id))
+  const historique = data.mouvements.filter((m) => !m.supprime && ids.has(m.engagement_id)).sort((a, b) => b.date.localeCompare(a.date))
+  const enCours = engs.filter((e) => e.statut === 'en_cours')
+  const reste = (e) => Number(e.montant || 0) - Number(e.rembourse || 0)
+  const meDoit = enCours.filter((e) => e.sens === 'on_me_doit').reduce((s, e) => s + reste(e), 0)
+  const jeDois = enCours.filter((e) => e.sens === 'je_dois').reduce((s, e) => s + reste(e), 0)
+  const solde = meDoit - jeDois
+  const prochaine = enCours.filter((e) => e.echeance).sort((a, b) => a.echeance.localeCompare(b.echeance))[0]
+  const message = solde > 0
+    ? `Salam ${nom}, j'espère que tu vas bien. Petit rappel amical pour les ${fmtDA(meDoit)}${prochaine ? ` (prévu pour le ${fmtDate(prochaine.echeance).toLowerCase()})` : ''}. Dis-moi quand ça t'arrange. Merci !`
+    : `Salam ${nom}, je n'oublie pas les ${fmtDA(jeDois)} que je te dois${prochaine ? `, c'est prévu pour le ${fmtDate(prochaine.echeance).toLowerCase()}` : ''}. Merci encore !`
+  const partager = async () => {
+    try { if (navigator.share) { await navigator.share({ text: message }); return } } catch {}
+    try { await navigator.clipboard.writeText(message); setCopie(true) } catch { setCopie(true) }
+  }
+  return (
+    <Feuille titre={`👤 ${nom}`} onFermer={onFermer}>
+      <div class={`carte solde-personne ${solde > 0 ? 'vert-bord' : solde < 0 ? 'rouge-bord' : ''}`}>
+        <small>{solde > 0 ? `${nom} te doit` : solde < 0 ? `Tu dois à ${nom}` : 'Vous êtes quittes'}</small>
+        <div class="gros-chiffre">{fmtDA(Math.abs(solde))}</div>
+      </div>
+      {enCours.length > 0 && (
+        <>
+          <h3>Message de rappel</h3>
+          <div class="message-rappel">{message}</div>
+          <button class="btn-principal" onClick={partager}>📤 Envoyer (WhatsApp, SMS…)</button>
+          {copie && <p class="info">Message copié : colle-le dans WhatsApp.</p>}
+        </>
+      )}
+      <h3>Engagements</h3>
+      {engs.map((e) => <div class="carte petite" key={e.id}>{SENS[e.sens].emoji} {SENS[e.sens].label}{e.montant ? ` · ${fmtDA(e.montant)}` : ''}{e.echeance ? ` · ${fmtDate(e.echeance)}` : ''} · {e.statut === 'regle' ? '✅ réglé' : 'en cours'}</div>)}
+      {historique.length > 0 && <h3>Historique</h3>}
+      {historique.map((m) => <div class="detail-ligne" key={m.id}><span>{fmtDate(m.date)} · {m.note}</span><b class={signe(m) > 0 ? 'vert' : 'rouge'}>{signe(m) > 0 ? '+' : '−'}{fmtDA(m.montant)}</b></div>)}
+      <Nouveau n={7} />
     </Feuille>
   )
 }

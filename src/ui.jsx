@@ -122,3 +122,8 @@ export function Confettis() {
     </div>
   )
 }
+
+// Petite étiquette « 🆕 n » : numéro de la proposition, visible seulement dans l'aperçu
+export function Nouveau({ n }) {
+  return DEMO ? <span class="nouveau" title={`Proposition ${n}`}>🆕 {n}</span> : null
+}

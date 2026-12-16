@@ -165,3 +165,45 @@ export function evolutionMensuelle(mouvements, nbMois = 6) {
 }
 
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16) }))
+
+// ---------- 🆕 Proposition 4 : dépenses favorites ----------
+// Les dépenses que tu refais souvent (même catégorie + même montant) deviennent des boutons en un geste.
+export function depensesFavorites(mouvements, max = 4) {
+  const compte = new Map()
+  for (const m of mouvements) {
+    if (m.supprime || m.type !== 'depense') continue
+    const cle = `${m.categorie}|${Number(m.montant)}`
+    const c = compte.get(cle) || { categorie: m.categorie, montant: Number(m.montant), note: m.note, fois: 0 }
+    c.fois++
+    compte.set(cle, c)
+  }
+  return [...compte.values()].filter((c) => c.fois >= 2).sort((a, b) => b.fois - a.fois).slice(0, max)
+}
+
+// ---------- 🆕 Proposition 5 : combien je peux dépenser par jour ----------
+// (argent disponible − ce que je dois rendre avant la fin du mois) ÷ jours restants jusqu'au 1er
+export function resteParJour(mouvements, engagements) {
+  const t = parse(today())
+  const finMois = iso(new Date(t.getFullYear(), t.getMonth() + 1, 0))
+  const jours = diffDays(today(), finMois) + 1
+  const dispo = total(mouvements.filter((m) => !m.supprime))
+  const aRendre = engagements
+    .filter((e) => !e.supprime && e.statut === 'en_cours' && e.sens === 'je_dois' && e.echeance && e.echeance <= finMois)
+    .reduce((s, e) => s + Number(e.montant || 0) - Number(e.rembourse || 0), 0)
+  return { parJour: Math.max(0, (dispo - aRendre) / jours), jours, aRendre, dispo }
+}
+
+// ---------- 🆕 Proposition 9 : série de bilans du soir ----------
+const K_BILANS = 'carnet_bilans_faits'
+export function bilansFaits() { try { return JSON.parse(localStorage.getItem(K_BILANS)) || [] } catch { return [] } }
+export function noterBilanFait() {
+  const l = bilansFaits()
+  if (!l.includes(today())) { l.push(today()); try { localStorage.setItem(K_BILANS, JSON.stringify(l.slice(-400))) } catch {} }
+}
+export function serieBilans() {
+  const faits = new Set(bilansFaits())
+  let n = 0
+  let d = faits.has(today()) ? today() : addDays(today(), -1)
+  while (faits.has(d)) { n++; d = addDays(d, -1) }
+  return n
+}

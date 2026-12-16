@@ -2,10 +2,13 @@
 import { today, addDays, uid } from './logic.js'
 
 export function exemple() {
+  // Série de bilans d'exemple (4 soirs d'affilée)
+  try { if (!localStorage.getItem('carnet_bilans_faits')) localStorage.setItem('carnet_bilans_faits', JSON.stringify([1, 2, 3, 4].map((n) => addDays(today(), -n)))) } catch {}
   const t = today()
   const j = (n) => addDays(t, n)
   const tache = (titre, date, extra = {}) => ({ id: uid(), titre, date, statut: 'a_faire', nb_reports: 0, rappel_avant_min: 60, par_claude: false, supprime: false, created_at: new Date().toISOString(), ...extra })
   const mv = (type, montant, date, extra = {}) => ({ id: uid(), type, montant, date, par_claude: false, supprime: false, ...extra })
+  const karim = uid()
   return {
     taches: [
       tache('Déposer le dossier à la mairie', j(-1), { nb_reports: 1 }),
@@ -16,7 +19,7 @@ export function exemple() {
       tache('Acheter un cadeau pour maman', j(4)),
     ],
     engagements: [
-      { id: uid(), sens: 'je_dois', personne: 'Karim', montant: 15000, echeance: j(7), statut: 'en_cours', description: 'Prêt pour la voiture', par_claude: false, supprime: false },
+      { id: karim, sens: 'je_dois', personne: 'Karim', montant: 15000, rembourse: 5000, echeance: j(7), statut: 'en_cours', description: 'Prêt pour la voiture', par_claude: false, supprime: false },
       { id: uid(), sens: 'on_me_doit', personne: 'Yacine', montant: 5000, echeance: j(12), statut: 'en_cours', par_claude: false, supprime: false },
       { id: uid(), sens: 'promesse', personne: 'Sofiane', description: "M'aider pour le déménagement", echeance: j(20), statut: 'en_cours', par_claude: false, supprime: false },
     ],
@@ -33,6 +36,12 @@ export function exemple() {
       mv('depense', 8000, j(-4), { categorie: 'famille' }),
       mv('depense', 2500, j(-3), { categorie: 'transport' }),
       mv('depense', 400, j(-1), { categorie: 'sorties' }),
+      mv('depense', 100, j(-1), { categorie: 'sorties', note: 'Café' }),
+      mv('depense', 100, j(-2), { categorie: 'sorties', note: 'Café' }),
+      mv('depense', 100, j(-4), { categorie: 'sorties', note: 'Café' }),
+      mv('depense', 2000, j(-7), { categorie: 'transport', note: 'Essence' }),
+      mv('remboursement_paye', 5000, j(-6), { note: 'Rendu à Karim (partiel)', engagement_id: karim }),
+      mv('pret_recu', 15000, j(-30), { note: 'Prêt reçu de Karim', engagement_id: karim }),
       mv('depense', 6000, j(-40), { categorie: 'courses' }),
       mv('revenu', 85000, j(-45), { categorie: 'salaire' }),
       mv('depense', 15000, j(-38), { categorie: 'habits' }),

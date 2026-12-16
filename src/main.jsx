@@ -3,13 +3,13 @@ import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import './style.css'
 import { DEMO, VERSION } from './config.js'
-import { useCarnet, synchroniser, ecouterTempsReel, supabase, onChange, getEtat, viderCache } from './store.js'
+import { useCarnet, synchroniser, ecouterTempsReel, supabase, onChange, getEtat, viderCache, instantane, restaurer } from './store.js'
 import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes, autoriserAlarmesExactes, notificationTest, calculerNotifications } from './notifs.js'
 import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
-import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement } from './sheets.jsx'
-import { Feuille, demander, Puces, useCompteur } from './ui.jsx'
+import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne } from './sheets.jsx'
+import { Feuille, demander, Puces, useCompteur, Nouveau } from './ui.jsx'
 import { fmtDA, total, today } from './logic.js'
 
 const ONGLETS = [
@@ -69,6 +69,7 @@ function Connexion() {
       <p class="aide">Connecte-toi à ton carnet. La première fois, crée ton compte.</p>
       <input class="champ grand" type="email" placeholder="Email" value={email} onInput={(e) => setEmail(e.currentTarget.value)} autoComplete="email" />
       <input class="champ grand" type="password" placeholder="Mot de passe (8 caractères min.)" value={mdp} onInput={(e) => setMdp(e.currentTarget.value)} autoComplete="current-password" />
+      {(!email || mdp.length < 8) && <p class="aide indice">✍️ Remplis ton email et un mot de passe d'au moins 8 caractères : les boutons s'allument. <Nouveau n={10} /></p>}
       {msg && <p class={msg.err ? 'avertissement' : 'info'}>{msg.t}</p>}
       <button class="btn-principal" disabled={attente || !email || mdp.length < 8} onClick={() => agir(false)}>Se connecter</button>
       <button class="btn-secondaire" disabled={attente || !email || mdp.length < 8} onClick={() => agir(true)}>Créer mon compte</button>
@@ -86,6 +87,33 @@ function Verrou({ onOuvert }) {
       <h1>Mon Carnet</h1>
       <button class="btn-principal" onClick={essayer}>Déverrouiller</button>
     </div>
+  )
+}
+
+const PROPOSITIONS = [
+  { n: 1, titre: 'Balayer une tâche', texte: 'Glisse une tâche vers la droite = Fait, vers la gauche = Reporter (comme Todoist). Les boutons restent.', ou: 'aujourdhui' },
+  { n: 2, titre: 'Saisie rapide en une phrase', texte: '« café 200 », « appeler Karim demain 10h », « prêté 5000 à Yacine le 20 » : l’appli comprend et range toute seule.', ou: 'aujourdhui' },
+  { n: 3, titre: 'Bouton « Annuler »', texte: 'Après chaque action (fait, dépense, suppression…), le message du bas propose « Annuler » pendant 5 secondes.', ou: 'aujourdhui' },
+  { n: 4, titre: 'Dépenses en un geste', texte: 'Tes dépenses répétées (☕ Café 100, ⛽ Essence 2000…) deviennent des boutons : un seul toucher.', ou: 'argent' },
+  { n: 5, titre: 'Combien je peux dépenser par jour', texte: 'Argent disponible − ce que tu dois rendre ce mois-ci, divisé par les jours jusqu’au 1er.', ou: 'argent' },
+  { n: 6, titre: 'Remboursements partiels', texte: 'Rendre ou recevoir une partie (25 %, 50 %, montant libre) avec une barre de progression « reste à rendre ».', ou: 'engagements' },
+  { n: 7, titre: 'Fiche par personne + message de rappel', texte: 'Touche un nom : tout ce que vous vous devez, l’historique, et un message poli prêt à envoyer sur WhatsApp.', ou: 'engagements' },
+  { n: 8, titre: 'Bande de la semaine', texte: 'Les 7 prochains jours en haut avec des points ; touche un jour pour ne voir que ses tâches.', ou: 'aujourdhui' },
+  { n: 9, titre: 'Série de bilans 🔥', texte: 'Compte les soirs d’affilée où tu as fait ton bilan, pour garder l’habitude.', ou: 'aujourdhui' },
+  { n: 10, titre: 'Écran de connexion plus clair', texte: 'Un message explique pourquoi les boutons sont grisés tant que les cases ne sont pas remplies.', ou: null },
+]
+
+function Propositions({ onFermer, aller }) {
+  return (
+    <Feuille titre="🆕 Propositions d'amélioration" onFermer={onFermer}>
+      <p class="aide">Chaque nouveauté porte une étiquette 🆕 avec son numéro dans l'aperçu. Dis-moi lesquelles garder pour la version 2 (par ex. « 1, 2, 4, 6 »).</p>
+      {PROPOSITIONS.map((p) => (
+        <button key={p.n} class="carte proposition" onClick={() => p.ou && aller(p.ou)}>
+          <span class="nouveau grand">🆕 {p.n}</span>
+          <span><b>{p.titre}</b><br /><small class="gris">{p.texte}</small></span>
+        </button>
+      ))}
+    </Feuille>
   )
 }
 
@@ -131,6 +159,7 @@ function App() {
   const [message, setMessage] = useState(null)
   const [maj, setMaj] = useState(null)
   const [reglages, setReglages] = useState(false)
+  const [propositions, setPropositions] = useState(DEMO)
   const theme = useTheme()
   const totalAnime = useCompteur(total(data.mouvements.filter((m) => !m.supprime)))
 
@@ -163,12 +192,18 @@ function App() {
   if (!session) return <Connexion />
   if (verrouille) return <Verrou onOuvert={() => setVerrouille(false)} />
 
-  const toast = (t) => { setMessage(t); setTimeout(() => setMessage(null), 2600) }
+  // 🆕 Proposition 3 : le message du bas peut proposer « Annuler » (on remet la photo d'avant)
+  const toast = (texte, photo) => {
+    clearTimeout(window.__minuterieToast)
+    setMessage({ texte, photo })
+    window.__minuterieToast = setTimeout(() => setMessage(null), photo ? 5000 : 2600)
+  }
+  const annuler = () => { if (message?.photo) restaurer(message.photo); setMessage(null); toast('Action annulée ↩︎') }
   const fermer = () => setFeuille(null)
-  const fait = (t) => { setFeuille(null); toast(t) }
+  const fait = (t) => { const photo = feuille?.photo; setFeuille(null); toast(t, photo) }
   const ouvrir = (type, d) => {
     if (type === 'ecran') return setEcran(d)
-    setFeuille({ type, data: d })
+    setFeuille({ type, data: d, photo: instantane() })
   }
   const props = { data, ouvrir, toast }
 
@@ -176,7 +211,7 @@ function App() {
     <div class="appli">
       <header class="barre-haut">
         <div>
-          <div class="titre-appli">📒 Mon Carnet{DEMO && <span class="badge demo">APERÇU</span>}</div>
+          <div class="titre-appli">📒 Mon Carnet{DEMO && <button class="badge demo" onClick={() => setPropositions(true)}>🆕 10 idées</button>}</div>
           <div class="sous-titre chiffre-anime">{fmtDA(totalAnime)} disponibles</div>
         </div>
         <div class="haut-droite">
@@ -215,9 +250,17 @@ function App() {
       {feuille?.type === 'depense' && <Depense initial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'revenu' && <Revenu typeInitial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'engagement' && <NouvelEngagement onFermer={fermer} onFait={fait} />}
+      {feuille?.type === 'partiel' && <Partiel eng={feuille.data} onFermer={fermer} onFait={fait} />}
+      {feuille?.type === 'personne' && <FichePersonne nom={feuille.data} data={data} onFermer={fermer} />}
+      {propositions && <Propositions onFermer={() => setPropositions(false)} aller={(o) => { setPropositions(false); setEcran(null); setOnglet(o) }} />}
       {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} theme={theme} />}
 
-      {message && <div class="toast">{message}</div>}
+      {message && (
+        <div class={`toast ${message.photo ? 'avec-action' : ''}`}>
+          <span>{message.texte}</span>
+          {message.photo && <button class="toast-annuler" onClick={annuler}>Annuler <Nouveau n={3} /></button>}
+        </div>
+      )}
     </div>
   )
 }
