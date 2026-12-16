@@ -59,10 +59,11 @@ jobs:
       - name: Publier la Release GitHub
         env:
           GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           gh release create "v$APP_VERSION" "MonCarnet-$APP_VERSION.apk" \
             --title "Mon Carnet $APP_VERSION" \
-            --notes "Version $APP_VERSION — ${{ github.event.head_commit.message }}"
+            --notes "Version $APP_VERSION — $MESSAGE"
 
       - name: Envoyer la mise à jour à Supabase
         run: |
