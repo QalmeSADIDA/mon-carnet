@@ -73,7 +73,7 @@ function SaisieRapide({ toast }) {
   const apercu = !sens ? null
     : sens.type === 'depense' ? `➖ Dépense ${fmtDA(sens.montant)} · ${cat(sens.categorie).emoji} ${cat(sens.categorie).label}${sens.date !== today() ? ' · ' + fmtDate(sens.date) : ''}`
     : sens.type === 'revenu' ? `➕ Revenu ${fmtDA(sens.montant)} · ${rev(sens.categorie).label}`
-    : sens.type === 'engagement' ? `${SENS[sens.sens].emoji} ${SENS[sens.sens].court} ${sens.personne} · ${fmtDA(sens.montant)} · ${fmtDate(sens.echeance)}`
+    : sens.type === 'engagement' ? `${SENS[sens.sens].emoji} ${SENS[sens.sens].court} ${sens.personne} · ${fmtDA(sens.montant)} · ${SENS[sens.sens].debutCourt.toLowerCase()} ${fmtDate(sens.date_debut).toLowerCase()} · à rendre ${fmtDate(sens.echeance).toLowerCase()}`
     : `✅ Tâche « ${sens.titre} » · ${fmtDate(sens.date)}${sens.heure ? ' à ' + sens.heure.replace(':', ' h ') : ''}`
   const valider = (e) => {
     e?.preventDefault()
@@ -81,7 +81,7 @@ function SaisieRapide({ toast }) {
     const photo = instantane()
     if (sens.type === 'depense') ajouterMouvement({ type: 'depense', montant: sens.montant, categorie: sens.categorie, note: sens.note, date: sens.date })
     else if (sens.type === 'revenu') ajouterMouvement({ type: 'revenu', montant: sens.montant, categorie: sens.categorie })
-    else if (sens.type === 'engagement') ajouterEngagement({ sens: sens.sens, personne: sens.personne, montant: sens.montant, echeance: sens.echeance }, true)
+    else if (sens.type === 'engagement') ajouterEngagement({ sens: sens.sens, personne: sens.personne, montant: sens.montant, echeance: sens.echeance, date_debut: sens.date_debut }, true)
     else ajouterTache({ titre: sens.titre, date: sens.date, heure: sens.heure ? `${sens.heure}:00` : null })
     vibre()
     toast(`Ajouté : ${apercu}`, photo)
@@ -321,6 +321,7 @@ export function Engagements({ data, ouvrir, toast }) {
         <button class="tache-titre lien-personne" onClick={() => ouvrir('personne', e.personne)}>{SENS[e.sens].emoji} {SENS[e.sens].court} <u>{e.personne}</u> ›</button>
         <div class="badges">
           {e.montant && <span class="badge">{fmtDA(e.montant)}</span>}
+          {e.date_debut && <span class="badge">💸 {SENS[e.sens].debutCourt.replace(' le', '')} {fmtDate(e.date_debut).toLowerCase()}</span>}
           {e.echeance && <span class={`badge ${e.echeance < today() && e.statut === 'en_cours' ? 'rouge' : ''}`}>📅 {fmtDate(e.echeance)}</span>}
           {e.par_claude && <span class="badge claude">par Claude</span>}
         </div>

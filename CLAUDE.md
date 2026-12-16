@@ -23,7 +23,7 @@ Exemples SQL :
 ```sql
 insert into taches (titre, date, heure, par_claude) values ('Envoyer le plan au client', '2026-12-20', '10:00', true);
 insert into mouvements (type, montant, categorie, date, par_claude) values ('depense', 500, 'sorties', current_date, true);
-insert into engagements (sens, personne, montant, echeance, par_claude) values ('je_dois', 'Karim', 10000, '2027-02-15', true);
+insert into engagements (sens, personne, montant, date_debut, echeance, par_claude) values ('je_dois', 'Karim', 10000, '2026-11-12', '2027-02-15', true);
 select total from solde; -- argent disponible
 ```
 Valeurs : `mouvements.type` ∈ depart, revenu, depense, pret_recu, pret_donne, remboursement_paye, remboursement_recu ;
@@ -31,6 +31,7 @@ catégories de dépense : courses, sorties, transport, logement, telephone, fami
 revenus : salaire, prime, cote, autre ; `engagements.sens` ∈ je_dois, on_me_doit, promesse ;
 `taches.repetition` ∈ jour, semaine (valeur 0=dim…6=sam), mois (valeur = jour du mois), annee, x_jours (valeur = nb de jours).
 Supprimer = mettre `supprime = true` (jamais de DELETE).
+`engagements.date_debut` = jour où l'argent a été donné/prêté (ou la promesse faite) ; si Mahmoud ne la donne pas → aujourd'hui. La fiche personne s'en sert dans le message de rappel (« tu m'as prêté 15 000 DA le 16 novembre »).
 Remboursement partiel : `update engagements set rembourse = rembourse + 2000 where id = …` + une ligne `mouvements` de type `remboursement_paye` / `remboursement_recu` avec `engagement_id` ; quand `rembourse >= montant`, mettre `statut = 'regle'`.
 
 ## Mise à jour 1.1 (16/12/2026) — les 10 propositions validées par Mahmoud
@@ -38,6 +39,10 @@ Remboursement partiel : `update engagements set rembourse = rembourse + 2000 whe
 4 dépenses favorites en un geste · 5 « tu peux dépenser X DA/jour jusqu'au 1er » · 6 remboursements partiels (colonne `engagements.rembourse`) ·
 7 fiche par personne + message de rappel (partage Android via `@capacitor/share`) · 8 bande de la semaine · 9 série de bilans 🔥 (stockée sur le téléphone) ·
 10 écran de connexion plus clair. Dans l'aperçu (`build:demo`), chaque nouveauté porte une étiquette « 🆕 n » ; dans l'APK, rien ne s'affiche.
+
+## Mise à jour 1.2 (16/12/2026)
+Date du prêt sur chaque engagement (`date_debut`) : choix dans le formulaire (Aujourd'hui / Hier / Il y a une semaine / Choisir), modifiable dans la fiche personne (✏️),
+affichée sur les cartes, comprise par la saisie rapide (« Karim m'a prêté 10000 le 12/11 à rendre le 15/02 »), reprise dans le message de rappel.
 
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report, widget d'écran d'accueil,

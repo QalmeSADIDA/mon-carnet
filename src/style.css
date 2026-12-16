@@ -320,3 +320,6 @@ button:not(:disabled):active { transform: scale(.96); }
 .toast.avec-action { width: min(92%, 480px); max-width: none; border-radius: 16px; }
 .toast.avec-action > span { flex: 1; min-width: 0; }
 .balayage, .favori, .jour, .gros-bouton, .cat-btn, .touche { -webkit-user-select: none; user-select: none; }
+.eng-fiche .eng-dates { margin-top: 6px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.date-pret { color: var(--vert); font-weight: 700; padding: 2px 0; font-size: 13px; }
+.eng-fiche .champ { margin: 8px 0 0; }

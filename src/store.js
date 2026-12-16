@@ -13,7 +13,7 @@ export const supabase = DEMO ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
 })
 
 const TABLES = ['taches', 'engagements', 'mouvements', 'reports']
-const K_CACHE = DEMO ? 'carnet_demo' : 'carnet_cache'
+const K_CACHE = DEMO ? 'carnet_demo_v3' : 'carnet_cache'
 const K_FILE = 'carnet_file_attente'
 
 const lire = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def } catch { return def } }
@@ -142,9 +142,16 @@ export function ajouterMouvement(m) { return enregistrer('mouvements', { date: t
 export function ajouterEngagement(e, argentBouge) {
   const eng = enregistrer('engagements', { statut: 'en_cours', par_claude: false, supprime: false, ...e })
   if (argentBouge && Number(e.montant) > 0 && e.sens !== 'promesse') {
-    ajouterMouvement({ type: e.sens === 'je_dois' ? 'pret_recu' : 'pret_donne', montant: Number(e.montant), engagement_id: eng.id, note: `${e.sens === 'je_dois' ? 'Prêt reçu de' : 'Prêt donné à'} ${e.personne}` })
+    ajouterMouvement({ type: e.sens === 'je_dois' ? 'pret_recu' : 'pret_donne', montant: Number(e.montant), engagement_id: eng.id, date: e.date_debut || today(), note: `${e.sens === 'je_dois' ? 'Prêt reçu de' : 'Prêt donné à'} ${e.personne}` })
   }
   return eng
+}
+
+// Changer la date du prêt (et celle du mouvement d'argent qui va avec)
+export function changerDateDebut(e, date) {
+  enregistrer('engagements', { id: e.id, date_debut: date })
+  const pret = etat.mouvements.find((m) => m.engagement_id === e.id && !m.supprime && (m.type === 'pret_recu' || m.type === 'pret_donne'))
+  if (pret) enregistrer('mouvements', { id: pret.id, date })
 }
 
 export function reglerEngagement(e) {

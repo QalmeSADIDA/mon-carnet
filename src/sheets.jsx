@@ -1,8 +1,8 @@
 // Les feuilles de saisie : tâche, report, dépense, revenu, engagement.
 import { useState } from 'preact/hooks'
 import { Feuille, Puces, Pave, Montant, ChoixDate, vibre, Nouveau, demander } from './ui.jsx'
-import { CATEGORIES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, cat, depensesFavorites, signe } from './logic.js'
-import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat } from './store.js'
+import { CATEGORIES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, depensesFavorites, signe } from './logic.js'
+import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut } from './store.js'
 import { Share } from '@capacitor/share'
 import { Capacitor } from '@capacitor/core'
 
@@ -211,6 +211,7 @@ export function NouvelEngagement({ onFermer, onFait }) {
   const [personne, setPersonne] = useState('')
   const [montant, setMontant] = useState('')
   const [echeance, setEcheance] = useState(addDays(t, 7))
+  const [dateDebut, setDateDebut] = useState(t)
   const [description, setDescription] = useState('')
   const [bouge, setBouge] = useState(true)
   const ok = sens && personne.trim() && (sens === 'promesse' || Number(montant) > 0 || description.trim())
@@ -226,7 +227,14 @@ export function NouvelEngagement({ onFermer, onFait }) {
           <input class="champ grand" placeholder={sens === 'je_dois' ? 'À qui ?' : sens === 'on_me_doit' ? 'Qui ?' : 'Qui a promis / à qui ?'} value={personne} onInput={(e) => setPersonne(e.currentTarget.value)} />
           {sens !== 'promesse' && <input type="number" inputMode="numeric" class="champ" placeholder="Montant (DA)" value={montant} onInput={(e) => setMontant(e.currentTarget.value)} />}
           <input class="champ" placeholder={sens === 'promesse' ? 'Quoi ? (ex. m’aider à déménager)' : 'Note (facultatif)'} value={description} onInput={(e) => setDescription(e.currentTarget.value)} />
-          <h3>Échéance</h3>
+          <h3>📅 {SENS[sens].debut}</h3>
+          <ChoixDate valeur={dateDebut} onChoix={(d) => setDateDebut(d || t)} permettreSansDate={false} options={[
+            { id: 'auj', label: "Aujourd'hui", date: t },
+            { id: 'hier', label: 'Hier', date: addDays(t, -1) },
+            { id: 's1', label: 'Il y a une semaine', date: addDays(t, -7) },
+          ]} />
+          {dateDebut > t && <p class="avertissement">Cette date est dans le futur : vérifie-la.</p>}
+          <h3>{sens === 'promesse' ? 'À tenir pour le' : 'À rendre pour le'}</h3>
           <ChoixDate valeur={echeance} onChoix={setEcheance} options={[
             { id: '1s', label: '1 semaine', date: addDays(t, 7) },
             { id: '2s', label: '2 semaines', date: addDays(t, 14) },
@@ -234,12 +242,12 @@ export function NouvelEngagement({ onFermer, onFait }) {
           ]} />
           {sens !== 'promesse' && Number(montant) > 0 && (
             <>
-              <h3>{sens === 'je_dois' ? "Tu as reçu l'argent maintenant ?" : "Tu as donné l'argent maintenant ?"}</h3>
-              <Puces options={[{ id: true, label: 'Oui (ça change mon total)' }, { id: false, label: 'Non, c’est ancien' }]} valeur={bouge} onChoix={setBouge} />
+              <h3>{sens === 'je_dois' ? "Cet argent est-il dans mon total ?" : "Cet argent est-il sorti de mon total ?"}</h3>
+              <Puces options={[{ id: true, label: 'Oui, ça change mon total' }, { id: false, label: 'Non, déjà compté avant' }]} valeur={bouge} onChoix={setBouge} />
             </>
           )}
           <button class="btn-principal" disabled={!ok} onClick={() => {
-            ajouterEngagement({ sens, personne: personne.trim(), montant: Number(montant) || null, echeance, description: description.trim() || null }, bouge)
+            ajouterEngagement({ sens, personne: personne.trim(), montant: Number(montant) || null, echeance, date_debut: dateDebut, description: description.trim() || null }, bouge)
             onFait('Engagement noté')
           }}>Enregistrer</button>
         </>
@@ -280,9 +288,14 @@ export function FichePersonne({ nom, data, onFermer }) {
   const jeDois = enCours.filter((e) => e.sens === 'je_dois').reduce((s, e) => s + reste(e), 0)
   const solde = meDoit - jeDois
   const prochaine = enCours.filter((e) => e.echeance).sort((a, b) => a.echeance.localeCompare(b.echeance))[0]
+  // Détail de chaque prêt avec sa date : « 5 000 DA le 12 novembre »
+  const detail = (sens) => enCours.filter((e) => e.sens === sens && reste(e) > 0)
+    .map((e) => `${fmtDA(e.montant)}${e.date_debut ? ` le ${fmtDateLongue(e.date_debut)}` : ''}${Number(e.rembourse) > 0 ? ` (il reste ${fmtDA(reste(e))})` : ''}`)
+  const liste = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0] || '')
   const message = solde > 0
-    ? `Salam ${nom}, j'espère que tu vas bien. Petit rappel amical pour les ${fmtDA(meDoit)}${prochaine ? ` (prévu pour le ${fmtDate(prochaine.echeance).toLowerCase()})` : ''}. Dis-moi quand ça t'arrange. Merci !`
-    : `Salam ${nom}, je n'oublie pas les ${fmtDA(jeDois)} que je te dois${prochaine ? `, c'est prévu pour le ${fmtDate(prochaine.echeance).toLowerCase()}` : ''}. Merci encore !`
+    ? `Salam ${nom}, j'espère que tu vas bien. Petit rappel amical : je t'ai prêté ${liste(detail('on_me_doit'))}${prochaine ? `, à rendre pour le ${fmtDateLongue(prochaine.echeance)}` : ''}. Dis-moi quand ça t'arrange. Merci !`
+    : `Salam ${nom}, je n'oublie pas : tu m'as prêté ${liste(detail('je_dois'))}${prochaine ? `. Je compte te rendre ça pour le ${fmtDateLongue(prochaine.echeance)}` : ''}. Merci encore !`
+  const [modif, setModif] = useState(null)
   const partager = async () => {
     // Dans l'APK : la fenêtre de partage d'Android (WhatsApp, SMS…) ; ailleurs : celle du navigateur
     try { if (Capacitor.isNativePlatform()) { await Share.share({ text: message, dialogTitle: `Envoyer à ${nom}` }); return } } catch { return }
@@ -304,7 +317,16 @@ export function FichePersonne({ nom, data, onFermer }) {
         </>
       )}
       <h3>Engagements</h3>
-      {engs.map((e) => <div class="carte petite" key={e.id}>{SENS[e.sens].emoji} {SENS[e.sens].label}{e.montant ? ` · ${fmtDA(e.montant)}` : ''}{e.echeance ? ` · ${fmtDate(e.echeance)}` : ''} · {e.statut === 'regle' ? '✅ réglé' : 'en cours'}</div>)}
+      {engs.map((e) => (
+        <div class="carte petite eng-fiche" key={e.id}>
+          <div>{SENS[e.sens].emoji} <b>{SENS[e.sens].label}{e.montant ? ` · ${fmtDA(e.montant)}` : ''}</b> · {e.statut === 'regle' ? '✅ réglé' : 'en cours'}</div>
+          <div class="eng-dates">
+            <button class="date-pret" onClick={() => setModif(modif === e.id ? null : e.id)}>📅 {SENS[e.sens].debutCourt} {e.date_debut ? fmtDateLongue(e.date_debut) : '—'} ✏️</button>
+            {e.echeance && <span class="gris">· à rendre le {fmtDateLongue(e.echeance)}</span>}
+          </div>
+          {modif === e.id && <input type="date" class="champ" value={e.date_debut || ''} max={today()} onInput={(ev) => { if (ev.currentTarget.value) changerDateDebut(e, ev.currentTarget.value) }} />}
+        </div>
+      ))}
       {historique.length > 0 && <h3>Historique</h3>}
       {historique.map((m) => <div class="detail-ligne" key={m.id}><span>{fmtDate(m.date)} · {m.note}</span><b class={signe(m) > 0 ? 'vert' : 'rouge'}>{signe(m) > 0 ? '+' : '−'}{fmtDA(m.montant)}</b></div>)}
       <Nouveau n={7} />

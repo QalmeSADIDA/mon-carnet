@@ -24,9 +24,9 @@ export const REVENUS = [
 export const RAISONS = ["Pas eu le temps", "J'attends quelqu'un", "Pas l'argent", 'Oublié']
 
 export const SENS = {
-  je_dois: { label: 'Je dois', emoji: '🔴', court: 'Je dois à' },
-  on_me_doit: { label: 'On me doit', emoji: '🟢', court: 'Me doit' },
-  promesse: { label: 'Promesse', emoji: '🤝', court: 'Promesse' },
+  je_dois: { label: 'Je dois', emoji: '🔴', court: 'Je dois à', debut: "M'a donné l'argent le", debutCourt: 'Reçu le' },
+  on_me_doit: { label: 'On me doit', emoji: '🟢', court: 'Me doit', debut: "Je lui ai donné l'argent le", debutCourt: 'Prêté le' },
+  promesse: { label: 'Promesse', emoji: '🤝', court: 'Promesse', debut: 'Promis le', debutCourt: 'Promis le' },
 }
 
 export const ENTREES = ['depart', 'revenu', 'pret_recu', 'remboursement_recu']
@@ -63,6 +63,13 @@ export function fmtDate(s) {
   if (s === addDays(t, -1)) return 'Hier'
   const d = parse(s)
   return `${JOURS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`
+}
+// « 12 novembre » (ou « 12 novembre 2025 » si ce n'est pas cette année) — pour les messages
+export function fmtDateLongue(s) {
+  if (!s) return ''
+  const d = parse(s)
+  const annee = d.getFullYear() !== parse(today()).getFullYear() ? ` ${d.getFullYear()}` : ''
+  return `${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS_LONGS[d.getMonth()].toLowerCase()}${annee}`
 }
 export const fmtMois = (ym) => { const [y, m] = ym.split('-').map(Number); return `${MOIS[m - 1]} ${String(y).slice(2)}` }
 export const fmtHeure = (h) => (h ? h.slice(0, 5).replace(':', ' h ') : '')

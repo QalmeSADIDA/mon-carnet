@@ -19,9 +19,9 @@ export function exemple() {
       tache('Acheter un cadeau pour maman', j(4)),
     ],
     engagements: [
-      { id: karim, sens: 'je_dois', personne: 'Karim', montant: 15000, rembourse: 5000, echeance: j(7), statut: 'en_cours', description: 'Prêt pour la voiture', par_claude: false, supprime: false },
-      { id: uid(), sens: 'on_me_doit', personne: 'Yacine', montant: 5000, echeance: j(12), statut: 'en_cours', par_claude: false, supprime: false },
-      { id: uid(), sens: 'promesse', personne: 'Sofiane', description: "M'aider pour le déménagement", echeance: j(20), statut: 'en_cours', par_claude: false, supprime: false },
+      { id: karim, sens: 'je_dois', personne: 'Karim', montant: 15000, rembourse: 5000, date_debut: j(-30), echeance: j(7), statut: 'en_cours', description: 'Prêt pour la voiture', par_claude: false, supprime: false },
+      { id: uid(), sens: 'on_me_doit', personne: 'Yacine', montant: 5000, date_debut: j(-12), echeance: j(12), statut: 'en_cours', par_claude: false, supprime: false },
+      { id: uid(), sens: 'promesse', personne: 'Sofiane', date_debut: j(-3), description: "M'aider pour le déménagement", echeance: j(20), statut: 'en_cours', par_claude: false, supprime: false },
     ],
     mouvements: [
       mv('depart', 25000, j(-20), { note: 'Argent de départ' }),

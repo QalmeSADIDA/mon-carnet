@@ -23,10 +23,16 @@ const JOURS = { dimanche: 0, lundi: 1, mardi: 2, mercredi: 3, jeudi: 4, vendredi
 
 const sansAccent = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-// Trouve une date dans la phrase, et la retire du texte
-function extraireDate(texte) {
+// Trouve une date dans la phrase, et la retire du texte.
+// passe = true : on cherche une date passée (« le 12/11 » = le 12 novembre dernier).
+function extraireDate(texte, passe = false) {
   const t0 = today()
   const regles = [
+    [/\bavant-hier\b/, () => addDays(t0, -2)],
+    [/\bhier\b/, () => addDays(t0, -1)],
+    [/\bil y a (\d+) jours?\b/, (m) => addDays(t0, -Number(m[1]))],
+    [/\bil y a (\d+) semaines?\b/, (m) => addDays(t0, -7 * Number(m[1]))],
+    [/\bil y a (\d+) mois\b/, (m) => { const d = parse(t0); return iso(new Date(d.getFullYear(), d.getMonth() - Number(m[1]), d.getDate())) }],
     [/\bapres[- ]demain\b/, () => addDays(t0, 2)],
     [/\baujourd'?hui\b|\bce soir\b/, () => t0],
     [/\bdemain\b/, () => addDays(t0, 1)],
@@ -34,9 +40,9 @@ function extraireDate(texte) {
     [/\bsemaine prochaine\b/, () => { const d = parse(t0); return addDays(t0, ((7 - d.getDay()) % 7) || 7) }],
     [/\bdans (\d+) jours?\b/, (m) => addDays(t0, Number(m[1]))],
     [/\bdans (\d+) semaines?\b/, (m) => addDays(t0, 7 * Number(m[1]))],
-    [/\b(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)( prochain)?\b/, (m) => { const d = parse(t0); const e = (JOURS[m[1]] - d.getDay() + 7) % 7 || 7; return addDays(t0, e) }],
-    [/\b(?:le )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/, (m) => { const y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : parse(t0).getFullYear(); let d = new Date(y, +m[2] - 1, +m[1]); if (!m[3] && iso(d) < t0) d = new Date(y + 1, +m[2] - 1, +m[1]); return iso(d) }],
-    [/\ble (\d{1,2})\b(?! ?(?:da|dinars?|000))/, (m) => { const d = parse(t0); let c = new Date(d.getFullYear(), d.getMonth(), +m[1]); if (iso(c) < t0) c = new Date(d.getFullYear(), d.getMonth() + 1, +m[1]); return iso(c) }],
+    [/\b(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)( prochain| dernier)?\b/, (m) => { const d = parse(t0); if (passe || m[2] === ' dernier') { const e = (d.getDay() - JOURS[m[1]] + 7) % 7 || 7; return addDays(t0, -e) } const e = (JOURS[m[1]] - d.getDay() + 7) % 7 || 7; return addDays(t0, e) }],
+    [/\b(?:le )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/, (m) => { const y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : parse(t0).getFullYear(); let d = new Date(y, +m[2] - 1, +m[1]); if (!m[3] && !passe && iso(d) < t0) d = new Date(y + 1, +m[2] - 1, +m[1]); if (!m[3] && passe && iso(d) > t0) d = new Date(y - 1, +m[2] - 1, +m[1]); return iso(d) }],
+    [/\ble (\d{1,2})\b(?! ?(?:da|dinars?|000))/, (m) => { const d = parse(t0); let c = new Date(d.getFullYear(), d.getMonth(), +m[1]); if (!passe && iso(c) < t0) c = new Date(d.getFullYear(), d.getMonth() + 1, +m[1]); if (passe && iso(c) > t0) c = new Date(d.getFullYear(), d.getMonth() - 1, +m[1]); return iso(c) }],
   ]
   const bas = sansAccent(texte)
   for (const [re, f] of regles) {
@@ -80,15 +86,13 @@ export function interpreter(phrase) {
   if (m) {
     const nombre = /\d/.test(m[1]) ? m[1] : m[2]
     const qui = /\d/.test(m[1]) ? m[2] : m[1]
-    const { date } = extraireDate(texte)
-    return { type: 'engagement', sens: 'on_me_doit', personne: majuscule(qui), montant: extraireMontant(nombre).montant, echeance: date || addDays(today(), 30) }
+    return { type: 'engagement', sens: 'on_me_doit', personne: majuscule(qui), montant: extraireMontant(nombre).montant, ...datesEngagement(texte) }
   }
   m = bas.match(/([a-z]+)\s+m'?a\s+prete\s+([\d\s.k]+)/) || bas.match(/je dois\s+([\d\s.k]+)\s+a\s+([a-z]+)/)
   if (m) {
     const nombre = /\d/.test(m[1]) ? m[1] : m[2]
     const qui = /\d/.test(m[1]) ? m[2] : m[1]
-    const { date } = extraireDate(texte)
-    return { type: 'engagement', sens: 'je_dois', personne: majuscule(qui), montant: extraireMontant(nombre).montant, echeance: date || addDays(today(), 30) }
+    return { type: 'engagement', sens: 'je_dois', personne: majuscule(qui), montant: extraireMontant(nombre).montant, ...datesEngagement(texte) }
   }
 
   // Revenu
@@ -110,6 +114,20 @@ export function interpreter(phrase) {
   const h = extraireHeure(d.reste)
   const titre = h.reste.replace(/^(a|à)\s/i, '').replace(/\s+(a|à)$/i, '').trim()
   return { type: 'tache', titre: majuscule(titre || texte), date: d.date || (h.heure ? today() : addDays(today(), 1)), heure: h.heure }
+}
+
+// Dans « prêté … le 12/11 », la date est celle du prêt ; dans « … à rendre le 20 / pour le 20 / avant le 20 », c'est l'échéance.
+function datesEngagement(texte) {
+  const bas = sansAccent(texte)
+  const coupe = bas.search(/\b(a rendre|pour le|avant le|jusqu'au|rembourse(r)? le|echeance)\b/)
+  if (coupe >= 0) {
+    const debut = extraireDate(texte.slice(0, coupe), true).date
+    const echeance = extraireDate(texte.slice(coupe)).date
+    return { date_debut: debut || today(), echeance: echeance || addDays(today(), 30) }
+  }
+  const { date } = extraireDate(texte, true)
+  if (date && date > today()) return { date_debut: today(), echeance: date } // « dans 2 semaines » = échéance
+  return { date_debut: date || today(), echeance: addDays(today(), 30) }
 }
 
 const majuscule = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
