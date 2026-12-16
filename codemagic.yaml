@@ -1,0 +1,53 @@
+# Fabrication de l'APK Mon Carnet sur Codemagic (gratuit : 500 min/mois sur machine macOS).
+# Se lance à chaque envoi de code sur la branche main.
+# Secret nécessaire (groupe « carnet » dans Codemagic) : JETON_BUILD, le même que dans Supabase.
+workflows:
+  apk-android:
+    name: Fabriquer l'APK
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      groups:
+        - carnet
+      node: 22
+      java: 21
+      vars:
+        SUPABASE_URL: https://silpwkypfsbhooscymtz.supabase.co
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+    scripts:
+      - name: Préparer le code web
+        script: |
+          export APP_BUILD=$((BUILD_NUMBER + 10))
+          export APP_VERSION="1.0.$APP_BUILD"
+          echo "APP_BUILD=$APP_BUILD" >> $CM_ENV
+          echo "APP_VERSION=$APP_VERSION" >> $CM_ENV
+          npm ci
+          npm run build
+          npx cap sync android
+      - name: Récupérer la clé de signature (gardée dans Supabase)
+        script: |
+          curl -sS --fail-with-body -H "x-jeton-build: $JETON_BUILD" "$SUPABASE_URL/functions/v1/derniere-version?action=signature" -o /tmp/sig.json
+          MDP=$(jq -r .keystore_mdp /tmp/sig.json)
+          jq -r .keystore_b64 /tmp/sig.json | base64 --decode > android/app/mon-carnet.keystore
+          printf 'storeFile=mon-carnet.keystore\nstorePassword=%s\nkeyAlias=moncarnet\nkeyPassword=%s\n' "$MDP" "$MDP" > android/app/signature.properties
+          rm /tmp/sig.json
+      - name: Compiler l'APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../MonCarnet-$APP_VERSION.apk
+      - name: Envoyer la mise à jour à Supabase
+        script: |
+          curl -sS --fail-with-body -X POST \
+            -H "x-jeton-build: $JETON_BUILD" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary "@MonCarnet-$APP_VERSION.apk" \
+            "$SUPABASE_URL/functions/v1/derniere-version?build=$APP_BUILD&version=$APP_VERSION"
+    artifacts:
+      - MonCarnet-*.apk

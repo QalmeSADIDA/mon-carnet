@@ -1,6 +1,6 @@
 // Les feuilles de saisie : tâche, report, dépense, revenu, engagement.
 import { useState } from 'preact/hooks'
-import { Feuille, Puces, Pave, Montant, ChoixDate } from './ui.jsx'
+import { Feuille, Puces, Pave, Montant, ChoixDate, vibre } from './ui.jsx'
 import { CATEGORIES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, cat } from './logic.js'
 import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement } from './store.js'
 
@@ -149,6 +149,7 @@ export function Depense({ onFermer, onFait, initial }) {
   const [date, setDate] = useState(today())
   const choisir = (categorie) => {
     if (!Number(montant)) return
+    vibre()
     ajouterMouvement({ type: 'depense', montant: Number(montant), categorie, date, tache_id: initial?.tache_id || null, note: initial?.note || null })
     onFait(`Dépense notée : ${fmtDA(montant)} · ${cat(categorie).label}`)
   }
@@ -174,6 +175,7 @@ export function Revenu({ onFermer, onFait, typeInitial }) {
   const [montant, setMontant] = useState('')
   const choisir = (categorie) => {
     if (!Number(montant)) return
+    vibre()
     ajouterMouvement({ type: 'revenu', montant: Number(montant), categorie })
     onFait(`Revenu noté : ${fmtDA(montant)}`)
   }

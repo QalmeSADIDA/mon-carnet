@@ -9,7 +9,7 @@ import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement } from './sheets.jsx'
-import { Feuille, demander } from './ui.jsx'
+import { Feuille, demander, Puces, useCompteur } from './ui.jsx'
 import { fmtDA, total, today } from './logic.js'
 
 const ONGLETS = [
@@ -18,6 +18,33 @@ const ONGLETS = [
   { id: 'engagements', emoji: '🤝', label: 'Engagements' },
   { id: 'tableau', emoji: '📊', label: 'Tableau' },
 ]
+
+// ---------- Thème clair / sombre ----------
+// 'auto' suit le réglage du téléphone ; 'clair' ou 'sombre' le forcent.
+const K_THEME = 'carnet_theme'
+const lireTheme = () => { try { return localStorage.getItem(K_THEME) || 'auto' } catch { return 'auto' } }
+const sombreSysteme = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches
+function appliquerTheme(choix) {
+  const sombre = choix === 'sombre' || (choix === 'auto' && sombreSysteme())
+  document.documentElement.dataset.theme = sombre ? 'sombre' : 'clair'
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', sombre ? '#14332A' : '#1F7A5C')
+  return sombre
+}
+appliquerTheme(lireTheme())
+
+function useTheme() {
+  const [choix, setChoix] = useState(lireTheme())
+  const [sombre, setSombre] = useState(() => appliquerTheme(choix))
+  useEffect(() => {
+    setSombre(appliquerTheme(choix))
+    try { localStorage.setItem(K_THEME, choix) } catch {}
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
+    const f = () => setSombre(appliquerTheme(choix))
+    mq?.addEventListener?.('change', f)
+    return () => mq?.removeEventListener?.('change', f)
+  }, [choix])
+  return { choix, setChoix, sombre, basculer: () => setChoix(sombre ? 'clair' : 'sombre') }
+}
 
 // Replanifie les notifications à chaque changement (avec un petit délai)
 let minuterieNotif = null
@@ -62,12 +89,14 @@ function Verrou({ onOuvert }) {
   )
 }
 
-function Reglages({ onFermer, infos, maj }) {
+function Reglages({ onFermer, infos, maj, theme }) {
   const [alarmes, setAlarmes] = useState('…')
   const [prochaines, setProchaines] = useState([])
   useEffect(() => { etatAlarmesExactes().then(setAlarmes); setProchaines(calculerNotifications(getEtat()).slice(0, 5)) }, [])
   return (
     <Feuille titre="⚙️ Réglages" onFermer={onFermer}>
+      <h3>Apparence</h3>
+      <Puces options={[{ id: 'auto', label: '📱 Comme le téléphone' }, { id: 'clair', label: '☀️ Clair' }, { id: 'sombre', label: '🌙 Sombre' }]} valeur={theme.choix} onChoix={theme.setChoix} />
       <h3>Notifications</h3>
       {natif && alarmes !== 'granted' && (
         <button class="carte alerte" onClick={async () => { await autoriserAlarmesExactes(); setAlarmes(await etatAlarmesExactes()) }}>⚠️ Autoriser les rappels à l'heure exacte (touche ici)</button>
@@ -102,6 +131,8 @@ function App() {
   const [message, setMessage] = useState(null)
   const [maj, setMaj] = useState(null)
   const [reglages, setReglages] = useState(false)
+  const theme = useTheme()
+  const totalAnime = useCompteur(total(data.mouvements.filter((m) => !m.supprime)))
 
   useEffect(() => {
     if (DEMO) return
@@ -146,17 +177,18 @@ function App() {
       <header class="barre-haut">
         <div>
           <div class="titre-appli">📒 Mon Carnet{DEMO && <span class="badge demo">APERÇU</span>}</div>
-          <div class="sous-titre">{fmtDA(total(data.mouvements.filter((m) => !m.supprime)))} disponibles</div>
+          <div class="sous-titre chiffre-anime">{fmtDA(totalAnime)} disponibles</div>
         </div>
         <div class="haut-droite">
           {!DEMO && <span class={`point ${data.infos.enLigne ? 'ok' : 'ko'}`} title={data.infos.enLigne ? 'Synchronisé' : 'Hors ligne'} />}
+          <button class="btn-rond" onClick={theme.basculer} aria-label={theme.sombre ? 'Passer en mode clair' : 'Passer en mode sombre'}>{theme.sombre ? '☀️' : '🌙'}</button>
           <button class="btn-rond" onClick={() => setReglages(true)} aria-label="Réglages">⚙️</button>
         </div>
       </header>
 
       {maj && <button class="bandeau-maj" onClick={() => installerMiseAJour().catch((e) => alert(e.message))}>⬇️ Nouvelle version {maj.version} disponible — toucher pour installer</button>}
 
-      <main>
+      <main key={ecran || onglet}>
         {ecran === 'bilan' ? <Bilan {...props} retour={() => setEcran(null)} /> : (
           <>
             {onglet === 'aujourdhui' && <Aujourdhui {...props} />}
@@ -183,7 +215,7 @@ function App() {
       {feuille?.type === 'depense' && <Depense initial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'revenu' && <Revenu typeInitial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'engagement' && <NouvelEngagement onFermer={fermer} onFait={fait} />}
-      {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} />}
+      {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} theme={theme} />}
 
       {message && <div class="toast">{message}</div>}
     </div>

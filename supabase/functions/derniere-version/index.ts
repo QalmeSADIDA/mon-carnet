@@ -23,14 +23,23 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const url = new URL(req.url)
 
-  // ---- Envoi d'un nouvel APK par GitHub ----
+  // ---- Envoi d'un nouvel APK par le service de fabrication ----
+  // Deux façons de prouver qui on est :
+  //  - GitHub Actions : jeton OIDC signé par GitHub (dépôt QalmeSADIDA/mon-carnet, branche main)
+  //  - Codemagic : en-tête x-jeton-build égal au secret JETON_BUILD (saisi par Mahmoud dans Supabase)
   const oidc = req.headers.get('x-github-oidc')
-  if (oidc) {
-    try {
-      const { payload } = await jwtVerify(oidc, jwks, { issuer: 'https://token.actions.githubusercontent.com', audience: AUDIENCE })
-      if (String(payload.repository).toLowerCase() !== DEPOT.toLowerCase() || payload.ref !== 'refs/heads/main') return json({ erreur: 'dépôt non autorisé' }, 403)
-    } catch (e) {
-      return json({ erreur: 'jeton GitHub invalide', detail: String(e) }, 401)
+  const jetonBuild = req.headers.get('x-jeton-build')
+  const secretBuild = Deno.env.get('JETON_BUILD')
+  if (oidc || jetonBuild) {
+    if (jetonBuild) {
+      if (!secretBuild || secretBuild.length < 20 || jetonBuild !== secretBuild) return json({ erreur: 'jeton de fabrication invalide' }, 401)
+    } else {
+      try {
+        const { payload } = await jwtVerify(oidc!, jwks, { issuer: 'https://token.actions.githubusercontent.com', audience: AUDIENCE })
+        if (String(payload.repository).toLowerCase() !== DEPOT.toLowerCase() || payload.ref !== 'refs/heads/main') return json({ erreur: 'dépôt non autorisé' }, 403)
+      } catch (e) {
+        return json({ erreur: 'jeton GitHub invalide', detail: String(e) }, 401)
+      }
     }
     if (url.searchParams.get('action') === 'signature') {
       const { data, error } = await admin.from('secret_build').select('nom, valeur')

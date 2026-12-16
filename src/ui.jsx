@@ -1,17 +1,51 @@
 // Petits éléments d'interface réutilisés partout : feuille du bas, pavé numérique, puces.
-import { useState } from 'preact/hooks'
+import { useState, useEffect, useRef } from 'preact/hooks'
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
+import { Capacitor } from '@capacitor/core'
 import { DEMO } from './config.js'
 
 // Demande de confirmation (dans l'aperçu web, les fenêtres de confirmation sont bloquées : on accepte directement)
 export const demander = (msg) => (DEMO ? true : window.confirm(msg))
 
+// Petite vibration du téléphone (seulement dans l'APK, avec retenue)
+export function vibre(type = 'leger') {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    if (type === 'succes') Haptics.notification({ type: NotificationType.Success })
+    else Haptics.impact({ style: ImpactStyle.Light })
+  } catch {}
+}
+
+// Chiffre qui défile doucement vers sa nouvelle valeur (ex. le total)
+export function useCompteur(valeur, duree = 500) {
+  const [affiche, setAffiche] = useState(valeur)
+  const depart = useRef(valeur)
+  useEffect(() => {
+    const de = depart.current
+    if (de === valeur || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setAffiche(valeur); depart.current = valeur; return }
+    const t0 = performance.now()
+    let id
+    const pas = (t) => {
+      const p = Math.min(1, (t - t0) / duree)
+      const e = 1 - Math.pow(1 - p, 3)
+      setAffiche(de + (valeur - de) * e)
+      if (p < 1) id = requestAnimationFrame(pas); else depart.current = valeur
+    }
+    id = requestAnimationFrame(pas)
+    return () => { cancelAnimationFrame(id); depart.current = valeur }
+  }, [valeur])
+  return affiche
+}
+
 export function Feuille({ titre, onFermer, children }) {
+  const [ferme, setFerme] = useState(false)
+  const fermer = () => { setFerme(true); setTimeout(onFermer, 190) }
   return (
-    <div class="voile" onClick={(e) => e.target === e.currentTarget && onFermer()}>
-      <div class="feuille">
+    <div class={`voile ${ferme ? 'ferme' : ''}`} onClick={(e) => e.target === e.currentTarget && fermer()}>
+      <div class={`feuille ${ferme ? 'ferme' : ''}`}>
         <div class="feuille-tete">
           <h2>{titre}</h2>
-          <button class="btn-rond" onClick={onFermer} aria-label="Fermer">✕</button>
+          <button class="btn-rond" onClick={fermer} aria-label="Fermer">✕</button>
         </div>
         <div class="feuille-corps">{children}</div>
       </div>
@@ -54,7 +88,7 @@ export function Pave({ valeur, onChange }) {
 
 export function Montant({ valeur }) {
   const n = Number(valeur || 0)
-  return <div class={`montant-saisi ${n ? '' : 'vide'}`}>{n.toLocaleString('fr-FR').replace(/ | /g, ' ')} <small>DA</small></div>
+  return <div key={valeur} class={`montant-saisi ${n ? 'pulse' : 'vide'}`}>{n.toLocaleString('fr-FR').replace(/ | /g, ' ')} <small>DA</small></div>
 }
 
 export function ChoixDate({ valeur, onChoix, options, permettreSansDate = true }) {
@@ -76,4 +110,15 @@ export function ChoixDate({ valeur, onChoix, options, permettreSansDate = true }
 
 export function Vide({ emoji, texte }) {
   return <div class="vide"><div class="vide-emoji">{emoji}</div><p>{texte}</p></div>
+}
+
+export function Confettis() {
+  const pieces = ['🎉', '✨', '🟢', '⭐', '🎊', '✅']
+  return (
+    <div class="confettis" aria-hidden="true">
+      {Array.from({ length: 28 }, (_, i) => (
+        <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 70}ms`, fontSize: `${16 + (i % 4) * 5}px` }}>{pieces[i % pieces.length]}</span>
+      ))}
+    </div>
+  )
 }

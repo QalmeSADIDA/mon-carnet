@@ -7,8 +7,10 @@ Langue : français. Mahmoud débute en programmation : expliquer simplement, com
 - `src/` : appli web (Preact + Vite), emballée en APK par Capacitor 8 (`android/`).
 - Données : Supabase, projet `mon-carnet` (id `silpwkypfsbhooscymtz`, région Paris). Copie locale + file d'attente hors ligne (`src/store.js`).
 - Notifications locales calculées dans `src/notifs.js` (7 h 30, 21 h, 1 h avant, J-7 pour l'argent, 1er du mois ; jamais de montant).
-- APK fabriqué par GitHub Actions (`.github/workflows/apk.yml`) à chaque push sur `main` → Release GitHub + envoi à la fonction Supabase `derniere-version` (mise à jour en un geste).
-- La clé de signature n'est PAS dans le dépôt : le workflow la demande à la fonction `derniere-version` (jeton OIDC GitHub), qui la lit dans la table privée `secret_build`.
+- APK fabriqué par **Codemagic** (`codemagic.yaml`, gratuit 500 min/mois sur macOS) à chaque push sur `main` → artefact Codemagic + envoi à la fonction Supabase `derniere-version` (mise à jour en un geste dans l'appli).
+  GitHub Actions est inutilisable : la facturation du compte GitHub est verrouillée (le workflow GitHub a été retiré ; la fonction accepte encore un jeton OIDC GitHub si ça se débloque).
+- La clé de signature n'est PAS dans le dépôt : la fabrication la demande à la fonction `derniere-version` avec l'en-tête `x-jeton-build` (secret `JETON_BUILD`, saisi par Mahmoud dans Supabase et dans le groupe « carnet » de Codemagic) ; la fonction la lit dans la table privée `secret_build`.
+- Thème clair/sombre (`data-theme` sur `<html>`, réglage « Comme le téléphone / Clair / Sombre », bouton 🌙 en haut). Animations CSS dans `src/style.css` (ease-out, < 300 ms, désactivées si « réduire les animations »), vibrations via `@capacitor/haptics`.
 - `npm run build:demo` : aperçu en un seul fichier HTML avec données d'exemple.
 
 ## Écrire dans le carnet depuis une conversation (connecteur Supabase)

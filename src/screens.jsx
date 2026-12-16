@@ -1,6 +1,6 @@
 // Les écrans principaux : Aujourd'hui, Bilan du soir, Argent, Engagements, Tableau de bord.
-import { useState } from 'preact/hooks'
-import { Puces, Vide, demander } from './ui.jsx'
+import { useState, useEffect } from 'preact/hooks'
+import { Puces, Vide, demander, vibre, useCompteur, Confettis } from './ui.jsx'
 import {
   today, addDays, fmtDate, fmtHeure, fmtDA, fmtMois, cat, rev, SENS, libelleRepetition, trierTaches,
   tachesActives, periode, statsPeriode, evolutionMensuelle, total, signe, MOIS_LONGS, parse,
@@ -9,8 +9,10 @@ import { marquerFait, supprimer, reglerEngagement, reporterEngagement } from './
 
 // ---------- Une ligne de tâche ----------
 function LigneTache({ t, onReporter, onFait, mode = 'normal' }) {
+  const [faite, setFaite] = useState(false)
+  const valider = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 260) }
   return (
-    <div class={`carte tache ${t.date && t.date < today() ? 'retard' : ''}`}>
+    <div class={`carte tache ${t.date && t.date < today() ? 'retard' : ''} ${faite ? 'faite' : ''}`}>
       <div class="tache-texte">
         <div class="tache-titre">{t.titre}</div>
         <div class="badges">
@@ -23,7 +25,7 @@ function LigneTache({ t, onReporter, onFait, mode = 'normal' }) {
         </div>
       </div>
       <div class="tache-actions">
-        <button class="btn-fait" onClick={() => onFait(t)} aria-label="Fait">{mode === 'garder' ? '👍' : '✅'}</button>
+        <button class="btn-fait" onClick={valider} aria-label="Fait">{mode === 'garder' ? '👍' : '✅'}</button>
         <button class="btn-report" onClick={() => onReporter(t)} aria-label="Reporter">⏭</button>
       </div>
     </div>
@@ -94,6 +96,9 @@ export function Bilan({ data, ouvrir, toast, retour }) {
     ...actives.filter((t) => t.date === addDays(t0, 7) && Number(t.montant_prevu) > 0).map((t) => `${t.titre} · ${fmtDA(t.montant_prevu)}`),
   ]
   const fini = !aValider.length && !pourDemain.length && !engAValider.length
+  const [auDepart] = useState(!fini)
+  const [fete, setFete] = useState(false)
+  useEffect(() => { if (fini && auDepart) { setFete(true); vibre('succes'); const t = setTimeout(() => setFete(false), 2200); return () => clearTimeout(t) } }, [fini])
   return (
     <div class="ecran">
       <div class="entete-ecran">
@@ -109,7 +114,7 @@ export function Bilan({ data, ouvrir, toast, retour }) {
           <div class="carte tache retard" key={e.id}>
             <div class="tache-texte"><div class="tache-titre">{SENS[e.sens].emoji} {SENS[e.sens].court} {e.personne}</div><div class="badges"><span class="badge rouge">Échéance {fmtDate(e.echeance)}</span>{e.montant && <span class="badge">{fmtDA(e.montant)}</span>}</div></div>
             <div class="tache-actions">
-              <button class="btn-fait" onClick={() => { reglerEngagement(e); toast('Réglé ✅') }}>✅</button>
+              <button class="btn-fait" onClick={() => { vibre('succes'); reglerEngagement(e); toast('Réglé ✅') }}>✅</button>
               <button class="btn-report" onClick={() => { reporterEngagement(e, 1); toast('Reporté à demain') }}>⏭</button>
             </div>
           </div>
@@ -130,6 +135,7 @@ export function Bilan({ data, ouvrir, toast, retour }) {
       )}
 
       {fini && <div class="carte succes">🎉 Bilan terminé. Bonne soirée !</div>}
+      {fete && <Confettis />}
     </div>
   )
 }
@@ -242,12 +248,15 @@ export function Tableau({ data }) {
   const doit = engs.filter((e) => e.sens === 'je_dois').reduce((x, e) => x + Number(e.montant || 0), 0)
   const medoit = engs.filter((e) => e.sens === 'on_me_doit').reduce((x, e) => x + Number(e.montant || 0), 0)
   const prochaines = engs.filter((e) => e.echeance).sort((a, b) => a.echeance.localeCompare(b.echeance)).slice(0, 3)
+  const totalAnime = useCompteur(total(mvts), 700)
+  const entreesAnim = useCompteur(s.entrees)
+  const sortiesAnim = useCompteur(s.sorties)
   const titrePer = per === 'mois' ? MOIS_LONGS[parse(today()).getMonth()] : per === 'mois_dernier' ? 'Mois dernier' : per === 'annee' ? 'Cette année' : `${fmtDate(d)} → ${fmtDate(f)}`
   return (
     <div class="ecran">
       <div class="carte total-grand">
         <small>Ce que j'ai maintenant</small>
-        <div class="gros-chiffre">{fmtDA(total(mvts))}</div>
+        <div class="gros-chiffre chiffre-anime">{fmtDA(totalAnime)}</div>
       </div>
       <Puces options={[{ id: 'mois', label: 'Ce mois' }, { id: 'mois_dernier', label: 'Mois dernier' }, { id: 'annee', label: 'Cette année' }, { id: 'perso', label: '📅 Dates' }]} valeur={per} onChoix={setPer} />
       {per === 'perso' && (
@@ -257,8 +266,8 @@ export function Tableau({ data }) {
         </div>
       )}
       <div class="grille-2">
-        <div class="carte chiffre"><small>Entré · {titrePer}</small><b class="vert">+{fmtDA(s.entrees)}</b></div>
-        <div class="carte chiffre"><small>Sorti · {titrePer}</small><b class="rouge">−{fmtDA(s.sorties)}</b></div>
+        <div class="carte chiffre"><small>Entré · {titrePer}</small><b class="vert chiffre-anime">+{fmtDA(entreesAnim)}</b></div>
+        <div class="carte chiffre"><small>Sorti · {titrePer}</small><b class="rouge chiffre-anime">−{fmtDA(sortiesAnim)}</b></div>
       </div>
 
       <section>
