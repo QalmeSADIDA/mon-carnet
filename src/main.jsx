@@ -8,6 +8,7 @@ import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes,
 import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
+import { Historique } from './historique.jsx'
 import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne } from './sheets.jsx'
 import { Feuille, demander, Puces, useCompteur, Nouveau } from './ui.jsx'
 import { fmtDA, total, today } from './logic.js'
@@ -17,6 +18,7 @@ const ONGLETS = [
   { id: 'argent', emoji: '💰', label: 'Argent' },
   { id: 'engagements', emoji: '🤝', label: 'Engagements' },
   { id: 'tableau', emoji: '📊', label: 'Tableau' },
+  { id: 'historique', emoji: '🕘', label: 'Historique' },
 ]
 
 // ---------- Thème clair / sombre ----------
@@ -230,11 +232,12 @@ function App() {
             {onglet === 'argent' && <Argent {...props} />}
             {onglet === 'engagements' && <Engagements {...props} />}
             {onglet === 'tableau' && <Tableau {...props} />}
+            {onglet === 'historique' && <Historique {...props} />}
           </>
         )}
       </main>
 
-      <button class="fab" onClick={() => setFeuille({ type: 'menu' })} aria-label="Ajouter">＋</button>
+      {onglet === 'aujourdhui' && !ecran && <button class="fab" onClick={() => setFeuille({ type: 'menu' })} aria-label="Ajouter">＋</button>}
 
       <nav class="onglets">
         {ONGLETS.map((o) => (

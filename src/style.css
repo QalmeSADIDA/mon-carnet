@@ -326,3 +326,20 @@ button:not(:disabled):active { transform: scale(.96); }
 .carte.tache, .carte.engagement { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .carte.engagement:active { transform: scale(.99); transition: transform 400ms ease-out; }
 .titre-promesse { font-size: 18px; font-weight: 700; margin-top: 6px; }
+/* 5 onglets */
+.onglets { grid-template-columns: repeat(5, 1fr); }
+.onglet { font-size: 11px; }
+.onglet.actif::before { width: 48px; }
+/* Engagements balayables */
+.balayage > .carte.engagement { margin-bottom: 0; }
+.carte.engagement { display: block; }
+.carte.engagement.reglee { opacity: .7; }
+.vert-badge { background: var(--vert-clair); color: var(--vert); }
+.btn-partiel { display: inline-flex; align-items: center; margin-top: 8px; padding: 6px 10px; border-radius: 99px; background: var(--neutre); font-size: 13px; }
+/* Historique */
+.carte.journal { padding: 4px 12px; }
+.journal-ligne { display: grid; grid-template-columns: 44px 24px 1fr; gap: 6px; align-items: start; padding: 10px 0; border-bottom: 1px dashed var(--bord); font-size: 14px; line-height: 1.4; }
+.journal-ligne:last-child { border-bottom: none; }
+.journal-heure { color: var(--gris); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 1px; }
+.journal-texte .badge { margin-left: 6px; }
+.progression { margin-bottom: 26px; }

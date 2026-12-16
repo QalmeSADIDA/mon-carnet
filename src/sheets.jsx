@@ -270,8 +270,8 @@ export function Partiel({ eng, onFermer, onFait }) {
   const [montant, setMontant] = useState('')
   const ok = Number(montant) > 0 && Number(montant) <= reste
   return (
-    <Feuille titre={`½ ${eng.sens === 'je_dois' ? 'Je rends une partie à' : 'On me rend une partie :'} ${eng.personne}`} onFermer={onFermer}>
-      <p class="aide">Reste à {eng.sens === 'je_dois' ? 'rendre' : 'recevoir'} : <b>{fmtDA(reste)}</b> sur {fmtDA(eng.montant)}</p>
+    <Feuille titre={eng.sens === 'je_dois' ? `💸 J'ai rendu une partie à ${eng.personne}` : `💸 ${eng.personne} m'a rendu une partie`} onFermer={onFermer}>
+      <p class="aide">Pour quand la personne ne rend pas tout d'un coup. Reste à {eng.sens === 'je_dois' ? 'rendre' : 'recevoir'} : <b>{fmtDA(reste)}</b> sur {fmtDA(eng.montant)}. Tape combien a été rendu aujourd'hui :</p>
       <Montant valeur={montant} />
       <div class="puces petit">
         {[0.25, 0.5].map((f) => <button key={f} class="puce" onClick={() => setMontant(String(Math.round(reste * f)))}>{f * 100} %</button>)}

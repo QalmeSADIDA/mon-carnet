@@ -149,3 +149,47 @@ export function useAppuiLong(onLong, delai = 500) {
     onContextMenu: (e) => e.preventDefault(),
   }
 }
+
+// Carte qu'on peut balayer : droite → onDroite, gauche → onGauche ; appui long → onLong.
+// Utilisée pour les tâches et pour les engagements.
+export function Balayable({ classe = '', style, texteDroite, texteGauche, onDroite, onGauche, onLong, children }) {
+  const [dx, setDx] = useState(0)
+  const depart = useRef(null)
+  const long = useAppuiLong(() => onLong && onLong())
+  const SEUIL = 90
+  const bas = (e) => { long.onPointerDown(e); depart.current = { x: e.clientX, y: e.clientY, actif: false } }
+  const bouge = (e) => {
+    long.onPointerMove(e)
+    const d = depart.current
+    if (!d) return
+    const x = e.clientX - d.x
+    if (!d.actif && Math.abs(x) > 12 && Math.abs(x) > Math.abs(e.clientY - d.y)) { d.actif = true; e.currentTarget.setPointerCapture?.(e.pointerId) }
+    if (d.actif) {
+      const borne = Math.max(onGauche ? -140 : 0, Math.min(onDroite ? 140 : 0, x))
+      if (Math.abs(borne) > SEUIL && Math.abs(dx) <= SEUIL) vibre()
+      setDx(borne)
+    }
+  }
+  const haut = () => {
+    long.onPointerUp()
+    const d = depart.current
+    depart.current = null
+    if (!d?.actif) return
+    const v = dx
+    setDx(0)
+    if (v > SEUIL) onDroite && onDroite()
+    else if (v < -SEUIL) onGauche && onGauche()
+  }
+  return (
+    <div class="balayage">
+      <div class={`fond-balayage ${dx > 0 ? 'droite' : 'gauche'} ${Math.abs(dx) > SEUIL ? 'pret' : ''}`} style={{ opacity: Math.min(1, Math.abs(dx) / 60) }}>
+        <span>{texteDroite}</span><span>{texteGauche}</span>
+      </div>
+      <div class={`${classe} ${dx ? 'glisse' : ''}`} style={dx ? { ...(style || {}), transform: `translateX(${dx}px)` } : style}
+        onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}
+        onContextMenu={long.onContextMenu} onClickCapture={long.onClickCapture}>
+        {children}
+      </div>
+    </div>
+  )
+}

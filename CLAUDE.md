@@ -49,6 +49,14 @@ Appui long (0,5 s, `useAppuiLong` dans `src/ui.jsx`) sur une tâche ou un engage
 (mêmes feuilles que la création, prop `initial`), avec « 🗑 Supprimer ». Modifier le montant/la date d'un engagement met à jour le mouvement de prêt lié ;
 supprimer un engagement supprime aussi l'argent qui y est lié. Message de rappel adapté aux promesses.
 
+## Mise à jour 1.4 (16/12/2026)
+- Bouton ＋ seulement sur l'onglet Aujourd'hui.
+- Engagements : plus de boutons ✅ / +7j. Balayer à droite = réglé (« marché conclu » / promesse tenue), à gauche = échéance +7 jours (composant `Balayable` dans `src/ui.jsx`, aussi utilisé par les tâches). « ½ Partiel » renommé « J'ai rendu une partie » / « X m'a rendu une partie ».
+- 5e onglet **Historique** (`src/historique.jsx`) : table `journal` remplie par des déclencheurs SQL sur taches / reports / engagements / mouvements
+  (créé, fait, reporté + raison, modifié, supprimé, réglé, repoussé, remboursement, dépense, revenu…), donc aussi pour ce que Claude écrit.
+  Lecture seule pour l'appli (RLS select). L'heure = `updated_at` envoyé par le téléphone (borné à now()). Le passé a été reconstruit depuis les dates connues.
+  Claude n'écrit jamais dans `journal` directement.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report, widget d'écran d'accueil,
 synchro en arrière-plan quand l'appli est fermée.

@@ -1,0 +1,75 @@
+// Onglet « Historique » : tout ce qui s'est passé dans le carnet, jour par jour.
+// Dans l'appli, ces lignes sont écrites automatiquement par la base Supabase (table « journal »),
+// que l'action vienne de l'appli ou de Claude. Dans l'aperçu, on les reconstruit à partir des données d'exemple.
+import { useState } from 'preact/hooks'
+import { Puces, Vide } from './ui.jsx'
+import { DEMO } from './config.js'
+import { fmtDate, fmtDA, cat, rev, iso } from './logic.js'
+
+const ICONES = {
+  tache: { creee: '📝', faite: '✅', reportee: '⏭', modifiee: '✏️', supprimee: '🗑', rouverte: '↩️', restauree: '↩️' },
+  engagement: { cree: '🤝', regle: '🎉', repousse: '📅', modifie: '✏️', supprime: '🗑', rouvert: '↩️' },
+  argent: { ajoute: '💰', modifie: '✏️', supprime: '🗑' },
+}
+
+// Aperçu seulement : fabrique un historique à partir des données d'exemple
+function journalExemple(data) {
+  const l = []
+  const ajouter = (quand, objet, action, texte, par_claude) => quand && l.push({ id: objet + action + texte + quand, quand, objet, action, texte, par_claude })
+  const jj = (d) => (d ? d.split('-').reverse().join('/') : 'sans date')
+  for (const t of data.taches) {
+    ajouter(t.created_at, 'tache', 'creee', `Tâche créée : « ${t.titre} » pour le ${jj(t.date)}`, t.par_claude)
+    if (t.statut === 'fait') ajouter(t.fait_le, 'tache', 'faite', `Tâche terminée : « ${t.titre} »`, t.par_claude)
+  }
+  for (const r of data.reports) {
+    const t = data.taches.find((x) => x.id === r.tache_id)
+    ajouter(r.created_at, 'tache', 'reportee', `Tâche reportée : « ${t?.titre || '?'} » du ${jj(r.ancienne_date)} au ${jj(r.nouvelle_date)}${r.raison ? ' — ' + r.raison : ''}`)
+  }
+  for (const e of data.engagements) {
+    const quoi = e.sens === 'je_dois' ? `Je dois ${fmtDA(e.montant)} à ${e.personne}` : e.sens === 'on_me_doit' ? `${e.personne} me doit ${fmtDA(e.montant)}` : `Promesse avec ${e.personne}${e.description ? ` : « ${e.description} »` : ''}`
+    ajouter((e.date_debut || e.created_at?.slice(0, 10)) + 'T12:00:00', 'engagement', 'cree', `Engagement noté : ${quoi}${e.date_debut ? ` (${e.sens === 'promesse' ? 'promis' : 'argent donné'} le ${jj(e.date_debut)})` : ''}`, e.par_claude)
+    if (e.statut === 'regle') ajouter(e.regle_le, 'engagement', 'regle', e.sens === 'promesse' ? `Promesse tenue : ${e.personne}` : `Marché conclu avec ${e.personne} (${fmtDA(e.montant)})`, e.par_claude)
+  }
+  for (const m of data.mouvements) {
+    if (m.supprime) continue
+    const p = data.engagements.find((e) => e.id === m.engagement_id)?.personne || '?'
+    const texte = m.type === 'depense' ? `Dépense ${fmtDA(m.montant)} · ${cat(m.categorie).label}${m.note ? ` (${m.note})` : ''}`
+      : m.type === 'revenu' ? `Revenu ${fmtDA(m.montant)} · ${rev(m.categorie).label}`
+      : m.type === 'depart' ? `Argent de départ : ${fmtDA(m.montant)}`
+      : m.type === 'remboursement_paye' ? `Tu as rendu ${fmtDA(m.montant)} à ${p}`
+      : m.type === 'remboursement_recu' ? `${p} t'a rendu ${fmtDA(m.montant)}` : null
+    if (texte) ajouter(m.created_at || m.date + 'T12:00:00', 'argent', 'ajoute', texte, m.par_claude)
+  }
+  return l.sort((a, b) => String(b.quand).localeCompare(String(a.quand)))
+}
+
+export function Historique({ data }) {
+  const [filtre, setFiltre] = useState('tout')
+  const lignes = DEMO ? journalExemple(data) : data.journal || []
+  const visibles = lignes.filter((l) => filtre === 'tout' || l.objet === filtre)
+  const parJour = {}
+  for (const l of visibles.slice(0, 400)) {
+    const d = new Date(l.quand)
+    ;(parJour[iso(d)] ||= []).push({ ...l, heure: d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) })
+  }
+  return (
+    <div class="ecran">
+      <Puces options={[{ id: 'tout', label: 'Tout' }, { id: 'tache', label: '📝 Tâches' }, { id: 'engagement', label: '🤝 Engagements' }, { id: 'argent', label: '💰 Argent' }]} valeur={filtre} onChoix={setFiltre} />
+      {!visibles.length && <Vide emoji="🕘" texte="Rien pour l'instant. Tout ce que tu fais s'affichera ici, avec la date et l'heure." />}
+      {Object.entries(parJour).map(([jour, liste]) => (
+        <section key={jour}>
+          <h3>{fmtDate(jour)} <span class="compte">{liste.length}</span></h3>
+          <div class="carte journal">
+            {liste.map((l) => (
+              <div class="journal-ligne" key={l.id}>
+                <span class="journal-heure">{l.heure}</span>
+                <span class="journal-icone">{ICONES[l.objet]?.[l.action] || '•'}</span>
+                <span class="journal-texte">{l.texte}{l.par_claude && <span class="badge claude">par Claude</span>}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}

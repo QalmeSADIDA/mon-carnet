@@ -1,6 +1,6 @@
 // Les écrans principaux : Aujourd'hui, Bilan du soir, Argent, Engagements, Tableau de bord.
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { Puces, Vide, demander, vibre, useCompteur, Confettis, Nouveau, useAppuiLong } from './ui.jsx'
+import { Puces, Vide, demander, vibre, useCompteur, Confettis, Nouveau, Balayable } from './ui.jsx'
 import {
   today, addDays, fmtDate, fmtHeure, fmtDA, fmtMois, cat, rev, SENS, libelleRepetition, trierTaches,
   tachesActives, periode, statsPeriode, evolutionMensuelle, total, signe, MOIS_LONGS, parse,
@@ -12,36 +12,11 @@ import { interpreter } from './saisie.js'
 // ---------- Une ligne de tâche ----------
 function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal' }) {
   const [faite, setFaite] = useState(false)
-  const long = useAppuiLong(() => onModifier && onModifier(t))
-  const [dx, setDx] = useState(0)
-  const depart = useRef(null)
   const valider = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 260) }
-  // 🆕 Proposition 1 : balayer la carte (droite = fait, gauche = reporter)
-  const SEUIL = 90
-  const bas = (e) => { long.onPointerDown(e); depart.current = { x: e.clientX, y: e.clientY, actif: false } }
-  const bouge = (e) => {
-    long.onPointerMove(e)
-    const d = depart.current
-    if (!d) return
-    const x = e.clientX - d.x
-    if (!d.actif && Math.abs(x) > 12 && Math.abs(x) > Math.abs(e.clientY - d.y)) { d.actif = true; e.currentTarget.setPointerCapture?.(e.pointerId) }
-    if (d.actif) { setDx(Math.max(-140, Math.min(140, x))); if (Math.abs(x) > SEUIL && Math.abs(dx) <= SEUIL) vibre() }
-  }
-  const haut = () => {
-    long.onPointerUp()
-    const d = depart.current
-    depart.current = null
-    if (!d?.actif) return
-    if (dx > SEUIL) { setDx(0); valider() } else if (dx < -SEUIL) { setDx(0); onReporter(t) } else setDx(0)
-  }
   return (
-    <div class="balayage">
-      <div class={`fond-balayage ${dx > 0 ? 'droite' : 'gauche'} ${Math.abs(dx) > SEUIL ? 'pret' : ''}`} style={{ opacity: Math.min(1, Math.abs(dx) / 60) }}>
-        <span>{mode === 'garder' ? '👍 Garder' : '✅ Fait'}</span><span>⏭ Reporter</span>
-      </div>
-    <div class={`carte tache ${t.date && t.date < today() ? 'retard' : ''} ${faite ? 'faite' : ''} ${dx ? 'glisse' : ''}`}
-      style={dx ? { transform: `translateX(${dx}px)` } : undefined}
-      onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} onContextMenu={long.onContextMenu}>
+    <Balayable classe={`carte tache ${t.date && t.date < today() ? 'retard' : ''} ${faite ? 'faite' : ''}`}
+      texteDroite={mode === 'garder' ? '👍 Garder' : '✅ Fait'} texteGauche="⏭ Reporter"
+      onDroite={valider} onGauche={() => onReporter(t)} onLong={() => onModifier && onModifier(t)}>
       <div class="tache-texte">
         <div class="tache-titre">{t.titre}</div>
         <div class="badges">
@@ -57,8 +32,7 @@ function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal' }) {
         <button class="btn-fait" onClick={valider} aria-label="Fait">{mode === 'garder' ? '👍' : '✅'}</button>
         <button class="btn-report" onClick={() => onReporter(t)} aria-label="Reporter">⏭</button>
       </div>
-    </div>
-    </div>
+    </Balayable>
   )
 }
 
@@ -312,34 +286,42 @@ export function Argent({ data, ouvrir, toast }) {
 }
 
 // ---------- Engagements ----------
-// Carte d'un engagement : appui long = modifier
+// Carte d'un engagement : balayer à droite = réglé (marché conclu), à gauche = +7 jours ; appui long = modifier
 function CarteEngagement({ e, ouvrir, toast }) {
-  const long = useAppuiLong(() => ouvrir('engagement', e))
-  return (
-    <div class={`carte engagement ${e.echeance && e.echeance < today() && e.statut === 'en_cours' ? 'retard' : ''}`} {...long}>
-      <div class="tache-texte">
-        <button class="tache-titre lien-personne" onClick={() => ouvrir('personne', e.personne)}>{SENS[e.sens].emoji} {SENS[e.sens].court} <u>{e.personne}</u> ›</button>
-        <div class="badges">
-          {e.montant && <span class="badge">{fmtDA(e.montant)}</span>}
-          {e.date_debut && <span class="badge">💸 {SENS[e.sens].debutCourt.replace(' le', '')} {fmtDate(e.date_debut).toLowerCase()}</span>}
-          {e.echeance && <span class={`badge ${e.echeance < today() && e.statut === 'en_cours' ? 'rouge' : ''}`}>📅 {fmtDate(e.echeance)}</span>}
-          {e.par_claude && <span class="badge claude">par Claude</span>}
-        </div>
-        {e.description && <small class="gris">{e.description}</small>}
-        {Number(e.montant) > 0 && Number(e.rembourse) > 0 && (
-          <div class="progression"><span style={{ width: `${Math.min(100, (e.rembourse / e.montant) * 100)}%` }} /><small>{fmtDA(e.rembourse)} rendus · reste {fmtDA(e.montant - e.rembourse)}</small></div>
-        )}
+  const enCours = e.statut === 'en_cours'
+  const reste = Number(e.montant || 0) - Number(e.rembourse || 0)
+  const regler = () => {
+    const photo = instantane()
+    reglerEngagement(e); vibre('succes')
+    toast(e.sens === 'promesse' ? `🤝 Promesse tenue : ${e.personne}` : `🤝 Marché conclu avec ${e.personne}`, photo)
+  }
+  const repousser = () => { const photo = instantane(); reporterEngagement(e, 7); toast(`Échéance repoussée d’une semaine (${e.personne})`, photo) }
+  const contenu = (
+    <div class="tache-texte">
+      <button class="tache-titre lien-personne" onClick={() => ouvrir('personne', e.personne)}>{SENS[e.sens].emoji} {SENS[e.sens].court} <u>{e.personne}</u> ›</button>
+      <div class="badges">
+        {e.montant && <span class="badge">{fmtDA(e.montant)}</span>}
+        {e.date_debut && <span class="badge">💸 {SENS[e.sens].debutCourt.replace(' le', '')} {fmtDate(e.date_debut).toLowerCase()}</span>}
+        {e.echeance && <span class={`badge ${e.echeance < today() && enCours ? 'rouge' : ''}`}>📅 {fmtDate(e.echeance)}</span>}
+        {!enCours && <span class="badge vert-badge">✅ réglé</span>}
+        {e.par_claude && <span class="badge claude">par Claude</span>}
       </div>
-      {e.statut === 'en_cours' && (
-        <div class="tache-actions colonne">
-          <div class="tache-actions">
-            <button class="btn-fait" onClick={() => { if (demander(`Marquer comme ${e.sens === 'promesse' ? 'tenue' : 'rendu'} ?`)) { const photo = instantane(); reglerEngagement(e); vibre('succes'); toast(e.sens === 'promesse' ? 'Promesse tenue ✅' : 'Rendu ✅ (total mis à jour)', photo) } }}>✅</button>
-            <button class="btn-report" onClick={() => { const photo = instantane(); reporterEngagement(e, 7); toast('Échéance repoussée d’une semaine', photo) }}>+7j</button>
-          </div>
-          {e.sens !== 'promesse' && Number(e.montant) > 0 && <button class="btn-partiel" onClick={() => ouvrir('partiel', e)}>½ Partiel <Nouveau n={6} /></button>}
-        </div>
+      {e.description && <small class="gris">{e.description}</small>}
+      {Number(e.montant) > 0 && Number(e.rembourse) > 0 && enCours && (
+        <div class="progression"><span style={{ width: `${Math.min(100, (e.rembourse / e.montant) * 100)}%` }} /><small>{fmtDA(e.rembourse)} rendus · reste {fmtDA(reste)}</small></div>
+      )}
+      {enCours && e.sens !== 'promesse' && Number(e.montant) > 0 && (
+        <button class="btn-partiel" onClick={() => ouvrir('partiel', e)}>💸 {e.sens === 'je_dois' ? "J'ai rendu une partie" : `${e.personne} m'a rendu une partie`} <Nouveau n={6} /></button>
       )}
     </div>
+  )
+  const classe = `carte engagement ${e.echeance && e.echeance < today() && enCours ? 'retard' : ''} ${enCours ? '' : 'reglee'}`
+  if (!enCours) return <div class={classe}>{contenu}</div>
+  return (
+    <Balayable classe={classe} texteDroite={e.sens === 'promesse' ? '🤝 Tenue' : '🤝 Marché conclu'} texteGauche="+7 jours ⏭"
+      onDroite={regler} onGauche={repousser} onLong={() => ouvrir('engagement', e)}>
+      {contenu}
+    </Balayable>
   )
 }
 
@@ -356,7 +338,7 @@ export function Engagements({ data, ouvrir, toast }) {
         <div class="carte chiffre"><small>On me doit</small><b class="vert">{fmtDA(somme('on_me_doit'))}</b></div>
       </div>
       <button class="btn-secondaire" onClick={() => ouvrir('engagement')}>＋ Nouvel engagement</button>
-      <p class="aide">Touche un nom pour voir sa fiche · reste appuyé sur une carte pour la modifier <Nouveau n={7} /></p>
+      <p class="aide">👉 Balaie à droite quand c'est réglé, à gauche pour repousser d'une semaine · reste appuyé pour modifier · touche un nom pour sa fiche <Nouveau n={7} /></p>
       {enCours.length === 0 && <Vide emoji="🤝" texte="Aucun engagement en cours." />}
       {enCours.map((e) => <CarteEngagement key={e.id} e={e} ouvrir={ouvrir} toast={toast} />)}
       {regles.length > 0 && (
