@@ -13,6 +13,13 @@ Langue : français. Mahmoud débute en programmation : expliquer simplement, com
 - Thème clair/sombre (`data-theme` sur `<html>`, réglage « Comme le téléphone / Clair / Sombre », bouton 🌙 en haut). Animations CSS dans `src/style.css` (ease-out, < 300 ms, désactivées si « réduire les animations »), vibrations via `@capacitor/haptics`.
 - `npm run build:demo` : aperçu en un seul fichier HTML avec données d'exemple.
 
+## Minutes Codemagic (règle de Mahmoud)
+- 500 min gratuites/mois (remises à zéro le 1er), un build ≈ 6 min. Déclenchement automatique par webhook GitHub à chaque push sur `main`.
+- Tant qu'il reste **plus de 100 min** dans le mois : chaque demande = une mise à jour (un push).
+- Quand il reste **moins de 100 min** : regrouper plusieurs demandes dans un seul push.
+- Estimer la consommation : `select count(*) from versions where created_at >= date_trunc('month', now())` × 6 min (+ les builds échoués).
+- Commit sans build (docs seulement) : mettre `[skip ci]` dans le message de commit.
+
 ## Écrire dans le carnet depuis une conversation (connecteur Supabase)
 Mahmoud dit par ex. « ajoute à mes tâches : … pour samedi ». Claude écrit directement (sans demander), puis répond « J'ai ajouté … ».
 - Ne jamais remplir `user_id` : un déclencheur le met tout seul.
