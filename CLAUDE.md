@@ -1,0 +1,35 @@
+# Mon Carnet — consignes pour Claude
+
+Appli Android personnelle de Mahmoud : tâches avec rappels, engagements (dettes, promesses), dépenses/revenus, tableau de bord.
+Langue : français. Mahmoud débute en programmation : expliquer simplement, commenter le code en français.
+
+## Architecture
+- `src/` : appli web (Preact + Vite), emballée en APK par Capacitor 8 (`android/`).
+- Données : Supabase, projet `mon-carnet` (id `silpwkypfsbhooscymtz`, région Paris). Copie locale + file d'attente hors ligne (`src/store.js`).
+- Notifications locales calculées dans `src/notifs.js` (7 h 30, 21 h, 1 h avant, J-7 pour l'argent, 1er du mois ; jamais de montant).
+- APK fabriqué par GitHub Actions (`.github/workflows/apk.yml`) à chaque push sur `main` → Release GitHub + envoi à la fonction Supabase `derniere-version` (mise à jour en un geste).
+- La clé de signature n'est PAS dans le dépôt : le workflow la demande à la fonction `derniere-version` (jeton OIDC GitHub), qui la lit dans la table privée `secret_build`.
+- `npm run build:demo` : aperçu en un seul fichier HTML avec données d'exemple.
+
+## Écrire dans le carnet depuis une conversation (connecteur Supabase)
+Mahmoud dit par ex. « ajoute à mes tâches : … pour samedi ». Claude écrit directement (sans demander), puis répond « J'ai ajouté … ».
+- Ne jamais remplir `user_id` : un déclencheur le met tout seul.
+- Toujours mettre `par_claude = true`.
+- Dates floues : pas de date → demain ; « la semaine prochaine » → dimanche suivant ; pas d'heure → `heure` null.
+
+Exemples SQL :
+```sql
+insert into taches (titre, date, heure, par_claude) values ('Envoyer le plan à Zinou', '2026-12-20', '10:00', true);
+insert into mouvements (type, montant, categorie, date, par_claude) values ('depense', 500, 'sorties', current_date, true);
+insert into engagements (sens, personne, montant, echeance, par_claude) values ('je_dois', 'Karim', 10000, '2027-02-15', true);
+select total from solde; -- argent disponible
+```
+Valeurs : `mouvements.type` ∈ depart, revenu, depense, pret_recu, pret_donne, remboursement_paye, remboursement_recu ;
+catégories de dépense : courses, sorties, transport, logement, telephone, famille, sante, habits, abonnements, divers ;
+revenus : salaire, prime, cote, autre ; `engagements.sens` ∈ je_dois, on_me_doit, promesse ;
+`taches.repetition` ∈ jour, semaine (valeur 0=dim…6=sam), mois (valeur = jour du mois), annee, x_jours (valeur = nb de jours).
+Supprimer = mettre `supprime = true` (jamais de DELETE).
+
+## Version 2 (prévue environ un mois après l'installation)
+Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report, widget d'écran d'accueil,
+synchro en arrière-plan quand l'appli est fermée.

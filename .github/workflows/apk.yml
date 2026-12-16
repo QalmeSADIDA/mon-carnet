@@ -1,0 +1,74 @@
+# Fabrique l'APK de Mon Carnet à chaque modification du code (branche main).
+# - Publie l'APK dans « Releases » sur GitHub (pour la toute première installation)
+# - L'envoie à Supabase pour la mise à jour en un geste depuis l'appli
+name: Fabriquer l'APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', '**.docx']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # créer la Release
+  id-token: write   # prouver à Supabase que l'envoi vient bien de ce dépôt
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      APP_BUILD: ${{ github.run_number }}
+      APP_VERSION: 1.0.${{ github.run_number }}
+      SUPABASE_URL: https://silpwkypfsbhooscymtz.supabase.co
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Préparer le code web
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Récupérer la clé de signature (depuis Supabase, jamais stockée dans GitHub)
+        run: |
+          JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mon-carnet" | jq -r .value)
+          curl -sS --fail-with-body -H "x-github-oidc: $JETON" "$SUPABASE_URL/functions/v1/derniere-version?action=signature" -o /tmp/sig.json
+          MDP=$(jq -r .keystore_mdp /tmp/sig.json)
+          echo "::add-mask::$MDP"
+          jq -r .keystore_b64 /tmp/sig.json | base64 -d > android/app/mon-carnet.keystore
+          printf 'storeFile=mon-carnet.keystore\nstorePassword=%s\nkeyAlias=moncarnet\nkeyPassword=%s\n' "$MDP" "$MDP" > android/app/signature.properties
+          rm /tmp/sig.json
+
+      - name: Compiler l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../MonCarnet-$APP_VERSION.apk
+
+      - name: Publier la Release GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$APP_VERSION" "MonCarnet-$APP_VERSION.apk" \
+            --title "Mon Carnet $APP_VERSION" \
+            --notes "Version $APP_VERSION — ${{ github.event.head_commit.message }}"
+
+      - name: Envoyer la mise à jour à Supabase
+        run: |
+          JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=mon-carnet" | jq -r .value)
+          curl -sS --fail-with-body -X POST \
+            -H "x-github-oidc: $JETON" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary "@MonCarnet-$APP_VERSION.apk" \
+            "$SUPABASE_URL/functions/v1/derniere-version?build=$APP_BUILD&version=$APP_VERSION"

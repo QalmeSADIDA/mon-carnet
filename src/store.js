@@ -1,0 +1,157 @@
+// Données du Carnet : copie locale sur le téléphone + synchronisation avec Supabase.
+// - Tout changement est d'abord appliqué localement (l'appli marche sans internet),
+//   puis mis dans une file d'attente envoyée à Supabase dès que possible.
+// - Claude écrit directement dans Supabase ; l'appli récupère ces lignes à chaque synchro.
+import { createClient } from '@supabase/supabase-js'
+import { useEffect, useState } from 'preact/hooks'
+import { SUPABASE_URL, SUPABASE_KEY, DEMO } from './config.js'
+import { exemple } from './demo.js'
+import { today, addDays, prochaineDate, uid } from './logic.js'
+
+export const supabase = DEMO ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+})
+
+const TABLES = ['taches', 'engagements', 'mouvements', 'reports']
+const K_CACHE = DEMO ? 'carnet_demo' : 'carnet_cache'
+const K_FILE = 'carnet_file_attente'
+
+const lire = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def } catch { return def } }
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+
+let etat = lire(K_CACHE, null) || (DEMO ? exemple() : { taches: [], engagements: [], mouvements: [], reports: [] })
+let file = lire(K_FILE, [])
+let infos = { synchro: null, enLigne: true, enCours: false, erreur: null }
+const abonnes = new Set()
+
+function publier() {
+  ecrire(K_CACHE, etat)
+  abonnes.forEach((f) => f())
+}
+
+export function useCarnet() {
+  const [, setN] = useState(0)
+  useEffect(() => { const f = () => setN((n) => n + 1); abonnes.add(f); return () => abonnes.delete(f) }, [])
+  return { ...etat, infos }
+}
+export const getEtat = () => etat
+export const onChange = (f) => { abonnes.add(f); return () => abonnes.delete(f) }
+
+// ---------- Écriture ----------
+function appliquer(table, ligne) {
+  const liste = etat[table]
+  const i = liste.findIndex((x) => x.id === ligne.id)
+  const fusion = i >= 0 ? { ...liste[i], ...ligne } : ligne
+  etat = { ...etat, [table]: i >= 0 ? liste.map((x, j) => (j === i ? fusion : x)) : [...liste, fusion] }
+  return fusion
+}
+
+export function enregistrer(table, ligne) {
+  const l = { ...ligne, id: ligne.id || uid(), updated_at: new Date().toISOString() }
+  if (!l.created_at) l.created_at = l.updated_at
+  const complet = appliquer(table, l)
+  publier()
+  if (!DEMO) {
+    file.push({ table, ligne: nettoyer(complet) })
+    ecrire(K_FILE, file)
+    envoyer()
+  }
+  return complet
+}
+
+// On n'envoie jamais user_id : la base le remplit toute seule.
+function nettoyer(l) { const { user_id, ...reste } = l; return reste }
+
+let envoiEnCours = null
+async function envoyer() {
+  if (DEMO || !supabase) return
+  if (envoiEnCours) return envoiEnCours
+  envoiEnCours = (async () => {
+    while (file.length) {
+      const { table, ligne } = file[0]
+      const { error } = await supabase.from(table).upsert(ligne)
+      if (error) { infos = { ...infos, enLigne: false, erreur: error.message }; publier(); break }
+      file.shift(); ecrire(K_FILE, file)
+    }
+  })()
+  try { await envoiEnCours } finally { envoiEnCours = null }
+}
+
+// ---------- Lecture depuis Supabase ----------
+export async function synchroniser() {
+  if (DEMO || !supabase) return
+  const { data: s } = await supabase.auth.getSession()
+  if (!s?.session) return
+  infos = { ...infos, enCours: true }; publier()
+  try {
+    await envoyer()
+    const res = await Promise.all(TABLES.map((t) => supabase.from(t).select('*').eq('supprime', false)))
+    const err = res.find((r) => r.error)
+    if (err) throw err.error
+    const nouveau = {}
+    TABLES.forEach((t, i) => { nouveau[t] = res[i].data })
+    // Les changements pas encore envoyés gardent la priorité
+    for (const op of file) {
+      const liste = nouveau[op.table]
+      const i = liste.findIndex((x) => x.id === op.ligne.id)
+      if (i >= 0) liste[i] = { ...liste[i], ...op.ligne }; else liste.push(op.ligne)
+    }
+    etat = nouveau
+    infos = { synchro: new Date(), enLigne: true, enCours: false, erreur: null }
+  } catch (e) {
+    infos = { ...infos, enLigne: false, enCours: false, erreur: e.message || String(e) }
+  }
+  publier()
+}
+
+let canal = null
+export function ecouterTempsReel() {
+  if (DEMO || !supabase || canal) return
+  canal = supabase.channel('carnet')
+  TABLES.forEach((t) => canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => planifierSynchro()))
+  canal.subscribe()
+}
+let minuterie = null
+function planifierSynchro() { clearTimeout(minuterie); minuterie = setTimeout(synchroniser, 800) }
+
+export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.removeItem(K_FILE); etat = { taches: [], engagements: [], mouvements: [], reports: [] }; file = []; publier() }
+
+// ---------- Actions du Carnet ----------
+export function ajouterTache(t) { return enregistrer('taches', { statut: 'a_faire', nb_reports: 0, rappel_avant_min: 60, par_claude: false, supprime: false, ...t }) }
+
+export function marquerFait(t) {
+  enregistrer('taches', { id: t.id, statut: 'fait', fait_le: new Date().toISOString() })
+  if (t.repetition) {
+    // La tâche revient : on crée la prochaine occurrence
+    const { id, created_at, updated_at, fait_le, user_id, ...modele } = t
+    ajouterTache({ ...modele, date: prochaineDate(t), nb_reports: 0, statut: 'a_faire', par_claude: false })
+  }
+}
+
+export function garderTache(t) { /* "On garde" : rien à changer, la tâche reste prévue */ return t }
+
+export function reporter(t, nouvelleDate, raison) {
+  enregistrer('reports', { tache_id: t.id, ancienne_date: t.date, nouvelle_date: nouvelleDate, raison, supprime: false })
+  enregistrer('taches', { id: t.id, date: nouvelleDate, nb_reports: (t.nb_reports || 0) + 1 })
+}
+
+export function supprimer(table, ligne) { enregistrer(table, { id: ligne.id, supprime: true }) }
+
+export function ajouterMouvement(m) { return enregistrer('mouvements', { date: today(), par_claude: false, supprime: false, ...m }) }
+
+export function ajouterEngagement(e, argentBouge) {
+  const eng = enregistrer('engagements', { statut: 'en_cours', par_claude: false, supprime: false, ...e })
+  if (argentBouge && Number(e.montant) > 0 && e.sens !== 'promesse') {
+    ajouterMouvement({ type: e.sens === 'je_dois' ? 'pret_recu' : 'pret_donne', montant: Number(e.montant), engagement_id: eng.id, note: `${e.sens === 'je_dois' ? 'Prêt reçu de' : 'Prêt donné à'} ${e.personne}` })
+  }
+  return eng
+}
+
+export function reglerEngagement(e) {
+  enregistrer('engagements', { id: e.id, statut: 'regle', regle_le: new Date().toISOString() })
+  if (Number(e.montant) > 0 && e.sens !== 'promesse') {
+    ajouterMouvement({ type: e.sens === 'je_dois' ? 'remboursement_paye' : 'remboursement_recu', montant: Number(e.montant), engagement_id: e.id, note: `${e.sens === 'je_dois' ? 'Rendu à' : 'Rendu par'} ${e.personne}` })
+  }
+}
+
+export function reporterEngagement(e, jours) { enregistrer('engagements', { id: e.id, echeance: addDays(e.echeance || today(), jours) }) }
