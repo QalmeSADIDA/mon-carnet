@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <size android:width="20dp" android:height="20dp" />
-    <stroke android:width="2dp" android:color="@color/widget_vert" />
-</shape>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="@color/widget_vert" android:strokeWidth="2.2" android:pathData="M12,2.5a9.5,9.5 0 1,0 0.01,0z" />
+</vector>

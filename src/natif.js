@@ -2,6 +2,7 @@
 // Le code Android est dans android/app/src/main/java/dz/mahmoud/moncarnet/ (WidgetTaches, CarnetNatifPlugin).
 import { registerPlugin } from '@capacitor/core'
 import { Preferences } from '@capacitor/preferences'
+import { App as AppCap } from '@capacitor/app'
 import { natif } from './notifs.js'
 import { today, addDays } from './logic.js'
 import { getEtat, marquerFait } from './store.js'
@@ -9,7 +10,17 @@ import { getEtat, marquerFait } from './store.js'
 const Natif = registerPlugin('CarnetNatif')
 const K_DONNEES = 'widget_donnees' // liste des tâches lue par le widget
 const K_FAITS = 'widget_faits' //     tâches cochées sur le widget, pas encore enregistrées
-const K_DERNIER = 'widget_dernier' // dernière coche (pour « Annuler » sur le widget)
+
+// Date locale (AAAA-MM-JJ) d'un instant ISO
+const jourLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+// Bouton ＋ du widget : il ouvre le lien « dz.mahmoud.moncarnet://ajouter »
+export async function surLienWidget(cb) {
+  if (!natif) return
+  const traiter = (url) => { if (url && url.includes('ajouter')) cb('ajouter') }
+  try { const r = await AppCap.getLaunchUrl(); traiter(r?.url) } catch {}
+  AppCap.addListener('appUrlOpen', (e) => traiter(e.url))
+}
 
 const lireListe = async (cle) => {
   const { value } = await Preferences.get({ key: cle })
@@ -21,12 +32,19 @@ let derniereCopie = ''
 export async function majWidget(etat = getEtat()) {
   if (!natif) return
   try {
-    const limite = addDays(today(), 14)
-    const taches = etat.taches
+    const auj = today()
+    const limite = addDays(auj, 14)
+    const aFaire = etat.taches
       .filter((t) => !t.supprime && t.statut === 'a_faire' && t.date && t.date <= limite)
       .sort((a, b) => (a.date + (a.heure || '99')).localeCompare(b.date + (b.heure || '99')))
       .slice(0, 200)
       .map((t) => ({ id: t.id, titre: t.titre, date: t.date, heure: t.heure ? t.heure.slice(0, 5) : '' }))
+    // Les tâches faites aujourd'hui restent visibles sur le widget, barrées (comme TickTick / Google Tasks)
+    const faites = etat.taches
+      .filter((t) => !t.supprime && t.statut === 'fait' && t.fait_le && jourLocal(t.fait_le) === auj)
+      .slice(0, 10)
+      .map((t) => ({ id: t.id, titre: t.titre, date: auj, heure: '', fait: true }))
+    const taches = [...aFaire, ...faites]
     const copie = JSON.stringify(taches)
     if (copie === derniereCopie) return // rien n'a changé pour le widget
     derniereCopie = copie
@@ -57,7 +75,7 @@ async function appliquer() {
     const traites = new Set(coches.map((c) => c.id))
     const reste = (await lireListe(K_FAITS)).filter((c) => !traites.has(c.id))
     if (reste.length) await Preferences.set({ key: K_FAITS, value: JSON.stringify(reste) })
-    else { await Preferences.remove({ key: K_FAITS }); await Preferences.remove({ key: K_DERNIER }) }
+    else await Preferences.remove({ key: K_FAITS })
     derniereCopie = ''
     await majWidget()
     return n

@@ -5,9 +5,9 @@
     <string name="package_name">dz.mahmoud.moncarnet</string>
     <string name="custom_url_scheme">dz.mahmoud.moncarnet</string>
     <string name="widget_nom">Tâches du jour</string>
-    <string name="widget_description">Tes tâches d\'aujourd\'hui, à cocher directement</string>
+    <string name="widget_description">Ton agenda : retards, aujourd\'hui et demain, à cocher directement</string>
     <string name="widget_titre">Aujourd\'hui</string>
     <string name="widget_vide">Ouvre Mon Carnet une fois pour remplir le widget</string>
     <string name="widget_cocher">Marquer comme fait</string>
-    <string name="widget_annuler">Annuler</string>
+    <string name="widget_ajouter">Ajouter</string>
 </resources>

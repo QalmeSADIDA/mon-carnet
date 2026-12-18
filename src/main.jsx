@@ -7,7 +7,7 @@ import { useCarnet, synchroniser, ecouterTempsReel, supabase, onChange, getEtat,
 import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes, autoriserAlarmesExactes, notificationTest, calculerNotifications } from './notifs.js'
 import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
-import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli } from './natif.js'
+import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli, surLienWidget } from './natif.js'
 import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
@@ -159,7 +159,7 @@ function Reglages({ onFermer, infos, maj, theme }) {
       {!prochaines.length && <p class="aide">Aucun rappel prévu.</p>}
 
       <h3>Widget</h3>
-      <p class="aide">Pour l'ajouter : reste appuyé sur un espace vide de l'écran d'accueil → <b>Widgets</b> → <b>Mon Carnet · Tâches du jour</b>. Touche le rond ○ pour cocher une tâche ; elle est enregistrée dès que tu rouvres l'appli.</p>
+      <p class="aide">Pour l'ajouter : reste appuyé sur un espace vide de l'écran d'accueil → <b>Widgets</b> → <b>Mon Carnet · Tâches du jour</b>. Touche le rond ○ pour cocher (touche encore pour décocher) ; le ＋ ouvre « Ajouter ». Une coche est enregistrée dès que tu rouvres l'appli.</p>
 
       <h3>Synchronisation</h3>
       <p class="aide">{DEMO ? 'Aperçu : données d’exemple, rien n’est enregistré en ligne.' : infos.enLigne ? `✅ Synchronisé${infos.synchro ? ' à ' + infos.synchro.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}` : `⚠️ Hors ligne — tes changements partiront dès le retour du réseau.`}</p>
@@ -209,6 +209,7 @@ function App() {
 
   useEffect(() => {
     surveillerVerrou(() => setVerrouille(true), () => synchroniser().then(auRetour))
+    surLienWidget(() => { setEcran(null); setOnglet('aujourdhui'); setFeuille({ type: 'menu' }) })
     if (natif) { batterieLibre().then(setBatterieOk); AppCapacitor.addListener('resume', () => batterieLibre().then(setBatterieOk)) }
     surClicNotification((cible) => {
       if (cible === 'bilan') setEcran('bilan')

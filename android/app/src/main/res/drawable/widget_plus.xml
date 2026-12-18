@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rond blanc avec un + vert (bouton « Ajouter » du widget) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="oval"><size android:width="36dp" android:height="36dp" /><solid android:color="#FFFFFFFF" /></shape></item>
+    <item android:drawable="@drawable/widget_plus_icone" android:gravity="center" android:width="18dp" android:height="18dp" />
+</layer-list>

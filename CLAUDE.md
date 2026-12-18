@@ -84,6 +84,12 @@ supprimer un engagement supprime aussi l'argent qui y est lié. Message de rappe
   Sur OnePlus, il faut aussi « Autoriser l'activité en arrière-plan » dans les réglages batterie de l'appli.
 - Pas de SDK Android dans l'environnement de Claude : le Java est vérifié avec `javac` sur des classes de remplacement, le vrai test est le build Codemagic.
 
+## Mise à jour 1.7 (18/12/2026) — widget style « agenda » (choix B de Mahmoud)
+Inspiré d'Any.do / TickTick / Todoist et des règles Google (coins `system_app_widget_background_radius`, racine `@android:id/background`, zones de 48 dp) :
+colonne verte à gauche (jour, grand numéro, mois, bouton ＋ → lien `dz.mahmoud.moncarnet://ajouter` → `surLienWidget` ouvre le menu Ajouter) ;
+à droite sections « En retard · N » (rouge), « Aujourd'hui · N » (vert, « Journée libre 🎉 » si vide), « Demain » (gris), 8 lignes max selon la hauteur, « + N autres ».
+Rond ○ = cocher/décocher (la tâche reste barrée) ; les tâches faites aujourd'hui sont envoyées avec `fait: true` et s'affichent barrées. Plus de bandeau « Annuler ».
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)
