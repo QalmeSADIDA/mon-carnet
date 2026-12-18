@@ -478,3 +478,20 @@ button:not(:disabled):active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) {
   .coche-validation, .coche-validation::after, .carte.tache.agenda.faite .titre-txt, .ecran .ligne-agenda.part, .carte.tache.tache-faite.remet { animation-duration: 1ms !important; animation-delay: 0ms !important; }
 }
+
+/* ---------- Montant caché dans l'en-tête ---------- */
+.montant-cache { background: none; border: none; color: inherit; padding: 2px 0; font: inherit; display: inline-flex; align-items: center; gap: 6px; }
+.montant-cache .oeil { font-size: 13px; opacity: .85; }
+.montant-cache:active { transform: scale(0.97); }
+
+/* ---------- Budget ---------- */
+.carte.budget { text-align: left; display: flex; flex-direction: column; gap: 4px; border-left: 4px solid var(--vert); border-radius: 6px 16px 16px 6px; }
+.carte.budget.vide { border-left-color: var(--bord-fort); border-style: dashed; border-left-style: solid; }
+.budget-jour { font-size: 14px; color: var(--vert); }
+.budget-jour.rouge { color: var(--rouge); }
+.budget-barre { height: 8px; background: var(--neutre); border-radius: 99px; overflow: hidden; margin: 4px 0 2px; }
+.budget-barre i { display: block; height: 100%; background: var(--vert); border-radius: 99px; transition: width 300ms var(--sortie); }
+.budget-barre i.orange-bg { background: var(--orange); }
+.budget-barre i.rouge-bg { background: var(--rouge); }
+.budget-nouveau { background: var(--alerte); border: 1px solid var(--alerte-bord); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.grand-champ { font-size: 22px; font-weight: 700; }

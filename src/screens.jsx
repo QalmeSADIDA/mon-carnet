@@ -9,6 +9,7 @@ import {
 import { remettreEnCours, marquerFait, supprimer, reglerEngagement, reporterEngagement, instantane, ajouterMouvement, ajouterTache, ajouterEngagement } from './store.js'
 import { interpreter } from './saisie.js'
 import { CarteNuit, CarteRapport } from './sommeilUI.jsx'
+import { CarteBudget } from './budgetUI.jsx'
 import { statsSommeil, duree } from './sommeil.js'
 
 // ---------- Une ligne de tâche ----------
@@ -281,16 +282,9 @@ export function Bilan({ data, ouvrir, toast, retour }) {
 }
 
 // ---------- Argent ----------
-function ResteParJour({ data }) {
-  const r = resteParJour(data.mouvements, data.engagements)
-  const v = useCompteur(r.parJour)
-  return (
-    <div class="carte reste-jour">
-      <div><small>Tu peux dépenser environ</small><div class="reste-chiffre chiffre-anime">{fmtDA(v)} <small>/ jour</small></div>
-        <small class="gris">pendant {r.jours} jour{r.jours > 1 ? 's' : ''}, jusqu'au 1er{r.aRendre > 0 ? ` · ${fmtDA(r.aRendre)} à rendre ce mois-ci déjà mis de côté` : ''}</small></div>
-      <Nouveau n={5} />
-    </div>
-  )
+function ResteParJour({ data, ouvrir }) {
+  // Remplacé par le budget fixé par Mahmoud (src/budgetUI.jsx)
+  return <CarteBudget data={data} ouvrir={ouvrir} />
 }
 
 function Favoris({ data, toast }) {
@@ -353,7 +347,7 @@ export function Argent({ data, ouvrir, toast }) {
         <button class="gros-bouton depense" onClick={() => ouvrir('depense')}><span class="emoji-xl">➖</span>Dépense</button>
         <button class="gros-bouton revenu" onClick={() => ouvrir('revenu')}><span class="emoji-xl">➕</span>Revenu</button>
       </div>
-      <ResteParJour data={data} />
+      <ResteParJour data={data} ouvrir={ouvrir} />
       <Favoris data={data} toast={toast} />
       <p class="aide centre">Reste appuyé sur une ligne pour la modifier ou la supprimer</p>
       {Object.entries(parJour).map(([jour, liste]) => (
@@ -462,7 +456,7 @@ export function Tableau({ data, ouvrir }) {
         <small>Ce que j'ai maintenant</small>
         <div class="gros-chiffre chiffre-anime">{fmtDA(totalAnime)}</div>
       </div>
-      <ResteParJour data={data} />
+      <ResteParJour data={data} ouvrir={ouvrir} />
       <Puces options={[{ id: 'mois', label: 'Ce mois' }, { id: 'mois_dernier', label: 'Mois dernier' }, { id: 'annee', label: 'Cette année' }, { id: 'perso', label: '📅 Dates' }]} valeur={per} onChoix={setPer} />
       {per === 'perso' && (
         <div class="ligne-champ">

@@ -22,6 +22,7 @@ export function exemple() {
     contenu: `## En bref\nTu as dormi **6 h 48** en moyenne par nuit, avec un coucher vers **00:35** et un lever vers **07:20**.\n\n## Ce qui va bien\n- Ton lever est régulier : presque toujours entre 7 h et 7 h 40.\n- Aucune nuit sous 5 h ce mois-ci.\n\n## À améliorer\n- Le week-end, tu te couches environ **1 h 15 plus tard** : ça décale tout le lundi.\n- 9 nuits sur 30 font moins de 6 h 30.\n\n## Mes conseils pour décembre\n- Vise un coucher avant **00:00**, même le week-end.\n- Pose le téléphone 20 min avant de dormir (ton écran reste souvent allumé jusqu'à la dernière minute).\n- Si tu es fatigué l'après-midi, une sieste de 20 min maximum.`,
   }]
   return {
+    budgets: [{ id: uid(), mois: t.slice(0, 7), mode: 'mois', montant: 60000, par_claude: false, supprime: false, updated_at: new Date().toISOString() }],
     sommeil,
     rapports,
     taches: [

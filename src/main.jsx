@@ -9,6 +9,7 @@ import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
 import { FeuilleSommeil, FeuilleRapport } from './sommeilUI.jsx'
 import { ReglagesWidget } from './widgetApercu.jsx'
+import { FeuilleBudget } from './budgetUI.jsx'
 import { synchroSommeil, accesSommeil, demanderAccesSommeil } from './sommeil.js'
 import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli, surLienWidget } from './natif.js'
 import { App as AppCapacitor } from '@capacitor/app'
@@ -137,7 +138,7 @@ function BoutonAccesSommeil() {
   return ok ? <p class="aide">✅ Détection du sommeil activée</p> : <button class="btn-principal" onClick={demanderAccesSommeil}>Activer la détection du sommeil</button>
 }
 
-function Reglages({ onFermer, infos, maj, theme }) {
+function Reglages({ onFermer, infos, maj, theme, ouvrir }) {
   const [alarmes, setAlarmes] = useState('…')
   const [prochaines, setProchaines] = useState([])
   const [batterie, setBatterie] = useState(true)
@@ -170,6 +171,10 @@ function Reglages({ onFermer, infos, maj, theme }) {
       <p class="aide">Prochains rappels :</p>
       {prochaines.map((n) => <div class="carte petite" key={n.id}><b>{n.at.toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b> — {n.title}<br /><small class="gris">{n.body}</small></div>)}
       {!prochaines.length && <p class="aide">Aucun rappel prévu.</p>}
+
+      <h3>Budget de dépenses</h3>
+      <p class="aide">Fixe combien tu veux dépenser : par jour, ou pour tout le mois (divisé par le nombre de jours). Ça s'affiche dans « Tu peux dépenser aujourd'hui ».</p>
+      <button class="btn-secondaire" onClick={() => { onFermer(); ouvrir('budget') }}>💰 Changer mon budget</button>
 
       <h3>Sommeil</h3>
       <p class="aide">L'appli devine tes heures de sommeil avec l'écran du téléphone (la plus longue période éteinte de la nuit). Il faut lui donner l'« accès aux données d'utilisation » une fois. Chaque 1er du mois, Claude t'écrit un rapport avec des conseils.</p>
@@ -206,6 +211,14 @@ function App() {
   const [reglages, setReglages] = useState(false)
   const [propositions, setPropositions] = useState(DEMO)
   const [batterieOk, setBatterieOk] = useState(true)
+  // Montant en haut : caché par défaut ; un toucher l'affiche 10 s
+  const [montantVisible, setMontantVisible] = useState(false)
+  const basculerMontant = () => {
+    clearTimeout(window.__minuterieMontant)
+    if (montantVisible) return setMontantVisible(false)
+    setMontantVisible(true)
+    window.__minuterieMontant = setTimeout(() => setMontantVisible(false), 10000)
+  }
   const theme = useTheme()
   const totalAnime = useCompteur(total(data.mouvements.filter((m) => !m.supprime)))
 
@@ -260,7 +273,9 @@ function App() {
       <header class="barre-haut">
         <div>
           <div class="titre-appli">📒 Mon Carnet{DEMO && <button class="badge demo" onClick={() => setPropositions(true)}>🆕 10 idées</button>}</div>
-          <div class="sous-titre chiffre-anime">{fmtDA(totalAnime)} disponibles</div>
+          <button class="sous-titre montant-cache" onClick={basculerMontant} aria-label={montantVisible ? 'Cacher le montant' : 'Afficher le montant'}>
+            {montantVisible ? <span class="chiffre-anime">{fmtDA(totalAnime)}</span> : <span>•••• DA</span>} disponibles <span class="oeil">{montantVisible ? '🙈' : '👁'}</span>
+          </button>
         </div>
         <div class="haut-droite">
           {!DEMO && <span class={`point ${data.infos.enLigne ? 'ok' : 'ko'}`} title={data.infos.enLigne ? 'Synchronisé' : 'Hors ligne'} />}
@@ -308,10 +323,11 @@ function App() {
       {feuille?.type === 'modifier_argent' && <ModifierArgent m={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'partiel' && <Partiel eng={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'personne' && <FichePersonne nom={feuille.data} data={data} onFermer={fermer} />}
+      {feuille?.type === 'budget' && <FeuilleBudget data={data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'sommeil' && <FeuilleSommeil sommeil={data.sommeil || []} onFermer={fermer} />}
       {feuille?.type === 'rapport' && <FeuilleRapport rapport={feuille.data} rapports={data.rapports || []} onFermer={fermer} />}
       {propositions && <Propositions onFermer={() => setPropositions(false)} aller={(o) => { setPropositions(false); setEcran(null); setOnglet(o) }} />}
-      {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} theme={theme} />}
+      {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} theme={theme} ouvrir={ouvrir} />}
 
       {message && (
         <div class={`toast ${message.photo ? 'avec-action' : ''}`}>

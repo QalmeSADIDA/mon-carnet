@@ -12,17 +12,18 @@ export const supabase = DEMO ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 })
 
-const TABLES = ['taches', 'engagements', 'mouvements', 'reports', 'sommeil', 'rapports']
-const K_CACHE = DEMO ? 'carnet_demo_v4' : 'carnet_cache'
+const TABLES = ['taches', 'engagements', 'mouvements', 'reports', 'sommeil', 'rapports', 'budgets']
+const K_CACHE = DEMO ? 'carnet_demo_v5' : 'carnet_cache'
 const K_FILE = 'carnet_file_attente'
 
 const lire = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def } catch { return def } }
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 
-let etat = lire(K_CACHE, null) || (DEMO ? exemple() : { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [] })
+let etat = lire(K_CACHE, null) || (DEMO ? exemple() : { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [], budgets: [] })
 if (!etat.journal) etat.journal = []
 if (!etat.sommeil) etat.sommeil = []
 if (!etat.rapports) etat.rapports = []
+if (!etat.budgets) etat.budgets = []
 let file = lire(K_FILE, [])
 let infos = { synchro: null, enLigne: true, enCours: false, erreur: null }
 const abonnes = new Set()
@@ -120,7 +121,7 @@ export function ecouterTempsReel() {
 let minuterie = null
 function planifierSynchro() { clearTimeout(minuterie); minuterie = setTimeout(synchroniser, 800) }
 
-export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.removeItem(K_FILE); etat = { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [] }; file = []; publier() }
+export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.removeItem(K_FILE); etat = { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [], budgets: [] }; file = []; publier() }
 
 // ---------- Actions du Carnet ----------
 export function ajouterTache(t) { return enregistrer('taches', { statut: 'a_faire', nb_reports: 0, rappel_avant_min: 60, par_claude: false, supprime: false, ...t }) }
@@ -144,6 +145,12 @@ export function remettreEnCours(t) {
     const copie = etat.taches.find((x) => x.id !== t.id && !x.supprime && x.statut === 'a_faire' && x.titre === t.titre && x.repetition === t.repetition && new Date(x.created_at).getTime() >= depuis)
     if (copie) enregistrer('taches', { id: copie.id, supprime: true })
   }
+}
+
+// Fixer le budget du mois en cours (remplace celui du mois s'il existe déjà)
+export function fixerBudget(mode, montant, mois = today().slice(0, 7)) {
+  const existant = (etat.budgets || []).find((b) => !b.supprime && b.mois === mois)
+  return enregistrer('budgets', { id: existant?.id, mois, mode, montant: Number(montant), par_claude: false, supprime: false })
 }
 
 export function garderTache(t) { /* "On garde" : rien à changer, la tâche reste prévue */ return t }

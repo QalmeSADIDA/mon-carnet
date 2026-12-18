@@ -127,6 +127,14 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - **Animation de validation** (appli, style agenda) : coche verte qui « pop » + onde, texte barré qui se trace (`.titre-txt`), puis la ligne se replie
   (`.ecran .ligne-agenda.part`, délai en !important à cause du décalage d'entrée des sections). Remise en cours : petit glissement avant de revenir.
 
+## Mise à jour 1.12 (18/12/2026) — montant caché + budget fixé par Mahmoud (PAS encore envoyée)
+- En-tête : « •••• DA disponibles 👁 » par défaut ; un toucher affiche le montant 10 s (`montantVisible` dans `main.jsx`).
+- **Budget** : table `budgets` (mois 'AAAA-MM', mode 'jour' | 'mois', montant). `budgetDuMois()` reprend le dernier mois réglé si le mois n'a pas de ligne ;
+  `suiviBudget()` (`src/logic.js`) : par jour = montant (mode jour) ou montant ÷ jours du mois (mode mois) ; dépensé / reste aujourd'hui ; total du mois.
+  `CarteBudget` remplace l'ancien « tu peux dépenser » calculé (onglets Argent et Tableau) ; `FeuilleBudget` pour le fixer (Réglages → Budget, ou toucher la carte).
+  Les 5 premiers jours du mois, la carte propose de garder ou changer le budget ; la notification du 1er le rappelle. Claude peut écrire :
+  `insert into budgets (mois, mode, montant, par_claude) values ('2027-01', 'mois', 60000, true);`
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

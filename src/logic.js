@@ -245,6 +245,26 @@ export function resteParJour(mouvements, engagements) {
   return { parJour: Math.max(0, (dispo - aRendre) / jours), jours, aRendre, dispo }
 }
 
+// ---------- Budget fixé par Mahmoud (par jour, ou pour le mois divisé par le nombre de jours) ----------
+// Le budget d'un mois = la ligne de ce mois, sinon celle du dernier mois réglé (reprise automatiquement).
+export function budgetDuMois(budgets, mois = today().slice(0, 7)) {
+  const liste = (budgets || []).filter((b) => !b.supprime && b.mois <= mois).sort((a, b) => b.mois.localeCompare(a.mois) || String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
+  return liste[0] || null
+}
+export function suiviBudget(budgets, mouvements, jour = today()) {
+  const mois = jour.slice(0, 7)
+  const b = budgetDuMois(budgets, mois)
+  if (!b) return null
+  const d = parse(jour)
+  const joursMois = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  const parJour = b.mode === 'jour' ? Number(b.montant) : Math.round(Number(b.montant) / joursMois)
+  const totalMois = b.mode === 'mois' ? Number(b.montant) : Number(b.montant) * joursMois
+  const depenses = mouvements.filter((m) => !m.supprime && m.type === 'depense')
+  const depJour = depenses.filter((m) => m.date === jour).reduce((x, m) => x + Number(m.montant || 0), 0)
+  const depMois = depenses.filter((m) => m.date.startsWith(mois)).reduce((x, m) => x + Number(m.montant || 0), 0)
+  return { budget: b, reprisDuMoisPrecedent: b.mois !== mois, parJour, totalMois, joursMois, depJour, resteJour: parJour - depJour, depMois, resteMois: totalMois - depMois }
+}
+
 // ---------- 🆕 Proposition 9 : série de bilans du soir ----------
 const K_BILANS = 'carnet_bilans_faits'
 export function bilansFaits() { try { return JSON.parse(localStorage.getItem(K_BILANS)) || [] } catch { return [] } }
