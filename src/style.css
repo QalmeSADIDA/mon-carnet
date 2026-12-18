@@ -398,3 +398,7 @@ button:not(:disabled):active { transform: scale(.96); }
 .rappel-date { font-size: 12px; font-weight: 600; }
 .ecran.agenda .bilan-btn { margin-top: 18px; }
 @media (prefers-reduced-motion: reduce) { .ecran.agenda .jour { transition: none; } }
+
+/* Autres onglets : mêmes titres de section sobres que l'agenda */
+.ecran.style-agenda h3 { font-size: 13px; font-weight: 700; color: var(--gris); margin: 18px 4px 8px; }
+.ecran.style-agenda .tete-agenda { padding-bottom: 8px; }

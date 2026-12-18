@@ -1,6 +1,7 @@
 // Onglet « Historique » : tout ce qui s'est passé dans le carnet, jour par jour.
 // Dans l'appli, ces lignes sont écrites automatiquement par la base Supabase (table « journal »),
 // que l'action vienne de l'appli ou de Claude. Dans l'aperçu, on les reconstruit à partir des données d'exemple.
+import { TeteEcran } from './screens.jsx'
 import { useState } from 'preact/hooks'
 import { Puces, Vide } from './ui.jsx'
 import { DEMO } from './config.js'
@@ -53,7 +54,8 @@ export function Historique({ data }) {
     ;(parJour[iso(d)] ||= []).push({ ...l, heure: d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) })
   }
   return (
-    <div class="ecran">
+    <div class="ecran style-agenda">
+      <TeteEcran titre="Historique" resume="Tout ce qui s'est passé, jour par jour" />
       <Puces options={[{ id: 'tout', label: 'Tout' }, { id: 'tache', label: '📝 Tâches' }, { id: 'engagement', label: '🤝 Engagements' }, { id: 'argent', label: '💰 Argent' }]} valeur={filtre} onChoix={setFiltre} />
       {!visibles.length && <Vide emoji="🕘" texte="Rien pour l'instant. Tout ce que tu fais s'affichera ici, avec la date et l'heure." />}
       {Object.entries(parJour).map(([jour, liste]) => (

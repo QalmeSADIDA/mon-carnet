@@ -90,6 +90,12 @@ colonne verte à gauche (jour, grand numéro, mois, bouton ＋ → lien `dz.mahm
 à droite sections « En retard · N » (rouge), « Aujourd'hui · N » (vert, « Journée libre 🎉 » si vide), « Demain » (gris), 8 lignes max selon la hauteur, « + N autres ».
 Rond ○ = cocher/décocher (la tâche reste barrée) ; les tâches faites aujourd'hui sont envoyées avec `fait: true` et s'affichent barrées. Plus de bandeau « Annuler ».
 
+## Essai design « agenda » de l'appli (18/12/2026) — validé en aperçu, PAS encore envoyé
+Branche locale `essai-design-agenda`. Aujourd'hui : grand titre date + résumé, bande de la semaine (jour choisi en pastille verte, toucher = voir ce jour),
+lignes `LigneTache agenda` (heure à gauche, liseré vert/gris/rouge), sections sobres, « Journée libre 🎉 », argent à prévoir en cartes vert pâle.
+Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobres (`.ecran.style-agenda`).
+**Règle de Mahmoud : ne rien pousser sur `main` (donc pas de build) tant qu'il n'a pas dit « vasy fais la mise à jour ».**
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

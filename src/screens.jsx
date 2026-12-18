@@ -121,6 +121,16 @@ function BandeSemaine({ taches, choisi, onChoix }) {
   )
 }
 
+// En-tête des onglets (style agenda) : grand titre + petite ligne de résumé
+export function TeteEcran({ titre, resume }) {
+  return (
+    <header class="tete-agenda">
+      <div class="tete-date">{titre}</div>
+      {resume && <div class="tete-resume">{resume}</div>}
+    </header>
+  )
+}
+
 // ---------- Aujourd'hui ----------
 export function Aujourdhui({ data, ouvrir, toast }) {
   const t0 = today()
@@ -303,8 +313,10 @@ export function Argent({ data, ouvrir, toast }) {
     if (m.type === 'depart') return '🏁 Argent de départ'
     return `🤝 ${m.note || 'Engagement'}`
   }
+  const sortiesMois = mvts.filter((m) => m.type === 'depense' && m.date.startsWith(moisCourant)).reduce((x, m) => x + Number(m.montant || 0), 0)
   return (
-    <div class="ecran">
+    <div class="ecran style-agenda">
+      <TeteEcran titre="Argent" resume={`${fmtDA(sortiesMois)} dépensés en ${MOIS_LONGS[parse(t0).getMonth()].toLowerCase()}`} />
       {debutMois && !salaireSaisi && (
         <button class="carte alerte" onClick={() => ouvrir('revenu', 'salaire')}>💼 <b>Saisis ton salaire du mois</b> — touche ici</button>
       )}
@@ -373,7 +385,8 @@ export function Engagements({ data, ouvrir, toast }) {
   const regles = engs.filter((e) => e.statut === 'regle')
   const somme = (sens) => enCours.filter((e) => e.sens === sens).reduce((s, e) => s + Number(e.montant || 0) - Number(e.rembourse || 0), 0)
   return (
-    <div class="ecran">
+    <div class="ecran style-agenda">
+      <TeteEcran titre="Engagements" resume={enCours.length ? `${enCours.length} en cours${regles.length ? ` · ${regles.length} réglé${regles.length > 1 ? 's' : ''}` : ''}` : 'Rien en cours'} />
       <div class="grille-2">
         <div class="carte chiffre"><small>Je dois</small><b class="rouge">{fmtDA(somme('je_dois'))}</b></div>
         <div class="carte chiffre"><small>On me doit</small><b class="vert">{fmtDA(somme('on_me_doit'))}</b></div>
@@ -414,7 +427,8 @@ export function Tableau({ data }) {
   const sortiesAnim = useCompteur(s.sorties)
   const titrePer = per === 'mois' ? MOIS_LONGS[parse(today()).getMonth()] : per === 'mois_dernier' ? 'Mois dernier' : per === 'annee' ? 'Cette année' : `${fmtDate(d)} → ${fmtDate(f)}`
   return (
-    <div class="ecran">
+    <div class="ecran style-agenda">
+      <TeteEcran titre="Tableau" resume={titrePer} />
       <div class="carte total-grand">
         <small>Ce que j'ai maintenant</small>
         <div class="gros-chiffre chiffre-anime">{fmtDA(totalAnime)}</div>
