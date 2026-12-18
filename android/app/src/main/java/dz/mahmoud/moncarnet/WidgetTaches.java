@@ -285,32 +285,21 @@ public class WidgetTaches extends AppWidgetProvider {
         v.setTextViewText(R.id.widget_mois, new SimpleDateFormat("MMM", Locale.FRENCH).format(maintenant));
         v.setTextColor(R.id.widget_mois, k.gris);
         v.setTextColor(R.id.widget_message, k.gris);
-        v.setTextColor(R.id.widget_resume, k.gris);
         v.setTextColor(R.id.widget_afficher, k.rouge);
         v.setTextColor(R.id.widget_cacher, k.rouge);
 
         boolean visible = estAffiche(c);
         if (!visible) {
-            // Mode caché : rien des tâches, seulement « Afficher » au milieu et un petit résumé
-            int jour = 0, retard = 0;
-            for (Ligne l : lignes) {
-                if (l.etat != A_FAIRE) continue;
-                if (l.section == JOUR) jour++;
-                if (l.section == RETARD) retard++;
-            }
-            String resume = jour == 0 ? "Journée libre" : jour + (jour > 1 ? " tâches aujourd'hui" : " tâche aujourd'hui");
-            if (retard > 0) resume += " · " + retard + " en retard";
-            v.setTextViewText(R.id.widget_resume, donnees ? resume : "");
+            // Mode caché : rien des tâches, seulement un petit « Afficher » au milieu
             v.setViewVisibility(R.id.widget_cache, View.VISIBLE);
-            v.setViewVisibility(R.id.widget_liste, View.GONE);
-            v.setViewVisibility(R.id.widget_message, View.GONE);
+            v.setViewVisibility(R.id.widget_bloc_liste, View.GONE);
             v.setViewVisibility(R.id.widget_cacher, View.GONE);
             Intent afficher = new Intent(c, WidgetTaches.class).setAction(ACTION_AFFICHER);
             v.setOnClickPendingIntent(R.id.widget_afficher,
                     PendingIntent.getBroadcast(c, 5, afficher, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } else {
             v.setViewVisibility(R.id.widget_cache, View.GONE);
-            v.setViewVisibility(R.id.widget_liste, View.VISIBLE);
+            v.setViewVisibility(R.id.widget_bloc_liste, View.VISIBLE);
             v.setViewVisibility(R.id.widget_cacher, View.VISIBLE);
             // La liste (qui défile) est fournie par WidgetService
             Intent service = new Intent(c, WidgetService.class);

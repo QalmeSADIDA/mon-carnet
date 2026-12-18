@@ -21,14 +21,19 @@
         <FrameLayout android:layout_width="2dp" android:layout_height="match_parent" android:layout_marginTop="14dp" android:layout_marginBottom="14dp" android:background="#FFD6322E" />
         <!-- Zone des tâches -->
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
-            <ListView android:id="@+id/widget_liste" android:layoutAnimation="@anim/widget_liste_anim" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:paddingStart="6dp" android:paddingTop="6dp" android:paddingEnd="12dp" android:paddingBottom="6dp" android:clipToPadding="false" android:scrollbars="none" />
-            <TextView android:id="@+id/widget_message" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="14dp" android:paddingTop="14dp" android:paddingEnd="12dp" android:text="@string/widget_vide" android:textSize="15sp" />
-            <!-- Mode caché -->
-            <LinearLayout android:id="@+id/widget_cache" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:visibility="gone">
-                <TextView android:id="@+id/widget_afficher" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/widget_bouton" android:fontFamily="sans-serif-medium" android:paddingStart="22dp" android:paddingTop="10dp" android:paddingEnd="22dp" android:paddingBottom="10dp" android:text="@string/widget_afficher" android:textColor="#FFD6322E" android:textSize="17sp" android:textStyle="bold" />
-                <TextView android:id="@+id/widget_resume" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textSize="13sp" />
+            <!-- Bloc liste : c'est lui qu'on cache (Android réaffiche tout seul une liste non vide, même mise en « gone ») -->
+            <LinearLayout android:id="@+id/widget_bloc_liste" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+              <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <ListView android:id="@+id/widget_liste" android:layoutAnimation="@anim/widget_liste_anim" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:paddingStart="6dp" android:paddingTop="6dp" android:paddingEnd="12dp" android:paddingBottom="4dp" android:clipToPadding="false" android:scrollbars="none" />
+                <TextView android:id="@+id/widget_message" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="14dp" android:paddingTop="14dp" android:paddingEnd="12dp" android:text="@string/widget_vide" android:textSize="15sp" />
+              </FrameLayout>
+              <!-- « Cacher » sur sa propre ligne, en bas à droite (ne recouvre pas les tâches) -->
+              <TextView android:id="@+id/widget_cacher" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginEnd="8dp" android:layout_marginBottom="6dp" android:background="@drawable/widget_bouton" android:fontFamily="sans-serif-medium" android:paddingStart="14dp" android:paddingTop="4dp" android:paddingEnd="14dp" android:paddingBottom="4dp" android:text="@string/widget_cacher" android:textColor="#FFD6322E" android:textSize="13sp" android:textStyle="bold" />
             </LinearLayout>
-            <TextView android:id="@+id/widget_cacher" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_margin="6dp" android:background="@drawable/widget_bouton" android:fontFamily="sans-serif-medium" android:paddingStart="14dp" android:paddingTop="6dp" android:paddingEnd="14dp" android:paddingBottom="6dp" android:text="@string/widget_cacher" android:textColor="#FFD6322E" android:textSize="13sp" android:textStyle="bold" android:visibility="gone" />
+            <!-- Mode caché : seulement un petit « Afficher », discret comme « Cacher » -->
+            <FrameLayout android:id="@+id/widget_cache" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+                <TextView android:id="@+id/widget_afficher" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:background="@drawable/widget_bouton" android:fontFamily="sans-serif-medium" android:paddingStart="14dp" android:paddingTop="6dp" android:paddingEnd="14dp" android:paddingBottom="6dp" android:text="@string/widget_afficher" android:textColor="#FFD6322E" android:textSize="13sp" android:textStyle="bold" />
+            </FrameLayout>
         </FrameLayout>
     </LinearLayout>
 </FrameLayout>

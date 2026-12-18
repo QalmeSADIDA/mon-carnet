@@ -37,7 +37,6 @@ export function ApercuWidget({ taches, style }) {
       <span class="aw-heure" style={{ color: k.gris }}>{t.heure ? t.heure.slice(0, 5) : ''}</span>
     </div>
   )
-  const resume = (jour.length ? `${jour.length} tâche${jour.length > 1 ? 's' : ''} aujourd'hui` : 'Journée libre') + (retard.length ? ` · ${retard.length} en retard` : '')
   return (
     <div class="aw-mur">
       <div class="aw" style={{ background: enRgba(fond, opacite) }}>
@@ -51,11 +50,11 @@ export function ApercuWidget({ taches, style }) {
         <div class="aw-zone">
           {!affiche ? (
             <div class="aw-cache">
-              <button class="aw-bouton" style={{ color: k.rouge }} onClick={afficher}>👁 Afficher</button>
-              <small style={{ color: k.gris }}>{resume}</small>
+              <button class="aw-bouton petit centre" style={{ color: k.rouge }} onClick={afficher}>Afficher</button>
             </div>
           ) : (
             <>
+              <div class="aw-bloc">
               <div class="aw-liste" key="liste">
                 {retard.length > 0 && <div class="aw-titre" style={{ color: k.rouge }}>En retard · {retard.length}</div>}
                 {retard.map((t) => ligne(t, k.rouge))}
@@ -65,6 +64,7 @@ export function ApercuWidget({ taches, style }) {
                 {demain.map((t) => ligne(t, '#B9C0BC', true))}
               </div>
               <button class="aw-bouton petit" style={{ color: k.rouge }} onClick={cacher}>Cacher</button>
+              </div>
             </>
           )}
         </div>

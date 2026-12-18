@@ -135,6 +135,11 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
   Les 5 premiers jours du mois, la carte propose de garder ou changer le budget ; la notification du 1er le rappelle. Claude peut écrire :
   `insert into budgets (mois, mode, montant, par_claude) values ('2027-01', 'mois', 60000, true);`
 
+## Correctif 1.13 (18/12/2026) — mode caché du widget
+- Bug : en mode caché, la liste restait visible sous « Afficher » (un `ListView` avec adaptateur + vue vide se remet tout seul en VISIBLE).
+  → la liste est dans `widget_bloc_liste` (LinearLayout) et c'est ce bloc qu'on cache.
+- « Afficher » discret comme « Cacher » (petit bouton, sans résumé) ; « Cacher » sur sa propre ligne en bas à droite (ne recouvre plus les tâches).
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)
