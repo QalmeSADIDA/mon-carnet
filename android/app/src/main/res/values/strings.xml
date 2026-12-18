@@ -12,4 +12,6 @@
     <string name="widget_vide">Ouvre Mon Carnet une fois pour remplir le widget</string>
     <string name="widget_cocher">Marquer comme fait</string>
     <string name="widget_ajouter">Ajouter</string>
+    <string name="widget_afficher">👁 Afficher</string>
+    <string name="widget_cacher">Cacher</string>
 </resources>

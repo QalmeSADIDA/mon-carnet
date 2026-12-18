@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les lignes de la liste arrivent l'une après l'autre -->
+<layoutAnimation xmlns:android="http://schemas.android.com/apk/res/android" android:animation="@anim/widget_ligne_entree" android:delay="15%" />

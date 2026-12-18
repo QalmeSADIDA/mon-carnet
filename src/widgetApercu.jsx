@@ -1,27 +1,35 @@
-// Aperçu du widget dans les Réglages + choix de la couleur de fond.
-// L'aperçu reprend le dessin du vrai widget Android (WidgetTaches.java) pour voir le résultat avant de le poser.
-import { useState } from 'preact/hooks'
+// Aperçu du widget dans les Réglages + choix de la couleur de fond et de la transparence.
+// L'aperçu reprend le dessin du vrai widget Android (WidgetTaches.java) : mode caché, « Afficher » / « Cacher »,
+// retour au mode caché après 10 s, liste qui défile, texte des tâches en entier.
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { today, addDays, parse, JOURS_LONGS, tachesActives } from './logic.js'
-import { COULEURS_WIDGET, fondWidget, changerFondWidget } from './natif.js'
+import { COULEURS_WIDGET, styleWidget, changerStyleWidget } from './natif.js'
 
 const ROUGE = '#D6322E'
 const luminance = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255 }
 const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+const enRgba = (hex, op) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${op / 100})` }
 
 // Le numéro du jour avec les « 1 » en rouge
 function Numero({ n, couleur }) {
   return <>{String(n).split('').map((ch, i) => <span key={i} style={{ color: ch === '1' ? couleur : undefined }}>{ch}</span>)}</>
 }
 
-export function ApercuWidget({ taches, fond }) {
-  const t0 = today(), d = parse(t0)
-  const transparent = fond === 'transparent'
-  const fonce = transparent || luminance(fond) < 0.5
+export function ApercuWidget({ taches, style }) {
+  const [affiche, setAffiche] = useState(false)
+  const minuterie = useRef(null)
+  const afficher = () => { setAffiche(true); clearTimeout(minuterie.current); minuterie.current = setTimeout(() => setAffiche(false), 10000) }
+  const cacher = () => { clearTimeout(minuterie.current); setAffiche(false) }
+  useEffect(() => () => clearTimeout(minuterie.current), [])
+
+  const { fond, opacite } = style
+  const fonce = luminance(fond) < 0.5 || opacite < 55
   const k = fonce ? { texte: '#FFFFFF', gris: '#D5DAD8', rouge: '#FF6B63', jour: '#FF9A6E' } : { texte: '#1D2321', gris: '#7A837F', rouge: ROUGE, jour: '#E8603C' }
+  const t0 = today(), d = parse(t0)
   const actives = tachesActives(taches)
-  const retard = actives.filter((t) => t.date && t.date < t0).slice(0, 1)
-  const jour = actives.filter((t) => t.date === t0).slice(0, 2)
-  const demain = actives.filter((t) => t.date === addDays(t0, 1)).slice(0, 1)
+  const retard = actives.filter((t) => t.date && t.date < t0)
+  const jour = actives.filter((t) => t.date === t0)
+  const demain = actives.filter((t) => t.date === addDays(t0, 1))
   const ligne = (t, couleurRond, gris) => (
     <div class="aw-ligne" key={t.id}>
       <span class="aw-rond" style={{ borderColor: couleurRond }} />
@@ -29,9 +37,10 @@ export function ApercuWidget({ taches, fond }) {
       <span class="aw-heure" style={{ color: k.gris }}>{t.heure ? t.heure.slice(0, 5) : ''}</span>
     </div>
   )
+  const resume = (jour.length ? `${jour.length} tâche${jour.length > 1 ? 's' : ''} aujourd'hui` : 'Journée libre') + (retard.length ? ` · ${retard.length} en retard` : '')
   return (
     <div class="aw-mur">
-      <div class="aw" style={{ background: transparent ? 'rgba(0,0,0,.27)' : fond }}>
+      <div class="aw" style={{ background: enRgba(fond, opacite) }}>
         <div class="aw-date">
           <small style={{ color: k.gris }}>{JOURS_LONGS[d.getDay()].toLowerCase()}</small>
           <b style={{ color: k.texte }}><Numero n={d.getDate()} couleur={k.rouge} /></b>
@@ -39,13 +48,25 @@ export function ApercuWidget({ taches, fond }) {
           <span class="aw-plus">＋</span>
         </div>
         <div class="aw-trait" />
-        <div class="aw-liste">
-          {retard.length > 0 && <div class="aw-titre" style={{ color: k.rouge }}>En retard</div>}
-          {retard.map((t) => ligne(t, k.rouge))}
-          <div class="aw-titre" style={{ color: k.jour }}>Aujourd'hui{jour.length ? ` · ${jour.length}` : ''}</div>
-          {jour.length ? jour.map((t) => ligne(t, '#1F7A5C')) : <div class="aw-ligne" style={{ color: k.gris }}>Journée libre 🎉</div>}
-          {demain.length > 0 && <div class="aw-titre" style={{ color: k.gris }}>Demain</div>}
-          {demain.map((t) => ligne(t, '#B9C0BC', true))}
+        <div class="aw-zone">
+          {!affiche ? (
+            <div class="aw-cache">
+              <button class="aw-bouton" style={{ color: k.rouge }} onClick={afficher}>👁 Afficher</button>
+              <small style={{ color: k.gris }}>{resume}</small>
+            </div>
+          ) : (
+            <>
+              <div class="aw-liste" key="liste">
+                {retard.length > 0 && <div class="aw-titre" style={{ color: k.rouge }}>En retard · {retard.length}</div>}
+                {retard.map((t) => ligne(t, k.rouge))}
+                <div class="aw-titre" style={{ color: k.jour }}>Aujourd'hui{jour.length ? ` · ${jour.length}` : ''}</div>
+                {jour.length ? jour.map((t) => ligne(t, '#1F7A5C')) : <div class="aw-ligne" style={{ color: k.gris }}>Journée libre 🎉</div>}
+                {demain.length > 0 && <div class="aw-titre" style={{ color: k.gris }}>Demain</div>}
+                {demain.map((t) => ligne(t, '#B9C0BC', true))}
+              </div>
+              <button class="aw-bouton petit" style={{ color: k.rouge }} onClick={cacher}>Cacher</button>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -53,22 +74,26 @@ export function ApercuWidget({ taches, fond }) {
 }
 
 export function ReglagesWidget({ taches }) {
-  const [fond, setFond] = useState(fondWidget())
-  const choisir = (f) => { setFond(f); changerFondWidget(f) }
-  const libre = !COULEURS_WIDGET.some((c) => c.id === fond)
+  const [style, setStyle] = useState(styleWidget())
+  const changer = (modif) => { const s = { ...style, ...modif }; setStyle(s); changerStyleWidget(s) }
+  const libre = !COULEURS_WIDGET.some((c) => c.id === style.fond)
   return (
     <div>
-      <ApercuWidget taches={taches} fond={fond} />
+      <ApercuWidget taches={taches} style={style} />
+      <p class="aide">Touche « Afficher » pour essayer : les tâches se recachent toutes seules après 10 s.</p>
       <p class="aide">Couleur du fond :</p>
       <div class="pastilles-couleur">
         {COULEURS_WIDGET.map((c) => (
-          <button key={c.id} class={`pastille-couleur ${fond === c.id ? 'choisie' : ''} ${c.id === 'transparent' ? 'transparente' : ''}`}
-            style={c.id === 'transparent' ? {} : { background: c.id }} onClick={() => choisir(c.id)} aria-label={c.nom} title={c.nom} />
+          <button key={c.id} class={`pastille-couleur ${style.fond === c.id ? 'choisie' : ''}`} style={{ background: c.id }} onClick={() => changer({ fond: c.id })} aria-label={c.nom} title={c.nom} />
         ))}
-        <label class={`pastille-couleur libre ${libre ? 'choisie' : ''}`} style={libre ? { background: fond } : {}} title="Autre couleur">
-          🎨<input type="color" value={libre ? fond : '#FFFFFF'} onInput={(e) => choisir(e.currentTarget.value.toUpperCase())} />
+        <label class={`pastille-couleur libre ${libre ? 'choisie' : ''}`} style={libre ? { background: style.fond } : {}} title="Autre couleur">
+          🎨<input type="color" value={libre ? style.fond : '#FFFFFF'} onInput={(e) => changer({ fond: e.currentTarget.value.toUpperCase() })} />
         </label>
       </div>
+      <label class="etiquette-champ">
+        Opacité du fond : <b>{style.opacite} %</b> {style.opacite < 100 && <small>(on voit le fond d'écran à travers)</small>}
+        <input type="range" class="curseur" min="0" max="100" step="5" value={style.opacite} onInput={(e) => changer({ opacite: Number(e.currentTarget.value) })} />
+      </label>
     </div>
   )
 }

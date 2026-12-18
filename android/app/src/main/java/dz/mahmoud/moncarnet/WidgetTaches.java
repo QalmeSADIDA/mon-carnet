@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -50,6 +51,10 @@ public class WidgetTaches extends AppWidgetProvider {
 
     static final String ACTION_COCHER = "dz.mahmoud.moncarnet.WIDGET_COCHER";
     static final String ACTION_MINUIT = "dz.mahmoud.moncarnet.WIDGET_MINUIT";
+    static final String ACTION_AFFICHER = "dz.mahmoud.moncarnet.WIDGET_AFFICHER";
+    static final String ACTION_CACHER = "dz.mahmoud.moncarnet.WIDGET_CACHER";
+    static final String CLE_AFFICHE = "widget_affiche_jusqua"; // instant (ms) jusqu'auquel les tâches sont visibles
+    static final long DUREE_AFFICHAGE = 10_000; // 10 s puis retour au mode caché
 
     // Même endroit que @capacitor/preferences (SharedPreferences « CapacitorStorage »)
     static final String PREFS = "CapacitorStorage";
@@ -60,11 +65,6 @@ public class WidgetTaches extends AppWidgetProvider {
 
     static final int ROUGE = 0xFFD6322E;
 
-    static final int[] SLOTS = { R.id.slot1, R.id.slot2, R.id.slot3, R.id.slot4, R.id.slot5, R.id.slot6, R.id.slot7, R.id.slot8 };
-    static final int[] TITRES = { R.id.t1, R.id.t2, R.id.t3, R.id.t4, R.id.t5, R.id.t6, R.id.t7, R.id.t8 };
-    static final int[] CASES = { R.id.case1, R.id.case2, R.id.case3, R.id.case4, R.id.case5, R.id.case6, R.id.case7, R.id.case8 };
-    static final int[] TEXTES = { R.id.texte1, R.id.texte2, R.id.texte3, R.id.texte4, R.id.texte5, R.id.texte6, R.id.texte7, R.id.texte8 };
-    static final int[] HEURES = { R.id.heure1, R.id.heure2, R.id.heure3, R.id.heure4, R.id.heure5, R.id.heure6, R.id.heure7, R.id.heure8 };
 
     static final int RETARD = 0, JOUR = 1, DEMAIN = 2;
     static final int A_FAIRE = 0, COCHEE = 1, FAITE = 2, LIBRE = 3;
@@ -103,6 +103,13 @@ public class WidgetTaches extends AppWidgetProvider {
         String action = intent.getAction();
         if (ACTION_COCHER.equals(action)) {
             basculer(c, intent.getStringExtra("id"), "1".equals(intent.getStringExtra("faite")));
+            prolongerAffichage(c); // on vient d'agir : encore 10 s visibles
+            toutRafraichir(c);
+        } else if (ACTION_AFFICHER.equals(action)) {
+            prolongerAffichage(c);
+            toutRafraichir(c);
+        } else if (ACTION_CACHER.equals(action)) {
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(CLE_AFFICHE, 0).apply();
             toutRafraichir(c);
         } else if (ACTION_MINUIT.equals(action)) {
             toutRafraichir(c);
@@ -117,6 +124,7 @@ public class WidgetTaches extends AppWidgetProvider {
         for (Class<?> k : classes) {
             int[] ids = m.getAppWidgetIds(new ComponentName(c, k));
             for (int id : ids) dessiner(c, m, id);
+            if (ids.length > 0) m.notifyAppWidgetViewDataChanged(ids, R.id.widget_liste);
             total += ids.length;
         }
         if (total > 0) programmerMinuit(c);
@@ -241,14 +249,8 @@ public class WidgetTaches extends AppWidgetProvider {
         Bundle o = m.getAppWidgetOptions(widgetId);
         int largeur = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
         int hauteur = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
-        String forme = "grand";
-        if (hauteur > 0 && hauteur < 100) forme = "ligne";
-        else if (largeur > 0 && largeur < 200) forme = "carre";
-
-        RemoteViews v;
-        if (forme.equals("ligne")) v = dessinerLigne(c, lignes, k, maintenant);
-        else if (forme.equals("carre")) v = dessinerCarre(c, lignes, k, maintenant);
-        else v = dessinerGrand(c, lignes, k, maintenant, donnees, hauteur);
+        boolean carre = largeur > 0 && largeur < 200;
+        RemoteViews v = carre ? dessinerCarre(c, lignes, k, maintenant) : dessinerGrand(c, widgetId, lignes, k, maintenant, donnees);
 
         // Fond : forme blanche arrondie recolorée
         v.setInt(R.id.widget_fond_img, "setColorFilter", k.fond);
@@ -274,7 +276,7 @@ public class WidgetTaches extends AppWidgetProvider {
         return s;
     }
 
-    static RemoteViews dessinerGrand(Context c, List<Ligne> lignes, Couleurs k, Date maintenant, boolean donnees, int hauteur) {
+    static RemoteViews dessinerGrand(Context c, int widgetId, List<Ligne> lignes, Couleurs k, Date maintenant, boolean donnees) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_taches);
         v.setTextViewText(R.id.widget_jour, new SimpleDateFormat("EEEE", Locale.FRENCH).format(maintenant));
         v.setTextColor(R.id.widget_jour, k.gris);
@@ -282,55 +284,48 @@ public class WidgetTaches extends AppWidgetProvider {
         v.setTextColor(R.id.widget_numero, k.texte);
         v.setTextViewText(R.id.widget_mois, new SimpleDateFormat("MMM", Locale.FRENCH).format(maintenant));
         v.setTextColor(R.id.widget_mois, k.gris);
-        v.setViewVisibility(R.id.widget_message, donnees ? View.GONE : View.VISIBLE);
         v.setTextColor(R.id.widget_message, k.gris);
+        v.setTextColor(R.id.widget_resume, k.gris);
+        v.setTextColor(R.id.widget_afficher, k.rouge);
+        v.setTextColor(R.id.widget_cacher, k.rouge);
 
-        int nbRetard = 0, nbJour = 0;
-        for (Ligne l : lignes) {
-            if (l.section == RETARD && l.etat == A_FAIRE) nbRetard++;
-            if (l.section == JOUR && l.etat == A_FAIRE) nbJour++;
-        }
-
-        int place = (hauteur > 0 ? hauteur : 130) - 16;
-        int affichees = 0, sectionPrecedente = -1, utilise = 0;
-        for (int i = 0; i < SLOTS.length; i++) {
-            v.setViewVisibility(TITRES[i], View.GONE);
-            if (i >= lignes.size()) { v.setViewVisibility(SLOTS[i], View.GONE); continue; }
-            Ligne l = lignes.get(i);
-            boolean titre = l.section != sectionPrecedente;
-            int besoin = 32 + (titre ? 20 : 0);
-            boolean reste = i < lignes.size() - 1;
-            if (utilise + besoin + (reste ? 16 : 0) > place && affichees > 0) {
-                for (int j = i; j < SLOTS.length; j++) v.setViewVisibility(SLOTS[j], View.GONE);
-                break;
+        boolean visible = estAffiche(c);
+        if (!visible) {
+            // Mode caché : rien des tâches, seulement « Afficher » au milieu et un petit résumé
+            int jour = 0, retard = 0;
+            for (Ligne l : lignes) {
+                if (l.etat != A_FAIRE) continue;
+                if (l.section == JOUR) jour++;
+                if (l.section == RETARD) retard++;
             }
-            utilise += besoin;
-            affichees++;
-            sectionPrecedente = l.section;
-            v.setViewVisibility(SLOTS[i], View.VISIBLE);
-
-            if (titre) {
-                String t = l.section == RETARD ? "En retard · " + nbRetard
-                        : l.section == JOUR ? (nbJour > 0 ? "Aujourd'hui · " + nbJour : "Aujourd'hui")
-                        : "Demain";
-                v.setTextViewText(TITRES[i], t);
-                v.setTextColor(TITRES[i], l.section == DEMAIN ? k.gris : l.section == JOUR ? k.jour : k.rouge);
-                v.setViewVisibility(TITRES[i], View.VISIBLE);
-            }
-            remplirLigne(c, v, CASES[i], TEXTES[i], HEURES[i], l, k);
-        }
-
-        int cachees = 0;
-        for (int i = affichees; i < lignes.size(); i++) {
-            Ligne l = lignes.get(i);
-            if (l.section != DEMAIN && l.etat == A_FAIRE) cachees++;
-        }
-        if (cachees > 0) {
-            v.setTextViewText(R.id.widget_plus, "+ " + cachees + (cachees > 1 ? " autres" : " autre"));
-            v.setTextColor(R.id.widget_plus, k.gris);
-            v.setViewVisibility(R.id.widget_plus, View.VISIBLE);
+            String resume = jour == 0 ? "Journée libre" : jour + (jour > 1 ? " tâches aujourd'hui" : " tâche aujourd'hui");
+            if (retard > 0) resume += " · " + retard + " en retard";
+            v.setTextViewText(R.id.widget_resume, donnees ? resume : "");
+            v.setViewVisibility(R.id.widget_cache, View.VISIBLE);
+            v.setViewVisibility(R.id.widget_liste, View.GONE);
+            v.setViewVisibility(R.id.widget_message, View.GONE);
+            v.setViewVisibility(R.id.widget_cacher, View.GONE);
+            Intent afficher = new Intent(c, WidgetTaches.class).setAction(ACTION_AFFICHER);
+            v.setOnClickPendingIntent(R.id.widget_afficher,
+                    PendingIntent.getBroadcast(c, 5, afficher, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } else {
-            v.setViewVisibility(R.id.widget_plus, View.GONE);
+            v.setViewVisibility(R.id.widget_cache, View.GONE);
+            v.setViewVisibility(R.id.widget_liste, View.VISIBLE);
+            v.setViewVisibility(R.id.widget_cacher, View.VISIBLE);
+            // La liste (qui défile) est fournie par WidgetService
+            Intent service = new Intent(c, WidgetService.class);
+            service.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+            service.setData(Uri.parse(service.toUri(Intent.URI_INTENT_SCHEME)));
+            v.setRemoteAdapter(R.id.widget_liste, service);
+            v.setEmptyView(R.id.widget_liste, R.id.widget_message);
+            // Modèle du clic sur un rond : chaque ligne y ajoute l'id de sa tâche
+            Intent cocher = new Intent(c, WidgetTaches.class).setAction(ACTION_COCHER);
+            int mutable = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+            v.setPendingIntentTemplate(R.id.widget_liste,
+                    PendingIntent.getBroadcast(c, 6, cocher, PendingIntent.FLAG_UPDATE_CURRENT | mutable));
+            Intent cacher = new Intent(c, WidgetTaches.class).setAction(ACTION_CACHER);
+            v.setOnClickPendingIntent(R.id.widget_cacher,
+                    PendingIntent.getBroadcast(c, 7, cacher, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
 
         // Bouton ＋ = ouvrir l'appli sur « Ajouter »
@@ -342,21 +337,23 @@ public class WidgetTaches extends AppWidgetProvider {
         return v;
     }
 
-    static RemoteViews dessinerLigne(Context c, List<Ligne> lignes, Couleurs k, Date maintenant) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_ligne);
-        v.setTextViewText(R.id.widget_numero, numero(maintenant, k));
-        v.setTextColor(R.id.widget_numero, k.texte);
-        // La prochaine tâche à faire (retard d'abord, puis aujourd'hui), sinon « Journée libre »
-        Ligne prochaine = null;
-        int restantes = 0;
-        for (Ligne l : lignes) {
-            if (l.section == DEMAIN || l.etat != A_FAIRE) continue;
-            if (prochaine == null) prochaine = l; else restantes++;
-        }
-        if (prochaine == null) prochaine = new Ligne(JOUR, LIBRE, null, "Journée libre 🎉", "");
-        remplirLigne(c, v, R.id.case1, R.id.texte1, R.id.heure1, prochaine, k);
-        v.setTextViewText(R.id.widget_plus, restantes > 0 ? "+" + restantes : "");
-        return v;
+    // ---------- Afficher / cacher ----------
+
+    static boolean estAffiche(Context c) {
+        long jusqua = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(CLE_AFFICHE, 0);
+        return System.currentTimeMillis() < jusqua;
+    }
+
+    /** Affiche les tâches pour 10 s, puis un réveil remet le widget en mode caché. */
+    static void prolongerAffichage(Context c) {
+        long fin = System.currentTimeMillis() + DUREE_AFFICHAGE;
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(CLE_AFFICHE, fin).apply();
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent i = new Intent(c, WidgetTaches.class).setAction(ACTION_CACHER);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 8, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.set(AlarmManager.RTC, fin, pi);
+        else am.setExact(AlarmManager.RTC, fin, pi);
     }
 
     static RemoteViews dessinerCarre(Context c, List<Ligne> lignes, Couleurs k, Date maintenant) {
@@ -377,8 +374,9 @@ public class WidgetTaches extends AppWidgetProvider {
         return v;
     }
 
-    /** Remplit une ligne : rond, texte (barré si cochée/faite), heure, et l'action du rond. */
-    static void remplirLigne(Context c, RemoteViews v, int idCase, int idTexte, int idHeure, Ligne l, Couleurs k) {
+    /** Une ligne de la liste : rond, texte complet (barré si cochée/faite), heure, et ce que fait le rond. */
+    static RemoteViews vueLigne(Context c, Ligne l, Couleurs k) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_item_tache);
         boolean barree = l.etat == COCHEE || l.etat == FAITE;
         CharSequence texte = l.titre;
         if (barree) {
@@ -386,30 +384,65 @@ public class WidgetTaches extends AppWidgetProvider {
             s.setSpan(new StrikethroughSpan(), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             texte = s;
         }
-        v.setTextViewText(idTexte, texte);
+        v.setTextViewText(R.id.item_texte, texte);
         boolean normal = l.etat == A_FAIRE && l.section != DEMAIN;
-        v.setTextColor(idTexte, normal ? k.texte : k.gris);
-        v.setTextViewText(idHeure, l.info == null ? "" : l.info);
-        v.setTextColor(idHeure, l.section == RETARD ? k.rouge : k.gris);
-
+        v.setTextColor(R.id.item_texte, normal ? k.texte : k.gris);
+        v.setTextViewText(R.id.item_heure, l.info == null ? "" : l.info);
+        v.setTextColor(R.id.item_heure, l.section == RETARD ? k.rouge : k.gris);
         if (l.etat == LIBRE || l.id == null) {
-            v.setViewVisibility(idCase, View.INVISIBLE);
-            return;
+            v.setViewVisibility(R.id.item_case, View.INVISIBLE);
+            return v;
         }
-        v.setViewVisibility(idCase, View.VISIBLE);
+        v.setViewVisibility(R.id.item_case, View.VISIBLE);
         int icone = barree ? R.drawable.widget_case_coche
                 : l.section == RETARD ? R.drawable.widget_case_retard
                 : l.section == DEMAIN ? R.drawable.widget_case_demain
                 : R.drawable.widget_case;
-        v.setImageViewResource(idCase, icone);
-        // Toucher le rond = cocher / décocher (aussi pour une tâche déjà faite dans l'appli)
-        Intent cocher = new Intent(c, WidgetTaches.class)
-                .setAction(ACTION_COCHER)
-                .setData(Uri.parse("moncarnet://cocher/" + l.id)) // rend chaque rond unique
-                .putExtra("id", l.id)
-                .putExtra("faite", l.faiteDansAppli ? "1" : "0");
-        v.setOnClickPendingIntent(idCase,
-                PendingIntent.getBroadcast(c, l.id.hashCode(), cocher, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        v.setImageViewResource(R.id.item_case, icone);
+        Intent remplissage = new Intent();
+        remplissage.putExtra("id", l.id);
+        remplissage.putExtra("faite", l.faiteDansAppli ? "1" : "0");
+        v.setOnClickFillInIntent(R.id.item_case, remplissage);
+        return v;
+    }
+
+    static RemoteViews vueTitre(Context c, String titre, int couleur) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_item_titre);
+        v.setTextViewText(R.id.item_titre, titre);
+        v.setTextColor(R.id.item_titre, couleur);
+        return v;
+    }
+
+    /** Toutes les lignes de la liste (titres de section + tâches), prêtes à afficher. */
+    static List<RemoteViews> vuesListe(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Couleurs k = lireCouleurs(p);
+        Calendar cal = Calendar.getInstance();
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        String auj = iso.format(cal.getTime());
+        cal.add(Calendar.DAY_OF_YEAR, 1);
+        String demain = iso.format(cal.getTime());
+        cal.add(Calendar.DAY_OF_YEAR, -2);
+        String hier = iso.format(cal.getTime());
+        List<Ligne> lignes = calculerLignes(p, auj, demain, hier);
+        List<RemoteViews> vues = new ArrayList<>();
+        if (lignes == null) return vues;
+        int nbRetard = 0, nbJour = 0;
+        for (Ligne l : lignes) {
+            if (l.section == RETARD && l.etat == A_FAIRE) nbRetard++;
+            if (l.section == JOUR && l.etat == A_FAIRE) nbJour++;
+        }
+        int section = -1;
+        for (Ligne l : lignes) {
+            if (l.section != section) {
+                section = l.section;
+                if (section == RETARD) vues.add(vueTitre(c, "En retard · " + nbRetard, k.rouge));
+                else if (section == JOUR) vues.add(vueTitre(c, nbJour > 0 ? "Aujourd'hui · " + nbJour : "Aujourd'hui", k.jour));
+                else vues.add(vueTitre(c, "Demain", k.gris));
+            }
+            vues.add(vueLigne(c, l, k));
+        }
+        return vues;
     }
 
     // ---------- Couleurs ----------
@@ -421,14 +454,12 @@ public class WidgetTaches extends AppWidgetProvider {
             if (brut == null) return k;
             JSONObject s = new JSONObject(brut);
             String fond = s.optString("fond", "#FFFFFF");
-            if ("transparent".equals(fond)) {
-                k.fond = 0xFF000000;
-                k.alpha = 70; // voile sombre léger, comme l'horloge
-            } else {
-                k.fond = Color.parseColor(fond);
-            }
-            // Fond foncé (ou transparent) → texte clair
-            boolean fonce = k.alpha < 255 || luminance(k.fond) < 0.5;
+            int opacite = s.optInt("opacite", 100); // 0 = invisible, 100 = plein
+            if ("transparent".equals(fond)) { fond = "#000000"; opacite = 27; }
+            k.fond = Color.parseColor(fond);
+            k.alpha = Math.max(0, Math.min(255, Math.round(opacite * 2.55f)));
+            // Fond foncé, ou très transparent (on voit surtout le fond d'écran) → texte clair
+            boolean fonce = luminance(k.fond) < 0.5 || opacite < 55;
             if (fonce) {
                 k.texte = 0xFFFFFFFF;
                 k.gris = 0xFFD5DAD8;

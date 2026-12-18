@@ -116,6 +116,17 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - Décocher : re-toucher la case verte remet en cours, y compris une tâche déjà enregistrée « faite » (`widget_defaits` → `remettreEnCours()` dans `src/store.js`,
   qui retire aussi la copie suivante d'une tâche répétée). Dans l'appli : section « Fait aujourd'hui », toucher = remettre en cours.
 
+## Mise à jour 1.11 (18/12/2026) — widget caché / liste qui défile / transparence + animations (PAS encore envoyée)
+- Widget grand : écritures plus grandes (date 50 sp en gras, tâches 16 sp, titres 14 sp). Liste **qui défile** (`ListView` + `WidgetService` /
+  `vuesListe()`), chaque tâche en entier sur plusieurs lignes ; clic sur le rond = modèle `setPendingIntentTemplate` + `setOnClickFillInIntent`.
+  Lignes qui arrivent en fondu (`res/anim/widget_liste_anim.xml`). Hauteur redimensionnable de 1 case à ≈ 210 dp (taille d'origine).
+- **Mode caché** : par défaut les tâches sont masquées, « 👁 Afficher » au milieu + petit résumé ; une fois affichées, « Cacher » en bas à droite ;
+  retour automatique au mode caché après 10 s (`CLE_AFFICHE` = instant de fin, alarme `ACTION_CACHER` via `setExact`). Cocher prolonge de 10 s.
+- **Transparence** : `widget_style` = {fond, opacite 0-100} (Réglages : couleurs + 🎨 + curseur « Opacité du fond »). Texte clair si fond foncé ou opacité < 55 %.
+  `WidgetLigne` affiche maintenant le même dessin que le grand (le dessin « une ligne » est retiré) ; le carré reste pour les petites largeurs.
+- **Animation de validation** (appli, style agenda) : coche verte qui « pop » + onde, texte barré qui se trace (`.titre-txt`), puis la ligne se replie
+  (`.ecran .ligne-agenda.part`, délai en !important à cause du décalage d'entrée des sections). Remise en cours : petit glissement avant de revenir.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

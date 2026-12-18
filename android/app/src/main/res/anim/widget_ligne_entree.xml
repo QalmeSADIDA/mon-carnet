@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Entrée douce d'une ligne du widget : fondu + petit glissement -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:duration="220" android:interpolator="@android:anim/decelerate_interpolator">
+    <alpha android:fromAlpha="0" android:toAlpha="1" />
+    <translate android:fromYDelta="8%" android:toYDelta="0" />
+</set>

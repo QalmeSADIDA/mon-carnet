@@ -433,20 +433,48 @@ button:not(:disabled):active { transform: scale(.96); }
 
 /* ---------- Aperçu du widget (Réglages) ---------- */
 .aw-mur { background: linear-gradient(160deg, #3E5266, #8C6A4A); border-radius: 18px; padding: 16px 12px; margin: 6px 0 10px; }
-.aw { display: flex; align-items: stretch; border-radius: 22px; padding: 10px 0; min-height: 130px; }
-.aw-date { width: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.aw-date small { font-size: 11px; }
-.aw-date b { font-size: 38px; line-height: 1.05; font-weight: 800; }
+.aw { display: flex; align-items: stretch; border-radius: 22px; padding: 10px 0; height: 170px; transition: background-color 200ms var(--sortie); }
+.aw-date { width: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.aw-date small { font-size: 13px; font-weight: 500; }
+.aw-date b { font-size: 46px; line-height: 1.05; font-weight: 800; }
 .aw-plus { margin-top: 6px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #D6322E; color: #D6322E; display: flex; align-items: center; justify-content: center; font-size: 16px; }
 .aw-trait { width: 2px; background: #D6322E; margin: 6px 0; }
-.aw-liste { flex: 1; min-width: 0; padding: 0 14px 0 10px; }
-.aw-titre { font-size: 11px; font-weight: 800; margin-top: 4px; }
-.aw-ligne { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
-.aw-rond { width: 15px; height: 15px; border-radius: 50%; border: 2px solid; flex: none; }
-.aw-texte { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aw-heure { font-size: 11px; }
+.aw-zone { flex: 1; min-width: 0; position: relative; }
+.aw-liste { height: 100%; overflow-y: auto; padding: 0 12px 34px 10px; scrollbar-width: none; animation: aw-entree 220ms var(--sortie); }
+.aw-liste::-webkit-scrollbar { display: none; }
+@keyframes aw-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.aw-cache { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; animation: aw-entree 220ms var(--sortie); }
+.aw-cache small { font-size: 12px; }
+.aw-bouton { background: transparent; border: 1.5px solid #D6322E; border-radius: 20px; padding: 9px 20px; font-size: 16px; font-weight: 700; }
+.aw-bouton:active { transform: scale(0.96); }
+.aw-bouton.petit { position: absolute; right: 8px; bottom: 2px; padding: 4px 12px; font-size: 12px; }
+.curseur { width: 100%; accent-color: var(--vert); }
+.aw-titre { font-size: 13px; font-weight: 800; margin-top: 6px; }
+.aw-ligne { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; font-size: 15px; line-height: 1.3; }
+.aw-rond { width: 18px; height: 18px; border-radius: 50%; border: 2px solid; flex: none; margin-top: 1px; }
+.aw-texte { flex: 1; min-width: 0; }
+.aw-heure { font-size: 12px; margin-top: 2px; }
 .pastilles-couleur { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 12px; }
 .pastille-couleur { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--bord-fort); position: relative; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
 .pastille-couleur.choisie { outline: 3px solid var(--vert); outline-offset: 2px; }
-.pastille-couleur.transparente { background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 50% / 12px 12px; }
 .pastille-couleur.libre input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+/* ---------- Animation de validation d'une tâche (style agenda) ---------- */
+.carte.tache.agenda { position: relative; }
+.carte.tache.agenda.faite { animation: none; background: var(--vert-clair); border-left-color: var(--vert) !important; transition: background-color 200ms var(--sortie); }
+.carte.tache.agenda.faite .tache-titre { color: var(--gris); }
+.titre-txt { background: linear-gradient(currentColor, currentColor) left 55% / 0 2px no-repeat; }
+.carte.tache.agenda.faite .titre-txt { animation: barrer 280ms var(--sortie) forwards; animation-delay: 90ms !important; }
+@keyframes barrer { to { background-size: 100% 2px; } }
+.coche-validation { position: absolute; right: 14px; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: var(--vert); color: #fff; font-size: 17px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; animation: coche-pop 380ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.coche-validation::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--vert); animation: onde 520ms var(--sortie) 120ms both; }
+@keyframes coche-pop { 0% { transform: scale(0) rotate(-35deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes onde { from { transform: scale(1); opacity: .7; } to { transform: scale(2.3); opacity: 0; } }
+.ecran .ligne-agenda.part { animation: replier 240ms var(--sortie) forwards; animation-delay: 430ms !important; overflow: hidden; }
+@keyframes replier { from { max-height: 160px; opacity: 1; } to { max-height: 0; opacity: 0; margin-bottom: 0; transform: translateX(12px); } }
+.carte.tache.tache-faite.remet { animation: remettre 220ms var(--sortie) forwards; }
+@keyframes remettre { to { transform: translateX(-16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .coche-validation, .coche-validation::after, .carte.tache.agenda.faite .titre-txt, .ecran .ligne-agenda.part, .carte.tache.tache-faite.remet { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+}

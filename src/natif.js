@@ -113,14 +113,22 @@ export async function reglagesAppli() { if (natif) try { await Natif.reglagesApp
 export const COULEURS_WIDGET = [
   { id: '#FFFFFF', nom: 'Blanc' }, { id: '#F4F3EF', nom: 'Crème' }, { id: '#1D2321', nom: 'Noir' },
   { id: '#1F7A5C', nom: 'Vert' }, { id: '#23324A', nom: 'Nuit' }, { id: '#F7E6E5', nom: 'Rose pâle' },
-  { id: '#E6EEF8', nom: 'Bleu pâle' }, { id: 'transparent', nom: 'Transparent' },
+  { id: '#E6EEF8', nom: 'Bleu pâle' },
 ]
-export function fondWidget() { try { return localStorage.getItem(K_STYLE) || '#FFFFFF' } catch { return '#FFFFFF' } }
-export async function changerFondWidget(fond) {
-  try { localStorage.setItem(K_STYLE, fond) } catch {}
+// Style du widget : { fond: '#RRGGBB' | 'transparent', opacite: 0-100 }
+export function styleWidget() {
+  try {
+    const brut = localStorage.getItem(K_STYLE)
+    if (!brut) return { fond: '#FFFFFF', opacite: 100 }
+    if (brut.startsWith('{')) return { fond: '#FFFFFF', opacite: 100, ...JSON.parse(brut) }
+    return { fond: brut, opacite: 100 } // ancien format (couleur seule)
+  } catch { return { fond: '#FFFFFF', opacite: 100 } }
+}
+export async function changerStyleWidget(style) {
+  try { localStorage.setItem(K_STYLE, JSON.stringify(style)) } catch {}
   if (!natif) return
   try {
-    await Preferences.set({ key: K_STYLE, value: JSON.stringify({ fond }) })
+    await Preferences.set({ key: K_STYLE, value: JSON.stringify(style) })
     await Natif.rafraichirWidget()
   } catch (e) { console.warn('Fond du widget :', e) }
 }

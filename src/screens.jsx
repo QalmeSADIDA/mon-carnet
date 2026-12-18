@@ -17,17 +17,19 @@ function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', agenda
   const valider = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 260) }
   const enRetard = t.date && t.date < today()
   if (agenda) {
-    // Style agenda (comme le widget B) : l'heure à gauche, la tâche à droite avec un liseré de couleur
+    // Style agenda (comme le widget) : l'heure à gauche, la tâche à droite avec un liseré de couleur.
+    // Validation animée : coche verte qui « pop » + onde, texte barré qui se trace, puis la ligne se replie.
     const gauche = enRetard ? (t.date === addDays(today(), -1) ? 'hier' : t.date.slice(8, 10) + '/' + t.date.slice(5, 7)) : t.heure ? t.heure.slice(0, 5) : '—'
     const couleur = enRetard ? 'rouge' : t.heure ? 'vert' : 'gris'
+    const validerAnime = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 680) }
     return (
-      <div class="ligne-agenda">
+      <div class={`ligne-agenda ${faite ? 'part' : ''}`}>
         <div class={`colonne-heure ${enRetard ? 'rouge' : ''}`}>{gauche}</div>
         <Balayable classe={`carte tache agenda liseret-${couleur} ${faite ? 'faite' : ''}`}
           texteDroite="✅ Fait" texteGauche="⏭ Reporter"
-          onDroite={valider} onGauche={() => onReporter(t)} onLong={() => onModifier && onModifier(t)}>
+          onDroite={validerAnime} onGauche={() => onReporter(t)} onLong={() => onModifier && onModifier(t)}>
           <div class="tache-texte">
-            <div class="tache-titre">{t.titre}</div>
+            <div class="tache-titre"><span class="titre-txt">{t.titre}</span></div>
             {(t.repetition || Number(t.montant_prevu) > 0 || t.nb_reports > 0 || t.par_claude) && (
               <div class="badges">
                 {t.repetition && <span class="badge">🔁 {libelleRepetition(t)}</span>}
@@ -37,6 +39,7 @@ function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', agenda
               </div>
             )}
           </div>
+          {faite && <span class="coche-validation" aria-hidden="true">✓</span>}
         </Balayable>
       </div>
     )
@@ -192,7 +195,7 @@ export function Aujourdhui({ data, ouvrir, toast }) {
             {faites.map((t) => (
               <div class="ligne-agenda" key={t.id}>
                 <div class="colonne-heure">{t.heure ? t.heure.slice(0, 5) : '—'}</div>
-                <button class="carte tache agenda liseret-gris tache-faite" onClick={() => { remettreEnCours(t); vibre('leger'); toast(`↩︎ « ${t.titre} » remise en cours`) }}>
+                <button class="carte tache agenda liseret-gris tache-faite" onClick={(e) => { e.currentTarget.classList.add('remet'); vibre('leger'); setTimeout(() => { remettreEnCours(t); toast(`↩︎ « ${t.titre} » remise en cours`) }, 220) }}>
                   <span class="coche-verte">✓</span><span class="tache-titre titre-barre">{t.titre}</span>
                 </button>
               </div>
