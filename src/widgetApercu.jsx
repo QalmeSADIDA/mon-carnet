@@ -2,12 +2,25 @@
 // L'aperçu reprend le dessin du vrai widget Android (WidgetTaches.java) : mode caché, « Afficher » / « Cacher »,
 // retour au mode caché après 10 s, liste qui défile, texte des tâches en entier.
 import { useEffect, useRef, useState } from 'preact/hooks'
+import './polices.css'
+import { Puces } from './ui.jsx'
 import { today, addDays, parse, JOURS_LONGS, tachesActives } from './logic.js'
 import { COULEURS_WIDGET, styleWidget, changerStyleWidget } from './natif.js'
 
 const ROUGE = '#D6322E'
 const luminance = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255 }
 const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+// Polices proposées (mêmes noms que dans WidgetTaches.java)
+export const POLICES_TEXTE = [
+  { id: 'inter', label: 'Inter', css: "'W Inter', system-ui" }, { id: 'roboto', label: 'Roboto', css: 'Roboto, system-ui, sans-serif' },
+  { id: 'nunito', label: 'Nunito', css: "'W Nunito', system-ui" }, { id: 'poppins', label: 'Poppins', css: "'W Poppins', system-ui" },
+]
+export const POLICES_ARABE = [
+  { id: 'ruqaa', label: 'Ruqaa', css: "'W Ruqaa'" }, { id: 'amiri', label: 'Amiri', css: "'W Amiri'" },
+  { id: 'scheherazade', label: 'Scheherazade', css: "'W Scheherazade'" }, { id: 'naskh', label: 'Naskh', css: "'W Naskh'" }, { id: 'kufi', label: 'Kufi', css: "'W Kufi'" },
+]
+const cssPolice = (liste, id) => (liste.find((p) => p.id === id) || liste[0]).css
+
 const enRgba = (hex, op) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${op / 100})` }
 
 // Le numéro du jour avec les « 1 » en rouge
@@ -24,6 +37,8 @@ export function ApercuWidget({ taches, style }) {
   useEffect(() => () => clearTimeout(minuterie.current), [])
 
   const { fond, opacite } = style
+  const policeTexte = cssPolice(POLICES_TEXTE, style.texte || 'inter')
+  const policeArabe = cssPolice(POLICES_ARABE, style.arabe || 'ruqaa')
   const fonce = luminance(fond) < 0.5 || opacite < 55
   const k = fonce ? { texte: '#FFFFFF', gris: '#D5DAD8', rouge: '#FF6B63', jour: '#FF9A6E' } : { texte: '#1D2321', gris: '#7A837F', rouge: ROUGE, jour: '#E8603C' }
   const t0 = today(), d = parse(t0)
@@ -40,7 +55,7 @@ export function ApercuWidget({ taches, style }) {
   )
   return (
     <div class="aw-mur">
-      <div class="aw" style={{ background: enRgba(fond, opacite) }}>
+      <div class="aw" style={{ background: enRgba(fond, opacite), fontFamily: policeTexte }}>
         <div class="aw-date">
           <small style={{ color: k.gris }}>{JOURS_LONGS[d.getDay()].toLowerCase()}</small>
           <b style={{ color: k.texte }}><Numero n={d.getDate()} couleur={k.rouge} /></b>
@@ -54,11 +69,11 @@ export function ApercuWidget({ taches, style }) {
               <div class="aw-dhikr">
                 <button class="aw-dhikr-ligne" onClick={() => setDhikr((d) => ({ ...d, akbar: d.akbar + 1 }))}>
                   <span class="aw-compteur" style={{ color: k.rouge }}>{dhikr.akbar}</span>
-                  <span class="aw-arabe" lang="ar" dir="rtl" style={{ color: k.texte }}>اللَّهُ أَكْبَرُ</span>
+                  <span class="aw-arabe" lang="ar" dir="rtl" style={{ color: k.texte, fontFamily: policeArabe }}>اللَّهُ أَكْبَرُ</span>
                 </button>
                 <button class="aw-dhikr-ligne" onClick={() => setDhikr((d) => ({ ...d, istighfar: d.istighfar + 1 }))}>
                   <span class="aw-compteur" style={{ color: k.rouge }}>{dhikr.istighfar}</span>
-                  <span class="aw-arabe" lang="ar" dir="rtl" style={{ color: k.texte }}>أَسْتَغْفِرُ اللَّهَ</span>
+                  <span class="aw-arabe" lang="ar" dir="rtl" style={{ color: k.texte, fontFamily: policeArabe }}>أَسْتَغْفِرُ اللَّهَ</span>
                 </button>
               </div>
               <button class="aw-bouton petit" style={{ color: k.rouge }} onClick={afficher}>Afficher</button>
@@ -105,6 +120,16 @@ export function ReglagesWidget({ taches }) {
         Opacité du fond : <b>{style.opacite} %</b> {style.opacite < 100 && <small>(on voit le fond d'écran à travers)</small>}
         <input type="range" class="curseur" min="0" max="100" step="5" value={style.opacite} onInput={(e) => changer({ opacite: Number(e.currentTarget.value) })} />
       </label>
+      <p class="aide">Police du texte (date et tâches) :</p>
+      <Puces options={POLICES_TEXTE.map((p) => ({ id: p.id, label: p.label }))} valeur={style.texte || 'inter'} onChoix={(id) => changer({ texte: id })} />
+      <p class="aide">Police de l'arabe (dhikr) :</p>
+      <div class="choix-arabe">
+        {POLICES_ARABE.map((p) => (
+          <button key={p.id} class={`puce ${(style.arabe || 'ruqaa') === p.id ? 'actif' : ''}`} onClick={() => changer({ arabe: p.id })}>
+            <span lang="ar" style={{ fontFamily: p.css, fontSize: '18px' }}>اللَّهُ أَكْبَرُ</span> <small>{p.label}</small>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

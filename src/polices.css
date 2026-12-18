@@ -1,0 +1,13 @@
+/* Polices du widget (aperçu dans les Réglages). Les mêmes polices sont dans android/app/src/main/res/font pour le vrai widget.
+   Toutes sous licence libre SIL OFL (Google Fonts). */
+@font-face { font-family: 'W Inter'; font-weight: 400; font-display: swap; src: url('./polices/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Inter'; font-weight: 700 900; font-display: swap; src: url('./polices/inter-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Nunito'; font-weight: 400; font-display: swap; src: url('./polices/nunito-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Nunito'; font-weight: 700 900; font-display: swap; src: url('./polices/nunito-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Poppins'; font-weight: 400; font-display: swap; src: url('./polices/poppins-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Poppins'; font-weight: 700 900; font-display: swap; src: url('./polices/poppins-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Ruqaa'; font-display: swap; src: url('./polices/aref-ruqaa-arabic-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Amiri'; font-display: swap; src: url('./polices/amiri-arabic-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Scheherazade'; font-display: swap; src: url('./polices/scheherazade-new-arabic-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Naskh'; font-display: swap; src: url('./polices/noto-naskh-arabic-arabic-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'W Kufi'; font-display: swap; src: url('./polices/reem-kufi-arabic-500-normal.woff2') format('woff2'); }

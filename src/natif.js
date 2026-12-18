@@ -115,14 +115,15 @@ export const COULEURS_WIDGET = [
   { id: '#1F7A5C', nom: 'Vert' }, { id: '#23324A', nom: 'Nuit' }, { id: '#F7E6E5', nom: 'Rose pâle' },
   { id: '#E6EEF8', nom: 'Bleu pâle' },
 ]
-// Style du widget : { fond: '#RRGGBB' | 'transparent', opacite: 0-100 }
+// Style du widget : { fond: '#RRGGBB', opacite: 0-100, texte: police du texte, arabe: police du dhikr }
 export function styleWidget() {
   try {
     const brut = localStorage.getItem(K_STYLE)
-    if (!brut) return { fond: '#FFFFFF', opacite: 100 }
-    if (brut.startsWith('{')) return { fond: '#FFFFFF', opacite: 100, ...JSON.parse(brut) }
-    return { fond: brut, opacite: 100 } // ancien format (couleur seule)
-  } catch { return { fond: '#FFFFFF', opacite: 100 } }
+    const defaut = { fond: '#FFFFFF', opacite: 100, texte: 'inter', arabe: 'ruqaa' }
+    if (!brut) return defaut
+    if (brut.startsWith('{')) return { ...defaut, ...JSON.parse(brut) }
+    return { ...defaut, fond: brut } // ancien format (couleur seule)
+  } catch { return { fond: '#FFFFFF', opacite: 100, texte: 'inter', arabe: 'ruqaa' } }
 }
 export async function changerStyleWidget(style) {
   try { localStorage.setItem(K_STYLE, JSON.stringify(style)) } catch {}

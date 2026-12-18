@@ -503,4 +503,7 @@ button:not(:disabled):active { transform: scale(.96); }
 .aw-dhikr-ligne { display: flex; align-items: center; gap: 10px; background: none; border: none; padding: 4px 0; min-height: 44px; }
 .aw-dhikr-ligne:active { transform: scale(0.97); }
 .aw-compteur { min-width: 40px; border: 1.5px solid #D6322E; border-radius: 20px; padding: 2px 8px; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
-.aw-arabe { flex: 1; text-align: right; font-size: 22px; font-family: 'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', serif; line-height: 1.6; }
+.aw-arabe { flex: 1; text-align: right; font-size: 24px; line-height: 1.6; }
+
+.choix-arabe { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.choix-arabe .puce { display: inline-flex; align-items: center; gap: 6px; }

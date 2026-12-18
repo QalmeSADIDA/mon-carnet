@@ -8,7 +8,15 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextDirectionHeuristics;
+import android.text.TextPaint;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -87,6 +95,8 @@ public class WidgetTaches extends AppWidgetProvider {
     static class Couleurs {
         int fond = 0xFFFFFFFF, alpha = 255, texte = 0xFF1D2321, gris = 0xFF7A837F, rouge = ROUGE;
         int jour = 0xFFE8603C; // « Aujourd'hui » : rouge-orangé, un peu différent du rouge « En retard »
+        String police = "inter";  // police du texte : inter (défaut), roboto, nunito, poppins
+        String arabe = "ruqaa";   // police arabe du dhikr : ruqaa (défaut), amiri, scheherazade, naskh, kufi
     }
 
     // ---------- Événements Android ----------
@@ -286,7 +296,7 @@ public class WidgetTaches extends AppWidgetProvider {
     }
 
     static RemoteViews dessinerGrand(Context c, int widgetId, List<Ligne> lignes, Couleurs k, Date maintenant, boolean donnees) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_taches);
+        RemoteViews v = new RemoteViews(c.getPackageName(), layoutGrand(k));
         v.setTextViewText(R.id.widget_jour, new SimpleDateFormat("EEEE", Locale.FRENCH).format(maintenant));
         v.setTextColor(R.id.widget_jour, k.gris);
         v.setTextViewText(R.id.widget_numero, numero(maintenant, k));
@@ -306,8 +316,8 @@ public class WidgetTaches extends AppWidgetProvider {
             v.setTextViewText(R.id.dhikr_istighfar_n, String.valueOf(lireDhikr(p, CLE_ISTIGHFAR)));
             v.setTextColor(R.id.dhikr_akbar_n, k.rouge);
             v.setTextColor(R.id.dhikr_istighfar_n, k.rouge);
-            v.setTextColor(R.id.dhikr_akbar_txt, k.texte);
-            v.setTextColor(R.id.dhikr_istighfar_txt, k.texte);
+            v.setImageViewBitmap(R.id.dhikr_akbar_img, imageArabe(c, c.getString(R.string.dhikr_akbar), policeArabe(k), k.texte));
+            v.setImageViewBitmap(R.id.dhikr_istighfar_img, imageArabe(c, c.getString(R.string.dhikr_istighfar), policeArabe(k), k.texte));
             Intent akbar = new Intent(c, WidgetTaches.class).setAction(ACTION_DHIKR).setData(Uri.parse("moncarnet://dhikr/akbar")).putExtra("quoi", "akbar");
             v.setOnClickPendingIntent(R.id.dhikr_akbar, PendingIntent.getBroadcast(c, 9, akbar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             Intent istighfar = new Intent(c, WidgetTaches.class).setAction(ACTION_DHIKR).setData(Uri.parse("moncarnet://dhikr/istighfar")).putExtra("quoi", "istighfar");
@@ -344,6 +354,75 @@ public class WidgetTaches extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.widget_ajouter,
                 PendingIntent.getActivity(c, 4, ajouter, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
+    }
+
+    // ---------- Polices ----------
+
+    static int layoutGrand(Couleurs k) {
+        switch (k.police) {
+            case "roboto": return R.layout.widget_taches;
+            case "nunito": return R.layout.widget_taches_nunito;
+            case "poppins": return R.layout.widget_taches_poppins;
+            default: return R.layout.widget_taches_inter;
+        }
+    }
+    static int layoutCarre(Couleurs k) {
+        switch (k.police) {
+            case "roboto": return R.layout.widget_carre;
+            case "nunito": return R.layout.widget_carre_nunito;
+            case "poppins": return R.layout.widget_carre_poppins;
+            default: return R.layout.widget_carre_inter;
+        }
+    }
+    static int layoutTache(Couleurs k) {
+        switch (k.police) {
+            case "roboto": return R.layout.widget_item_tache;
+            case "nunito": return R.layout.widget_item_tache_nunito;
+            case "poppins": return R.layout.widget_item_tache_poppins;
+            default: return R.layout.widget_item_tache_inter;
+        }
+    }
+    static int layoutTitre(Couleurs k) {
+        switch (k.police) {
+            case "roboto": return R.layout.widget_item_titre;
+            case "nunito": return R.layout.widget_item_titre_nunito;
+            case "poppins": return R.layout.widget_item_titre_poppins;
+            default: return R.layout.widget_item_titre_inter;
+        }
+    }
+    static int policeArabe(Couleurs k) {
+        switch (k.arabe) {
+            case "amiri": return R.font.ar_amiri;
+            case "scheherazade": return R.font.ar_scheherazade;
+            case "naskh": return R.font.ar_naskh;
+            case "kufi": return R.font.ar_kufi;
+            default: return R.font.ar_ruqaa;
+        }
+    }
+
+    /**
+     * Dessine un texte arabe (avec tachkil) en image, avec la police choisie.
+     * Une image s'affiche pareil sur tous les téléphones, contrairement à une police dans un widget.
+     */
+    static Bitmap imageArabe(Context c, String texte, int police, int couleur) {
+        Typeface tf = Typeface.DEFAULT;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try { tf = c.getResources().getFont(police); } catch (Exception ignore) { }
+        }
+        float densite = c.getResources().getDisplayMetrics().density;
+        TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(tf);
+        p.setTextSize(26 * densite);
+        p.setColor(couleur);
+        int largeur = (int) Math.ceil(Layout.getDesiredWidth(texte, p)) + (int) (6 * densite);
+        StaticLayout l = StaticLayout.Builder.obtain(texte, 0, texte.length(), p, largeur)
+                .setTextDirection(TextDirectionHeuristics.RTL)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setIncludePad(true)
+                .build();
+        Bitmap b = Bitmap.createBitmap(largeur, Math.max(1, l.getHeight()), Bitmap.Config.ARGB_8888);
+        l.draw(new Canvas(b));
+        return b;
     }
 
     // ---------- Dhikr ----------
@@ -400,7 +479,7 @@ public class WidgetTaches extends AppWidgetProvider {
     }
 
     static RemoteViews dessinerCarre(Context c, List<Ligne> lignes, Couleurs k, Date maintenant) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_carre);
+        RemoteViews v = new RemoteViews(c.getPackageName(), layoutCarre(k));
         v.setTextViewText(R.id.widget_jour, new SimpleDateFormat("EEEE", Locale.FRENCH).format(maintenant));
         v.setTextColor(R.id.widget_jour, k.gris);
         v.setTextViewText(R.id.widget_numero, numero(maintenant, k));
@@ -419,7 +498,7 @@ public class WidgetTaches extends AppWidgetProvider {
 
     /** Une ligne de la liste : rond, texte complet (barré si cochée/faite), heure, et ce que fait le rond. */
     static RemoteViews vueLigne(Context c, Ligne l, Couleurs k) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_item_tache);
+        RemoteViews v = new RemoteViews(c.getPackageName(), layoutTache(k));
         boolean barree = l.etat == COCHEE || l.etat == FAITE;
         CharSequence texte = l.titre;
         if (barree) {
@@ -449,8 +528,8 @@ public class WidgetTaches extends AppWidgetProvider {
         return v;
     }
 
-    static RemoteViews vueTitre(Context c, String titre, int couleur) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_item_titre);
+    static RemoteViews vueTitre(Context c, String titre, int couleur, Couleurs k) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), layoutTitre(k));
         v.setTextViewText(R.id.item_titre, titre);
         v.setTextColor(R.id.item_titre, couleur);
         return v;
@@ -479,9 +558,9 @@ public class WidgetTaches extends AppWidgetProvider {
         for (Ligne l : lignes) {
             if (l.section != section) {
                 section = l.section;
-                if (section == RETARD) vues.add(vueTitre(c, "En retard · " + nbRetard, k.rouge));
-                else if (section == JOUR) vues.add(vueTitre(c, nbJour > 0 ? "Aujourd'hui · " + nbJour : "Aujourd'hui", k.jour));
-                else vues.add(vueTitre(c, "Demain", k.gris));
+                if (section == RETARD) vues.add(vueTitre(c, "En retard · " + nbRetard, k.rouge, k));
+                else if (section == JOUR) vues.add(vueTitre(c, nbJour > 0 ? "Aujourd'hui · " + nbJour : "Aujourd'hui", k.jour, k));
+                else vues.add(vueTitre(c, "Demain", k.gris, k));
             }
             vues.add(vueLigne(c, l, k));
         }
@@ -496,6 +575,8 @@ public class WidgetTaches extends AppWidgetProvider {
             String brut = p.getString(CLE_STYLE, null);
             if (brut == null) return k;
             JSONObject s = new JSONObject(brut);
+            k.police = s.optString("texte", "inter");
+            k.arabe = s.optString("arabe", "ruqaa");
             String fond = s.optString("fond", "#FFFFFF");
             int opacite = s.optInt("opacite", 100); // 0 = invisible, 100 = plein
             if ("transparent".equals(fond)) { fond = "#000000"; opacite = 27; }

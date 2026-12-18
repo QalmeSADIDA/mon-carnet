@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Une tâche dans la liste du widget : rond, texte complet (sur plusieurs lignes si besoin), heure -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item_ligne"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="40dp"
+    android:gravity="top"
+    android:orientation="horizontal">
+    <ImageView android:id="@+id/item_case" android:layout_width="40dp" android:layout_height="40dp" android:contentDescription="@string/widget_cocher" android:scaleType="center" android:src="@drawable/widget_case" />
+    <TextView android:id="@+id/item_texte" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/nunito" android:paddingTop="10dp" android:paddingBottom="6dp" android:textSize="14sp" />
+    <TextView android:fontFamily="@font/nunito" android:id="@+id/item_heure" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingTop="11dp" android:textSize="12sp" />
+</LinearLayout>

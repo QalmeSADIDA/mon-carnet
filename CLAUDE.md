@@ -143,6 +143,15 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - **Mode caché = dhikr** : « اللَّهُ أَكْبَرُ » et « أَسْتَغْفِرُ اللَّهَ » (texte arabe avec tachkil dans `strings.xml`) avec un compteur chacun ;
   toucher la ligne = +1 + petite vibration (`ACTION_DHIKR`, `compterDhikr`) ; compteurs du jour (`dhikr_jour`), remis à zéro au changement de jour.
 
+## Mise à jour 1.14 (18/12/2026) — polices du widget (PAS encore envoyée)
+- Par défaut (choix de Mahmoud) : **Inter** pour la date et les tâches, **Ruqaa** (Aref Ruqaa) pour le dhikr. Réglages → Widget : 4 polices de texte
+  (Inter, Roboto = police du téléphone, Nunito, Poppins) et 5 polices arabes (Ruqaa, Amiri, Scheherazade, Naskh, Kufi) → `widget_style.texte` / `.arabe`.
+- Fichiers : `android/app/src/main/res/font/` (TTF convertis des paquets npm @fontsource, licence SIL OFL ; familles `inter.xml`, `nunito.xml`, `poppins.xml`),
+  `src/polices/` + `src/polices.css` (woff2 pour l'aperçu).
+- Widget : une mise en page par police de texte (`widget_taches[_inter|_nunito|_poppins]`, idem `widget_item_tache`, `widget_item_titre`, `widget_carre`),
+  choisie par `layoutGrand/Tache/Titre/Carre(k)`. Le dhikr arabe est **dessiné en image** (`imageArabe()` : StaticLayout RTL + police `res/font`), pour un rendu
+  identique sur tous les téléphones (les polices dans les widgets ne marchent qu'à partir d'Android 8). `lint { checkReleaseBuilds false }` dans `app/build.gradle`.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)
