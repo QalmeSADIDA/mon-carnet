@@ -6,7 +6,7 @@ import {
   tachesActives, periode, statsPeriode, evolutionMensuelle, total, signe, MOIS_LONGS, parse,
   depensesFavorites, resteParJour, serieBilans, noterBilanFait, JOURS_LONGS, fmtDateLongue,
 } from './logic.js'
-import { marquerFait, supprimer, reglerEngagement, reporterEngagement, instantane, ajouterMouvement, ajouterTache, ajouterEngagement } from './store.js'
+import { remettreEnCours, marquerFait, supprimer, reglerEngagement, reporterEngagement, instantane, ajouterMouvement, ajouterTache, ajouterEngagement } from './store.js'
 import { interpreter } from './saisie.js'
 import { CarteNuit, CarteRapport } from './sommeilUI.jsx'
 import { statsSommeil, duree } from './sommeil.js'
@@ -133,6 +133,8 @@ export function TeteEcran({ titre, resume }) {
   )
 }
 
+const jourLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
 // ---------- Aujourd'hui ----------
 export function Aujourdhui({ data, ouvrir, toast }) {
   const t0 = today()
@@ -179,6 +181,26 @@ export function Aujourdhui({ data, ouvrir, toast }) {
           )}
         </section>
       ))}
+
+      {(() => {
+        // Tâches faites aujourd'hui : toucher la case verte = remettre en cours (en cas d'erreur)
+        const faites = data.taches.filter((t) => !t.supprime && t.statut === 'fait' && t.fait_le && jourLocal(t.fait_le) === jour)
+        if (!faites.length) return null
+        return (
+          <section class="section-agenda">
+            <h3 class="titre-section gris">Fait {jourChoisi ? 'ce jour-là' : "aujourd'hui"}<span class="compte">{faites.length}</span></h3>
+            {faites.map((t) => (
+              <div class="ligne-agenda" key={t.id}>
+                <div class="colonne-heure">{t.heure ? t.heure.slice(0, 5) : '—'}</div>
+                <button class="carte tache agenda liseret-gris tache-faite" onClick={() => { remettreEnCours(t); vibre('leger'); toast(`↩︎ « ${t.titre} » remise en cours`) }}>
+                  <span class="coche-verte">✓</span><span class="tache-titre titre-barre">{t.titre}</span>
+                </button>
+              </div>
+            ))}
+            <p class="aide centre">Touche une tâche faite pour la remettre en cours</p>
+          </section>
+        )
+      })()}
 
       {!jourChoisi && engProches.length > 0 && (
         <section class="section-agenda">

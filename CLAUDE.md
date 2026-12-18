@@ -106,6 +106,16 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
   (contenu choisi par Mahmoud : le sommeil). Carte verte « Ton rapport de … est prêt » sur Aujourd'hui, feuille de lecture (marque `lu`), notification du 1er.
 - « Annuler » (`restaurer`) ne touche pas à `sommeil` ni `rapports`.
 
+## Mise à jour 1.10 (18/12/2026) — widget style horloge OnePlus (choix B, PAS encore envoyée)
+- Fond blanc par défaut (forme `widget_fond` recolorée par `setColorFilter` / `setImageAlpha`), numéro du jour **en gras avec les « 1 » en rouge**
+  (`numero()`, ForegroundColorSpan), trait rouge vertical, ＋ rouge, « En retard » et « Aujourd'hui » en rouge gras, « Demain » en gris.
+- Couleur de fond au choix dans Réglages (`ReglagesWidget`, `src/widgetApercu.jsx` : 8 couleurs + couleur libre + transparent, aperçu en direct) →
+  Preferences `widget_style` = {fond}. Texte clair automatique sur fond foncé (`lireCouleurs`, luminance).
+- 3 présentations selon la taille (`dessiner` lit MIN_WIDTH / MAX_HEIGHT) : grand (liste), ligne (< 100 dp de haut : prochaine tâche + « +N »), carré (< 200 dp de large).
+  3 entrées dans la liste des widgets (`WidgetTaches`, `WidgetLigne`, `WidgetCarre`), toutes redimensionnables (minResize 110×40 dp, maxResize 600×500).
+- Décocher : re-toucher la case verte remet en cours, y compris une tâche déjà enregistrée « faite » (`widget_defaits` → `remettreEnCours()` dans `src/store.js`,
+  qui retire aussi la copie suivante d'une tâche répétée). Dans l'appli : section « Fait aujourd'hui », toucher = remettre en cours.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

@@ -5,11 +5,13 @@ import { Preferences } from '@capacitor/preferences'
 import { App as AppCap } from '@capacitor/app'
 import { natif } from './notifs.js'
 import { today, addDays } from './logic.js'
-import { getEtat, marquerFait } from './store.js'
+import { getEtat, marquerFait, remettreEnCours } from './store.js'
 
 const Natif = registerPlugin('CarnetNatif')
 const K_DONNEES = 'widget_donnees' // liste des tâches lue par le widget
 const K_FAITS = 'widget_faits' //     tâches cochées sur le widget, pas encore enregistrées
+const K_DEFAITS = 'widget_defaits' // tâches faites, remises en cours depuis le widget
+const K_STYLE = 'widget_style' //   couleur de fond du widget
 
 // Date locale (AAAA-MM-JJ) d'un instant ISO
 const jourLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -43,7 +45,7 @@ export async function majWidget(etat = getEtat()) {
     const faites = etat.taches
       .filter((t) => !t.supprime && t.statut === 'fait' && t.fait_le && jourLocal(t.fait_le) === auj)
       .slice(0, 10)
-      .map((t) => ({ id: t.id, titre: t.titre, date: auj, heure: '', fait: true }))
+      .map((t) => ({ id: t.id, titre: t.titre, date: auj, heure: t.heure ? t.heure.slice(0, 5) : '', fait: true }))
     const taches = [...aFaire, ...faites]
     const copie = JSON.stringify(taches)
     if (copie === derniereCopie) return // rien n'a changé pour le widget
@@ -64,8 +66,22 @@ export function appliquerCochesWidget() {
 }
 async function appliquer() {
   try {
+    // 1. Tâches remises en cours depuis le widget
+    const defaits = await lireListe(K_DEFAITS)
+    if (defaits.length) {
+      for (const d of defaits) {
+        const t = getEtat().taches.find((x) => x.id === d.id)
+        if (t && !t.supprime && t.statut === 'fait') remettreEnCours(t)
+      }
+      const traitesD = new Set(defaits.map((d) => d.id))
+      const resteD = (await lireListe(K_DEFAITS)).filter((d) => !traitesD.has(d.id))
+      if (resteD.length) await Preferences.set({ key: K_DEFAITS, value: JSON.stringify(resteD) })
+      else await Preferences.remove({ key: K_DEFAITS })
+      derniereCopie = ''
+    }
+    // 2. Tâches cochées sur le widget
     const coches = await lireListe(K_FAITS)
-    if (!coches.length) return 0
+    if (!coches.length) { if (defaits.length) await majWidget(); return 0 }
     let n = 0
     for (const c of coches) {
       const t = getEtat().taches.find((x) => x.id === c.id)
@@ -92,3 +108,19 @@ export async function batterieLibre() {
 }
 export async function demanderBatterie() { if (natif) try { await Natif.demanderBatterie() } catch {} }
 export async function reglagesAppli() { if (natif) try { await Natif.reglagesAppli() } catch {} }
+
+// ---------- Couleur de fond du widget (Réglages) ----------
+export const COULEURS_WIDGET = [
+  { id: '#FFFFFF', nom: 'Blanc' }, { id: '#F4F3EF', nom: 'Crème' }, { id: '#1D2321', nom: 'Noir' },
+  { id: '#1F7A5C', nom: 'Vert' }, { id: '#23324A', nom: 'Nuit' }, { id: '#F7E6E5', nom: 'Rose pâle' },
+  { id: '#E6EEF8', nom: 'Bleu pâle' }, { id: 'transparent', nom: 'Transparent' },
+]
+export function fondWidget() { try { return localStorage.getItem(K_STYLE) || '#FFFFFF' } catch { return '#FFFFFF' } }
+export async function changerFondWidget(fond) {
+  try { localStorage.setItem(K_STYLE, fond) } catch {}
+  if (!natif) return
+  try {
+    await Preferences.set({ key: K_STYLE, value: JSON.stringify({ fond }) })
+    await Natif.rafraichirWidget()
+  } catch (e) { console.warn('Fond du widget :', e) }
+}

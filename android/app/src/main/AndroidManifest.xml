@@ -55,6 +55,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_taches_info" />
         </receiver>
+        <receiver android:name=".WidgetLigne" android:exported="false" android:label="@string/widget_nom_ligne">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ligne_info" />
+        </receiver>
+        <receiver android:name=".WidgetCarre" android:exported="false" android:label="@string/widget_nom_carre">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_carre_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

@@ -425,3 +425,28 @@ button:not(:disabled):active { transform: scale(.96); }
 .rapport ul { padding-left: 20px; margin: 4px 0; }
 :root[data-theme='sombre'] .piste i { background: #8FA6D6; }
 @media (prefers-reduced-motion: reduce) { .carte-nuit, .carte-rapport { transition: none; } }
+
+/* ---------- Fait aujourd'hui (toucher = remettre en cours) ---------- */
+.carte.tache.tache-faite { display: flex; align-items: center; gap: 10px; background: var(--creux); }
+.coche-verte { width: 22px; height: 22px; border-radius: 50%; background: var(--vert); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex: none; }
+.tache-titre.titre-barre { text-decoration: line-through; color: var(--gris); font-weight: 500; }
+
+/* ---------- Aperçu du widget (Réglages) ---------- */
+.aw-mur { background: linear-gradient(160deg, #3E5266, #8C6A4A); border-radius: 18px; padding: 16px 12px; margin: 6px 0 10px; }
+.aw { display: flex; align-items: stretch; border-radius: 22px; padding: 10px 0; min-height: 130px; }
+.aw-date { width: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.aw-date small { font-size: 11px; }
+.aw-date b { font-size: 38px; line-height: 1.05; font-weight: 800; }
+.aw-plus { margin-top: 6px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #D6322E; color: #D6322E; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.aw-trait { width: 2px; background: #D6322E; margin: 6px 0; }
+.aw-liste { flex: 1; min-width: 0; padding: 0 14px 0 10px; }
+.aw-titre { font-size: 11px; font-weight: 800; margin-top: 4px; }
+.aw-ligne { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
+.aw-rond { width: 15px; height: 15px; border-radius: 50%; border: 2px solid; flex: none; }
+.aw-texte { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aw-heure { font-size: 11px; }
+.pastilles-couleur { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 12px; }
+.pastille-couleur { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--bord-fort); position: relative; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.pastille-couleur.choisie { outline: 3px solid var(--vert); outline-offset: 2px; }
+.pastille-couleur.transparente { background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 50% / 12px 12px; }
+.pastille-couleur.libre input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }

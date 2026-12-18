@@ -135,6 +135,17 @@ export function marquerFait(t, quand) {
   }
 }
 
+// Remettre en cours une tâche cochée par erreur (dans l'appli ou sur le widget)
+export function remettreEnCours(t) {
+  enregistrer('taches', { id: t.id, statut: 'a_faire', fait_le: null })
+  if (t.repetition) {
+    // Retirer la copie suivante créée automatiquement quand la tâche a été cochée
+    const depuis = t.fait_le ? new Date(t.fait_le).getTime() - 2 * 60 * 1000 : 0
+    const copie = etat.taches.find((x) => x.id !== t.id && !x.supprime && x.statut === 'a_faire' && x.titre === t.titre && x.repetition === t.repetition && new Date(x.created_at).getTime() >= depuis)
+    if (copie) enregistrer('taches', { id: copie.id, supprime: true })
+  }
+}
+
 export function garderTache(t) { /* "On garde" : rien à changer, la tâche reste prévue */ return t }
 
 export function reporter(t, nouvelleDate, raison) {

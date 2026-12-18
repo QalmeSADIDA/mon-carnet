@@ -28,5 +28,6 @@
         <item name="android:paddingStart">10dp</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textColor">#FFD6322E</item>
     </style>
 </resources>

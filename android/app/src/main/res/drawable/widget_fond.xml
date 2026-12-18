@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Fond du widget : forme blanche arrondie, recolorée par le code (couleur choisie dans l'appli) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/widget_fond" />
+    <solid android:color="#FFFFFFFF" />
     <corners android:radius="@dimen/widget_rayon" />
 </shape>
