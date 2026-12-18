@@ -138,7 +138,10 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 ## Correctif 1.13 (18/12/2026) — mode caché du widget
 - Bug : en mode caché, la liste restait visible sous « Afficher » (un `ListView` avec adaptateur + vue vide se remet tout seul en VISIBLE).
   → la liste est dans `widget_bloc_liste` (LinearLayout) et c'est ce bloc qu'on cache.
-- « Afficher » discret comme « Cacher » (petit bouton, sans résumé) ; « Cacher » sur sa propre ligne en bas à droite (ne recouvre plus les tâches).
+- « Afficher » et « Cacher » : petits boutons discrets, à la même place (en bas à droite, sur leur propre ligne).
+- Titres de section 15 sp, tâches 14 sp (un peu plus petites que les titres), heures 12 sp.
+- **Mode caché = dhikr** : « اللَّهُ أَكْبَرُ » et « أَسْتَغْفِرُ اللَّهَ » (texte arabe avec tachkil dans `strings.xml`) avec un compteur chacun ;
+  toucher la ligne = +1 + petite vibration (`ACTION_DHIKR`, `compterDhikr`) ; compteurs du jour (`dhikr_jour`), remis à zéro au changement de jour.
 
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,

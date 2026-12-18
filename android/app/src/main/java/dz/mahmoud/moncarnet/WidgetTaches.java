@@ -12,6 +12,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -55,6 +57,9 @@ public class WidgetTaches extends AppWidgetProvider {
     static final String ACTION_CACHER = "dz.mahmoud.moncarnet.WIDGET_CACHER";
     static final String CLE_AFFICHE = "widget_affiche_jusqua"; // instant (ms) jusqu'auquel les tâches sont visibles
     static final long DUREE_AFFICHAGE = 10_000; // 10 s puis retour au mode caché
+    // Compteurs de dhikr (mode caché) : remis à zéro chaque jour
+    static final String ACTION_DHIKR = "dz.mahmoud.moncarnet.WIDGET_DHIKR";
+    static final String CLE_DHIKR_JOUR = "dhikr_jour", CLE_AKBAR = "dhikr_akbar", CLE_ISTIGHFAR = "dhikr_istighfar";
 
     // Même endroit que @capacitor/preferences (SharedPreferences « CapacitorStorage »)
     static final String PREFS = "CapacitorStorage";
@@ -104,6 +109,10 @@ public class WidgetTaches extends AppWidgetProvider {
         if (ACTION_COCHER.equals(action)) {
             basculer(c, intent.getStringExtra("id"), "1".equals(intent.getStringExtra("faite")));
             prolongerAffichage(c); // on vient d'agir : encore 10 s visibles
+            toutRafraichir(c);
+        } else if (ACTION_DHIKR.equals(action)) {
+            compterDhikr(c, intent.getStringExtra("quoi"));
+            vibrer(c);
             toutRafraichir(c);
         } else if (ACTION_AFFICHER.equals(action)) {
             prolongerAffichage(c);
@@ -290,8 +299,19 @@ public class WidgetTaches extends AppWidgetProvider {
 
         boolean visible = estAffiche(c);
         if (!visible) {
-            // Mode caché : rien des tâches, seulement un petit « Afficher » au milieu
+            // Mode caché : rien des tâches ; à la place, deux compteurs de dhikr (toucher = +1)
             v.setViewVisibility(R.id.widget_cache, View.VISIBLE);
+            SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            v.setTextViewText(R.id.dhikr_akbar_n, String.valueOf(lireDhikr(p, CLE_AKBAR)));
+            v.setTextViewText(R.id.dhikr_istighfar_n, String.valueOf(lireDhikr(p, CLE_ISTIGHFAR)));
+            v.setTextColor(R.id.dhikr_akbar_n, k.rouge);
+            v.setTextColor(R.id.dhikr_istighfar_n, k.rouge);
+            v.setTextColor(R.id.dhikr_akbar_txt, k.texte);
+            v.setTextColor(R.id.dhikr_istighfar_txt, k.texte);
+            Intent akbar = new Intent(c, WidgetTaches.class).setAction(ACTION_DHIKR).setData(Uri.parse("moncarnet://dhikr/akbar")).putExtra("quoi", "akbar");
+            v.setOnClickPendingIntent(R.id.dhikr_akbar, PendingIntent.getBroadcast(c, 9, akbar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            Intent istighfar = new Intent(c, WidgetTaches.class).setAction(ACTION_DHIKR).setData(Uri.parse("moncarnet://dhikr/istighfar")).putExtra("quoi", "istighfar");
+            v.setOnClickPendingIntent(R.id.dhikr_istighfar, PendingIntent.getBroadcast(c, 10, istighfar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             v.setViewVisibility(R.id.widget_bloc_liste, View.GONE);
             v.setViewVisibility(R.id.widget_cacher, View.GONE);
             Intent afficher = new Intent(c, WidgetTaches.class).setAction(ACTION_AFFICHER);
@@ -324,6 +344,40 @@ public class WidgetTaches extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.widget_ajouter,
                 PendingIntent.getActivity(c, 4, ajouter, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
+    }
+
+    // ---------- Dhikr ----------
+
+    static String aujourdhui() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
+
+    /** Compteur du jour (0 si on a changé de jour). */
+    static int lireDhikr(SharedPreferences p, String cle) {
+        if (!aujourdhui().equals(p.getString(CLE_DHIKR_JOUR, ""))) return 0;
+        return p.getInt(cle, 0);
+    }
+
+    static void compterDhikr(Context c, String quoi) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String cle = "istighfar".equals(quoi) ? CLE_ISTIGHFAR : CLE_AKBAR;
+        SharedPreferences.Editor e = p.edit();
+        if (!aujourdhui().equals(p.getString(CLE_DHIKR_JOUR, ""))) {
+            // Nouveau jour : on repart de zéro
+            e.putString(CLE_DHIKR_JOUR, aujourdhui()).putInt(CLE_AKBAR, 0).putInt(CLE_ISTIGHFAR, 0);
+            e.putInt(cle, 1);
+        } else {
+            e.putInt(cle, p.getInt(cle, 0) + 1);
+        }
+        e.apply();
+    }
+
+    /** Petite vibration à chaque +1. */
+    static void vibrer(Context c) {
+        try {
+            Vibrator vib = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+            if (vib == null) return;
+            if (Build.VERSION.SDK_INT >= 26) vib.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE));
+            else vib.vibrate(18);
+        } catch (Exception ignore) { }
     }
 
     // ---------- Afficher / cacher ----------

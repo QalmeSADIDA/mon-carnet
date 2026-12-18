@@ -17,6 +17,7 @@ function Numero({ n, couleur }) {
 
 export function ApercuWidget({ taches, style }) {
   const [affiche, setAffiche] = useState(false)
+  const [dhikr, setDhikr] = useState({ akbar: 0, istighfar: 0 }) // dans l'aperçu seulement (le vrai compteur est dans le widget)
   const minuterie = useRef(null)
   const afficher = () => { setAffiche(true); clearTimeout(minuterie.current); minuterie.current = setTimeout(() => setAffiche(false), 10000) }
   const cacher = () => { clearTimeout(minuterie.current); setAffiche(false) }
@@ -49,8 +50,18 @@ export function ApercuWidget({ taches, style }) {
         <div class="aw-trait" />
         <div class="aw-zone">
           {!affiche ? (
-            <div class="aw-cache">
-              <button class="aw-bouton petit centre" style={{ color: k.rouge }} onClick={afficher}>Afficher</button>
+            <div class="aw-bloc">
+              <div class="aw-dhikr">
+                <button class="aw-dhikr-ligne" onClick={() => setDhikr((d) => ({ ...d, akbar: d.akbar + 1 }))}>
+                  <span class="aw-compteur" style={{ color: k.rouge }}>{dhikr.akbar}</span>
+                  <span class="aw-arabe" lang="ar" dir="rtl" style={{ color: k.texte }}>اللَّهُ أَكْبَرُ</span>
+                </button>
+                <button class="aw-dhikr-ligne" onClick={() => setDhikr((d) => ({ ...d, istighfar: d.istighfar + 1 }))}>
+                  <span class="aw-compteur" style={{ color: k.rouge }}>{dhikr.istighfar}</span>
+                  <span class="aw-arabe" lang="ar" dir="rtl" style={{ color: k.texte }}>أَسْتَغْفِرُ اللَّهَ</span>
+                </button>
+              </div>
+              <button class="aw-bouton petit" style={{ color: k.rouge }} onClick={afficher}>Afficher</button>
             </div>
           ) : (
             <>

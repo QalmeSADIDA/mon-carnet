@@ -14,4 +14,6 @@
     <string name="widget_ajouter">Ajouter</string>
     <string name="widget_afficher">Afficher</string>
     <string name="widget_cacher">Cacher</string>
+    <string name="dhikr_akbar">اللَّهُ أَكْبَرُ</string>
+    <string name="dhikr_istighfar">أَسْتَغْفِرُ اللَّهَ</string>
 </resources>
