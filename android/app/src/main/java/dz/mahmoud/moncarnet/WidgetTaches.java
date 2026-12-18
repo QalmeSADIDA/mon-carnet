@@ -582,8 +582,9 @@ public class WidgetTaches extends AppWidgetProvider {
             if ("transparent".equals(fond)) { fond = "#000000"; opacite = 27; }
             k.fond = Color.parseColor(fond);
             k.alpha = Math.max(0, Math.min(255, Math.round(opacite * 2.55f)));
-            // Fond foncé, ou très transparent (on voit surtout le fond d'écran) → texte clair
-            boolean fonce = luminance(k.fond) < 0.5 || opacite < 55;
+            // La transparence ne touche QUE le cadre : l'écriture reste pleine, et sa couleur dépend
+            // seulement de la couleur du fond choisie (fond foncé → texte clair), pas du pourcentage.
+            boolean fonce = luminance(k.fond) < 0.5;
             if (fonce) {
                 k.texte = 0xFFFFFFFF;
                 k.gris = 0xFFD5DAD8;

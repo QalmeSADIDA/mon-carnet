@@ -39,7 +39,7 @@ export function ApercuWidget({ taches, style }) {
   const { fond, opacite } = style
   const policeTexte = cssPolice(POLICES_TEXTE, style.texte || 'inter')
   const policeArabe = cssPolice(POLICES_ARABE, style.arabe || 'ruqaa')
-  const fonce = luminance(fond) < 0.5 || opacite < 55
+  const fonce = luminance(fond) < 0.5 // la transparence ne touche que le cadre, pas l'écriture
   const k = fonce ? { texte: '#FFFFFF', gris: '#D5DAD8', rouge: '#FF6B63', jour: '#FF9A6E' } : { texte: '#1D2321', gris: '#7A837F', rouge: ROUGE, jour: '#E8603C' }
   const t0 = today(), d = parse(t0)
   const actives = tachesActives(taches)
@@ -117,7 +117,7 @@ export function ReglagesWidget({ taches }) {
         </label>
       </div>
       <label class="etiquette-champ">
-        Opacité du fond : <b>{style.opacite} %</b> {style.opacite < 100 && <small>(on voit le fond d'écran à travers)</small>}
+        Opacité du cadre : <b>{style.opacite} %</b> {style.opacite < 100 && <small>(seul le cadre devient transparent, l'écriture reste pleine)</small>}
         <input type="range" class="curseur" min="0" max="100" step="5" value={style.opacite} onInput={(e) => changer({ opacite: Number(e.currentTarget.value) })} />
       </label>
       <p class="aide">Police du texte (date et tâches) :</p>

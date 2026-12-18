@@ -122,7 +122,7 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
   Lignes qui arrivent en fondu (`res/anim/widget_liste_anim.xml`). Hauteur redimensionnable de 1 case à ≈ 210 dp (taille d'origine).
 - **Mode caché** : par défaut les tâches sont masquées, « 👁 Afficher » au milieu + petit résumé ; une fois affichées, « Cacher » en bas à droite ;
   retour automatique au mode caché après 10 s (`CLE_AFFICHE` = instant de fin, alarme `ACTION_CACHER` via `setExact`). Cocher prolonge de 10 s.
-- **Transparence** : `widget_style` = {fond, opacite 0-100} (Réglages : couleurs + 🎨 + curseur « Opacité du fond »). Texte clair si fond foncé ou opacité < 55 %.
+- **Transparence** : `widget_style` = {fond, opacite 0-100} (Réglages : couleurs + 🎨 + curseur « Opacité du fond »). Texte clair si fond foncé (depuis 1.15 : l'opacité ne change plus la couleur du texte).
   `WidgetLigne` affiche maintenant le même dessin que le grand (le dessin « une ligne » est retiré) ; le carré reste pour les petites largeurs.
 - **Animation de validation** (appli, style agenda) : coche verte qui « pop » + onde, texte barré qui se trace (`.titre-txt`), puis la ligne se replie
   (`.ecran .ligne-agenda.part`, délai en !important à cause du décalage d'entrée des sections). Remise en cours : petit glissement avant de revenir.
@@ -151,6 +151,10 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - Widget : une mise en page par police de texte (`widget_taches[_inter|_nunito|_poppins]`, idem `widget_item_tache`, `widget_item_titre`, `widget_carre`),
   choisie par `layoutGrand/Tache/Titre/Carre(k)`. Le dhikr arabe est **dessiné en image** (`imageArabe()` : StaticLayout RTL + police `res/font`), pour un rendu
   identique sur tous les téléphones (les polices dans les widgets ne marchent qu'à partir d'Android 8). `lint { checkReleaseBuilds false }` dans `app/build.gradle`.
+
+## Correctif 1.15 (18/12/2026, PAS encore envoyé — « pour la prochaine mise à jour »)
+- Transparence : seul le cadre devient transparent. La couleur de l'écriture ne dépend plus du pourcentage d'opacité (avant : texte clair sous 55 %,
+  ce qui donnait l'impression que l'écriture devenait transparente), seulement de la couleur du fond choisie.
 
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
