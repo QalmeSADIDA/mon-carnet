@@ -81,6 +81,7 @@ public class WidgetTaches extends AppWidgetProvider {
     /** Couleurs calculées d'après le fond choisi (texte clair sur fond foncé, et inversement). */
     static class Couleurs {
         int fond = 0xFFFFFFFF, alpha = 255, texte = 0xFF1D2321, gris = 0xFF7A837F, rouge = ROUGE;
+        int jour = 0xFFE8603C; // « Aujourd'hui » : rouge-orangé, un peu différent du rouge « En retard »
     }
 
     // ---------- Événements Android ----------
@@ -313,7 +314,7 @@ public class WidgetTaches extends AppWidgetProvider {
                         : l.section == JOUR ? (nbJour > 0 ? "Aujourd'hui · " + nbJour : "Aujourd'hui")
                         : "Demain";
                 v.setTextViewText(TITRES[i], t);
-                v.setTextColor(TITRES[i], l.section == DEMAIN ? k.gris : k.rouge);
+                v.setTextColor(TITRES[i], l.section == DEMAIN ? k.gris : l.section == JOUR ? k.jour : k.rouge);
                 v.setViewVisibility(TITRES[i], View.VISIBLE);
             }
             remplirLigne(c, v, CASES[i], TEXTES[i], HEURES[i], l, k);
@@ -432,6 +433,7 @@ public class WidgetTaches extends AppWidgetProvider {
                 k.texte = 0xFFFFFFFF;
                 k.gris = 0xFFD5DAD8;
                 k.rouge = 0xFFFF6B63;
+                k.jour = 0xFFFF9A6E;
             }
         } catch (Exception ignore) { }
         return k;

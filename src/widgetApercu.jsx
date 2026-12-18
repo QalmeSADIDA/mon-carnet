@@ -17,7 +17,7 @@ export function ApercuWidget({ taches, fond }) {
   const t0 = today(), d = parse(t0)
   const transparent = fond === 'transparent'
   const fonce = transparent || luminance(fond) < 0.5
-  const k = fonce ? { texte: '#FFFFFF', gris: '#D5DAD8', rouge: '#FF6B63' } : { texte: '#1D2321', gris: '#7A837F', rouge: ROUGE }
+  const k = fonce ? { texte: '#FFFFFF', gris: '#D5DAD8', rouge: '#FF6B63', jour: '#FF9A6E' } : { texte: '#1D2321', gris: '#7A837F', rouge: ROUGE, jour: '#E8603C' }
   const actives = tachesActives(taches)
   const retard = actives.filter((t) => t.date && t.date < t0).slice(0, 1)
   const jour = actives.filter((t) => t.date === t0).slice(0, 2)
@@ -42,7 +42,7 @@ export function ApercuWidget({ taches, fond }) {
         <div class="aw-liste">
           {retard.length > 0 && <div class="aw-titre" style={{ color: k.rouge }}>En retard</div>}
           {retard.map((t) => ligne(t, k.rouge))}
-          <div class="aw-titre" style={{ color: k.rouge }}>Aujourd'hui{jour.length ? ` · ${jour.length}` : ''}</div>
+          <div class="aw-titre" style={{ color: k.jour }}>Aujourd'hui{jour.length ? ` · ${jour.length}` : ''}</div>
           {jour.length ? jour.map((t) => ligne(t, '#1F7A5C')) : <div class="aw-ligne" style={{ color: k.gris }}>Journée libre 🎉</div>}
           {demain.length > 0 && <div class="aw-titre" style={{ color: k.gris }}>Demain</div>}
           {demain.map((t) => ligne(t, '#B9C0BC', true))}

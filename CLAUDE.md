@@ -96,7 +96,7 @@ lignes `LigneTache agenda` (heure à gauche, liseré vert/gris/rouge), sections 
 Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobres (`.ecran.style-agenda`).
 **Règle de Mahmoud : pour les changements d'allure, montrer d'abord dans l'aperçu ; ne rien pousser sur `main` (donc pas de build) tant qu'il n'a pas dit « vasy fais la mise à jour ».**
 
-## Mise à jour 1.9 (18/12/2026) — sommeil + rapport du mois (PAS encore envoyée)
+## Mise à jour 1.9 (18/12/2026) — sommeil + rapport du mois
 - **Sommeil (téléphone seul, pas de montre)** : `CarnetNatifPlugin.periodesEcran` lit les périodes écran allumé (UsageStatsManager, événements
   SCREEN_INTERACTIVE / NON_INTERACTIVE, Android 9+) → `calculerNuits()` (`src/sommeil.js`) : plus longue période éteinte commençant entre 19 h et 9 h, ≥ 3 h,
   coups d'œil < 3 min ignorés. Accès « données d'utilisation » à donner une fois (`demanderAccesSommeil`, permission `PACKAGE_USAGE_STATS`).
@@ -106,9 +106,9 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
   (contenu choisi par Mahmoud : le sommeil). Carte verte « Ton rapport de … est prêt » sur Aujourd'hui, feuille de lecture (marque `lu`), notification du 1er.
 - « Annuler » (`restaurer`) ne touche pas à `sommeil` ni `rapports`.
 
-## Mise à jour 1.10 (18/12/2026) — widget style horloge OnePlus (choix B, PAS encore envoyée)
+## Mise à jour 1.10 (18/12/2026) — widget style horloge OnePlus (choix B)
 - Fond blanc par défaut (forme `widget_fond` recolorée par `setColorFilter` / `setImageAlpha`), numéro du jour **en gras avec les « 1 » en rouge**
-  (`numero()`, ForegroundColorSpan), trait rouge vertical, ＋ rouge, « En retard » et « Aujourd'hui » en rouge gras, « Demain » en gris.
+  (`numero()`, ForegroundColorSpan), trait rouge vertical, ＋ rouge, « En retard » en rouge gras (#D6322E), « Aujourd'hui » en rouge-orangé gras (#E8603C), « Demain » en gris.
 - Couleur de fond au choix dans Réglages (`ReglagesWidget`, `src/widgetApercu.jsx` : 8 couleurs + couleur libre + transparent, aperçu en direct) →
   Preferences `widget_style` = {fond}. Texte clair automatique sur fond foncé (`lireCouleurs`, luminance).
 - 3 présentations selon la taille (`dessiner` lit MIN_WIDTH / MAX_HEIGHT) : grand (liste), ligne (< 100 dp de haut : prochaine tâche + « +N »), carré (< 200 dp de large).
