@@ -343,3 +343,15 @@ button:not(:disabled):active { transform: scale(.96); }
 .journal-heure { color: var(--gris); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 1px; }
 .journal-texte .badge { margin-left: 6px; }
 .progression { margin-bottom: 26px; }
+/* 1.5 : cartes sans boutons, menu d'actions, catégories groupées */
+.carte.tache { min-height: 64px; }
+.poignee { color: var(--bord-fort); font-size: 20px; padding: 0 2px; }
+.aide.centre { text-align: center; font-size: 13px; }
+.menu-actions { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.action-ligne { display: flex; align-items: center; gap: 14px; text-align: left; background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 16px; }
+.action-ligne small { display: block; color: var(--gris); font-size: 13px; margin-top: 2px; }
+.action-ligne.danger b { color: var(--rouge); }
+.titre-groupe { margin: 14px 4px 8px; font-size: 14px; color: var(--gris); font-weight: 700; }
+.grille-cat.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cat-btn.petit { flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 4px; font-size: 12px; min-height: 76px; line-height: 1.2; }
+.carte.mouvement { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

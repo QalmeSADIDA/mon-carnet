@@ -201,3 +201,22 @@ export function supprimerEngagement(e) {
   enregistrer('engagements', { id: e.id, supprime: true })
   for (const m of etat.mouvements.filter((m) => m.engagement_id === e.id && !m.supprime)) enregistrer('mouvements', { id: m.id, supprime: true })
 }
+
+// ---------- Modifier / supprimer une ligne d'argent ----------
+// Si c'est un remboursement lié à un engagement, on corrige aussi le « déjà rendu » de l'engagement.
+function ajusterRembourse(m, difference) {
+  if (!m.engagement_id || !['remboursement_paye', 'remboursement_recu'].includes(m.type) || !difference) return
+  const e = etat.engagements.find((x) => x.id === m.engagement_id)
+  if (!e) return
+  const rembourse = Math.max(0, Number(e.rembourse || 0) + difference)
+  const regle = e.montant && rembourse >= Number(e.montant)
+  enregistrer('engagements', { id: e.id, rembourse, statut: regle ? 'regle' : 'en_cours', regle_le: regle ? e.regle_le || new Date().toISOString() : null })
+}
+export function modifierMouvement(m, champs) {
+  if (champs.montant != null) ajusterRembourse(m, Number(champs.montant) - Number(m.montant))
+  enregistrer('mouvements', { id: m.id, ...champs })
+}
+export function supprimerMouvement(m) {
+  ajusterRembourse(m, -Number(m.montant))
+  enregistrer('mouvements', { id: m.id, supprime: true })
+}

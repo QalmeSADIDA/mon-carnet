@@ -1,6 +1,6 @@
 // Les écrans principaux : Aujourd'hui, Bilan du soir, Argent, Engagements, Tableau de bord.
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { Puces, Vide, demander, vibre, useCompteur, Confettis, Nouveau, Balayable } from './ui.jsx'
+import { Puces, Vide, demander, vibre, useCompteur, Confettis, Nouveau, Balayable, useAppuiLong } from './ui.jsx'
 import {
   today, addDays, fmtDate, fmtHeure, fmtDA, fmtMois, cat, rev, SENS, libelleRepetition, trierTaches,
   tachesActives, periode, statsPeriode, evolutionMensuelle, total, signe, MOIS_LONGS, parse,
@@ -28,10 +28,7 @@ function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal' }) {
           {t.par_claude && <span class="badge claude">par Claude</span>}
         </div>
       </div>
-      <div class="tache-actions">
-        <button class="btn-fait" onClick={valider} aria-label="Fait">{mode === 'garder' ? '👍' : '✅'}</button>
-        <button class="btn-report" onClick={() => onReporter(t)} aria-label="Reporter">⏭</button>
-      </div>
+      <span class="poignee" aria-hidden="true">⋮</span>
     </Balayable>
   )
 }
@@ -133,12 +130,13 @@ export function Aujourdhui({ data, ouvrir, toast }) {
           ))}
         </section>
       )}
+      {actives.length > 0 && <p class="aide centre">👉 Balaie à droite = fait · à gauche = reporter · reste appuyé = modifier ou supprimer</p>}
       {actives.length === 0 && <Vide emoji="🎉" texte="Aucune tâche. Touche + pour en ajouter une." />}
       {groupes.filter((g) => g.liste.length).map((g) => (
         <section key={g.titre}>
           <h3>{g.titre} <span class="compte">{g.liste.length}</span></h3>
           {g.liste.map((t) => (
-            <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('tache', x)} />
+            <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
           ))}
         </section>
       ))}
@@ -175,22 +173,14 @@ export function Bilan({ data, ouvrir, toast, retour }) {
       <section>
         <h3>1. Aujourd'hui — c'est fait ?</h3>
         {!aValider.length && !engAValider.length && <p class="aide">✔️ Rien à valider.</p>}
-        {aValider.map((t) => <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('tache', x)} />)}
-        {engAValider.map((e) => (
-          <div class="carte tache retard" key={e.id}>
-            <div class="tache-texte"><div class="tache-titre">{SENS[e.sens].emoji} {SENS[e.sens].court} {e.personne}</div><div class="badges"><span class="badge rouge">Échéance {fmtDate(e.echeance)}</span>{e.montant && <span class="badge">{fmtDA(e.montant)}</span>}</div></div>
-            <div class="tache-actions">
-              <button class="btn-fait" onClick={() => { vibre('succes'); reglerEngagement(e); toast('Réglé ✅') }}>✅</button>
-              <button class="btn-report" onClick={() => { reporterEngagement(e, 1); toast('Reporté à demain') }}>⏭</button>
-            </div>
-          </div>
-        ))}
+        {aValider.map((t) => <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />)}
+        {engAValider.map((e) => <CarteEngagement key={e.id} e={e} ouvrir={ouvrir} toast={toast} />)}
       </section>
 
       <section>
         <h3>2. Demain — on garde ?</h3>
         {!pourDemain.length && <p class="aide">{gardees.length ? '👍 Demain est prêt.' : "Rien de prévu demain. Touche + pour ajouter."}</p>}
-        {pourDemain.map((t) => <LigneTache key={t.id} t={t} mode="garder" onFait={(x) => setGardees([...gardees, x.id])} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('tache', x)} />)}
+        {pourDemain.map((t) => <LigneTache key={t.id} t={t} mode="garder" onFait={(x) => setGardees([...gardees, x.id])} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />)}
       </section>
 
       {argent7.length > 0 && (
@@ -237,6 +227,23 @@ function Favoris({ data, toast }) {
   )
 }
 
+// Une ligne d'argent : appui long = modifier ou supprimer
+function LigneArgent({ m, libelle, ouvrir }) {
+  const long = useAppuiLong(() => ouvrir('actions', { quoi: 'argent', element: m }))
+  return (
+    <div class="carte mouvement" {...long}>
+      <div>
+        <div>{libelle}</div>
+        {m.note && m.type !== 'depart' && <small class="gris">{m.note}</small>}
+        {m.par_claude && <span class="badge claude">par Claude</span>}
+      </div>
+      <div class="mvt-droite">
+        <b class={signe(m) > 0 ? 'vert' : 'rouge'}>{signe(m) > 0 ? '+' : '−'}{fmtDA(m.montant)}</b>
+      </div>
+    </div>
+  )
+}
+
 export function Argent({ data, ouvrir, toast }) {
   const mvts = data.mouvements.filter((m) => !m.supprime).sort((a, b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || ''))
   const t0 = today()
@@ -262,22 +269,11 @@ export function Argent({ data, ouvrir, toast }) {
       </div>
       <ResteParJour data={data} />
       <Favoris data={data} toast={toast} />
+      <p class="aide centre">Reste appuyé sur une ligne pour la modifier ou la supprimer</p>
       {Object.entries(parJour).map(([jour, liste]) => (
         <section key={jour}>
           <h3>{fmtDate(jour)}</h3>
-          {liste.map((m) => (
-            <div class="carte mouvement" key={m.id}>
-              <div>
-                <div>{libelle(m)}</div>
-                {m.note && m.type !== 'depart' && <small class="gris">{m.note}</small>}
-                {m.par_claude && <span class="badge claude">par Claude</span>}
-              </div>
-              <div class="mvt-droite">
-                <b class={signe(m) > 0 ? 'vert' : 'rouge'}>{signe(m) > 0 ? '+' : '−'}{fmtDA(m.montant)}</b>
-                <button class="btn-suppr" onClick={() => { if (!demander('Supprimer cette ligne ?')) return; const photo = instantane(); supprimer('mouvements', m); toast('Ligne supprimée', photo) }} aria-label="Supprimer">🗑</button>
-              </div>
-            </div>
-          ))}
+          {liste.map((m) => <LigneArgent key={m.id} m={m} libelle={libelle(m)} ouvrir={ouvrir} />)}
         </section>
       ))}
       {!mvts.length && <Vide emoji="💰" texte="Aucun mouvement pour l'instant." />}
@@ -319,7 +315,7 @@ function CarteEngagement({ e, ouvrir, toast }) {
   if (!enCours) return <div class={classe}>{contenu}</div>
   return (
     <Balayable classe={classe} texteDroite={e.sens === 'promesse' ? '🤝 Tenue' : '🤝 Marché conclu'} texteGauche="+7 jours ⏭"
-      onDroite={regler} onGauche={repousser} onLong={() => ouvrir('engagement', e)}>
+      onDroite={regler} onGauche={repousser} onLong={() => ouvrir('actions', { quoi: 'engagement', element: e })}>
       {contenu}
     </Balayable>
   )
@@ -357,11 +353,12 @@ export function Tableau({ data }) {
   const [debut, setDebut] = useState(today().slice(0, 8) + '01')
   const [fin, setFin] = useState(today())
   const [ouverte, setOuverte] = useState(null)
+  const [vue, setVue] = useState('categorie')
   const [d, f] = periode(per, debut, fin)
   const mvts = data.mouvements.filter((m) => !m.supprime)
   const s = statsPeriode(mvts, d, f)
   const evo = evolutionMensuelle(mvts)
-  const maxCat = Math.max(1, ...s.parCategorie.map((c) => c.montant))
+  const maxCat = Math.max(1, ...s.parCategorie.map((c) => c.montant), ...s.parGroupe.map((c) => c.montant))
   const maxEvo = Math.max(1, ...evo.flatMap((e) => [e.entrees, e.sorties]))
   const engs = data.engagements.filter((e) => !e.supprime && e.statut === 'en_cours')
   const doit = engs.filter((e) => e.sens === 'je_dois').reduce((x, e) => x + Number(e.montant || 0) - Number(e.rembourse || 0), 0)
@@ -392,8 +389,9 @@ export function Tableau({ data }) {
 
       <section>
         <h3>Où part mon argent</h3>
+        <Puces options={[{ id: 'categorie', label: 'Par catégorie' }, { id: 'groupe', label: 'Par groupe' }]} valeur={vue} onChoix={(v) => { setVue(v); setOuverte(null) }} />
         {!s.parCategorie.length && <p class="aide">Aucune dépense sur cette période.</p>}
-        {s.parCategorie.map((c) => (
+        {(vue === 'groupe' ? s.parGroupe : s.parCategorie).map((c) => (
           <div key={c.id}>
             <button class="barre-ligne" onClick={() => setOuverte(ouverte === c.id ? null : c.id)}>
               <span class="barre-label">{c.emoji} {c.label}</span>
@@ -402,8 +400,8 @@ export function Tableau({ data }) {
             </button>
             {ouverte === c.id && (
               <div class="detail">
-                {s.depenses.filter((m) => (m.categorie || 'divers') === c.id).sort((a, b) => b.date.localeCompare(a.date)).map((m) => (
-                  <div class="detail-ligne" key={m.id}><span>{fmtDate(m.date)}{m.note ? ` · ${m.note}` : ''}</span><b>{fmtDA(m.montant)}</b></div>
+                {s.depenses.filter((m) => vue === 'groupe' ? (cat(m.categorie || 'divers').groupe || 'famille') === c.id : (m.categorie || 'divers') === c.id).sort((a, b) => b.date.localeCompare(a.date)).map((m) => (
+                  <div class="detail-ligne" key={m.id}><span>{fmtDate(m.date)} · {vue === 'groupe' ? `${cat(m.categorie).emoji} ${cat(m.categorie).label}` : ''}{m.note ? `${vue === 'groupe' ? ' — ' : ''}${m.note}` : ''}</span><b>{fmtDA(m.montant)}</b></div>
                 ))}
               </div>
             )}

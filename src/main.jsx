@@ -9,7 +9,7 @@ import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
-import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne } from './sheets.jsx'
+import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne, ModifierArgent, MenuActions } from './sheets.jsx'
 import { Feuille, demander, Puces, useCompteur, Nouveau } from './ui.jsx'
 import { fmtDA, total, today } from './logic.js'
 
@@ -253,6 +253,9 @@ function App() {
       {feuille?.type === 'depense' && <Depense initial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'revenu' && <Revenu typeInitial={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'engagement' && <NouvelEngagement initial={feuille.data} onFermer={fermer} onFait={fait} />}
+      {feuille?.type === 'actions' && <MenuActions quoi={feuille.data.quoi} element={feuille.data.element} ouvrir={ouvrir} onFermer={fermer} onFait={fait} />}
+      {feuille?.type === 'modifier_depense' && <Depense edition={feuille.data} onFermer={fermer} onFait={fait} />}
+      {feuille?.type === 'modifier_argent' && <ModifierArgent m={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'partiel' && <Partiel eng={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'personne' && <FichePersonne nom={feuille.data} data={data} onFermer={fermer} />}
       {propositions && <Propositions onFermer={() => setPropositions(false)} aller={(o) => { setPropositions(false); setEcran(null); setOnglet(o) }} />}

@@ -1,8 +1,8 @@
 // Les feuilles de saisie : tâche, report, dépense, revenu, engagement.
 import { useState } from 'preact/hooks'
 import { Feuille, Puces, Pave, Montant, ChoixDate, vibre, Nouveau, demander } from './ui.jsx'
-import { CATEGORIES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, depensesFavorites, signe } from './logic.js'
-import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut, enregistrer, supprimer, modifierEngagement, supprimerEngagement } from './store.js'
+import { CATEGORIES, GROUPES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, rev, depensesFavorites, categoriesFrequentes, signe } from './logic.js'
+import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut, enregistrer, supprimer, modifierEngagement, supprimerEngagement, modifierMouvement, supprimerMouvement } from './store.js'
 import { Share } from '@capacitor/share'
 import { Capacitor } from '@capacitor/core'
 
@@ -150,19 +150,61 @@ export function Reporter({ tache, onFermer, onFait }) {
   )
 }
 
-export function Depense({ onFermer, onFait, initial }) {
-  const [montant, setMontant] = useState(initial?.montant ? String(initial.montant) : '')
-  const [date, setDate] = useState(today())
-  const choisir = (categorie) => {
+// Grille de catégories : les plus utilisées d'abord, puis toutes, rangées par groupe
+function GrilleCategories({ actif, choisie, onChoix }) {
+  const frequentes = categoriesFrequentes(getEtat().mouvements)
+  const bouton = (c) => (
+    <button key={c.id} class={`cat-btn petit ${choisie === c.id ? 'suggere' : ''}`} onClick={() => onChoix(c.id)}>
+      <span class="emoji-l">{c.emoji}</span><span>{c.label}</span>
+    </button>
+  )
+  return (
+    <div class={actif ? '' : 'inactif'}>
+      {frequentes.length > 0 && (<><h4 class="titre-groupe">⭐ Les plus utilisées</h4><div class="grille-cat trois">{frequentes.map(bouton)}</div></>)}
+      {GROUPES.map((g) => (
+        <div key={g.id}>
+          <h4 class="titre-groupe">{g.emoji} {g.label}</h4>
+          <div class="grille-cat trois">{CATEGORIES.filter((c) => c.groupe === g.id).map(bouton)}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// Choix de la date d'une ligne d'argent
+function DateArgent({ date, setDate }) {
+  const [perso, setPerso] = useState(false)
+  const t = today()
+  return (
+    <div>
+      <div class="puces petit">
+        <button class={`puce ${date === t && !perso ? 'actif' : ''}`} onClick={() => { setPerso(false); setDate(t) }}>Aujourd'hui</button>
+        <button class={`puce ${date === addDays(t, -1) && !perso ? 'actif' : ''}`} onClick={() => { setPerso(false); setDate(addDays(t, -1)) }}>Hier</button>
+        <button class={`puce ${perso || (date !== t && date !== addDays(t, -1)) ? 'actif' : ''}`} onClick={() => setPerso(true)}>📅 {date !== t && date !== addDays(t, -1) ? fmtDate(date) : 'Autre jour'}</button>
+      </div>
+      {perso && <input type="date" class="champ" value={date} max={t} onInput={(e) => e.currentTarget.value && setDate(e.currentTarget.value)} />}
+    </div>
+  )
+}
+
+// Dépense : nouvelle (initial = suggestion venant d'une tâche) ou modification (edition = la ligne existante)
+export function Depense({ onFermer, onFait, initial, edition }) {
+  const base = edition || initial || {}
+  const [montant, setMontant] = useState(base.montant ? String(Number(base.montant)) : '')
+  const [date, setDate] = useState(edition?.date || today())
+  const [note, setNote] = useState(edition?.note || '')
+  const [categorie, setCategorie] = useState(edition?.categorie || null)
+  const choisir = (c) => {
     if (!Number(montant)) return
+    if (edition) { setCategorie(c); return }
     vibre()
-    ajouterMouvement({ type: 'depense', montant: Number(montant), categorie, date, tache_id: initial?.tache_id || null, note: initial?.note || null })
-    onFait(`Dépense notée : ${fmtDA(montant)} · ${cat(categorie).label}`)
+    ajouterMouvement({ type: 'depense', montant: Number(montant), categorie: c, date, tache_id: initial?.tache_id || null, note: note.trim() || initial?.note || null })
+    onFait(`Dépense notée : ${fmtDA(montant)} · ${cat(c).label}`)
   }
   return (
-    <Feuille titre="➖ Dépense" onFermer={onFermer}>
+    <Feuille titre={edition ? '✏️ Modifier la dépense' : '➖ Dépense'} onFermer={onFermer}>
       <Montant valeur={montant} />
-      {!initial && depensesFavorites(getEtat().mouvements).length > 0 && (
+      {!initial && !edition && depensesFavorites(getEtat().mouvements).length > 0 && (
         <div class="favoris mini">
           {depensesFavorites(getEtat().mouvements).map((f) => (
             <button key={f.categorie + f.montant} class="favori" onClick={() => { vibre(); ajouterMouvement({ type: 'depense', montant: f.montant, categorie: f.categorie, note: f.note }); onFait(`${f.note || cat(f.categorie).label} · ${fmtDA(f.montant)} noté`) }}>
@@ -173,15 +215,59 @@ export function Depense({ onFermer, onFait, initial }) {
         </div>
       )}
       <Pave valeur={montant} onChange={setMontant} />
-      <div class="puces petit">
-        <button class={`puce ${date === today() ? 'actif' : ''}`} onClick={() => setDate(today())}>Aujourd'hui</button>
-        <button class={`puce ${date === addDays(today(), -1) ? 'actif' : ''}`} onClick={() => setDate(addDays(today(), -1))}>Hier</button>
-      </div>
-      <h3>{Number(montant) ? 'Touche la catégorie pour enregistrer' : "Tape d'abord le montant"}</h3>
-      <div class={`grille-cat ${Number(montant) ? '' : 'inactif'}`}>
-        {CATEGORIES.map((c) => (
-          <button key={c.id} class={`cat-btn ${initial?.categorie === c.id ? 'suggere' : ''}`} onClick={() => choisir(c.id)}><span class="emoji-l">{c.emoji}</span>{c.label}</button>
-        ))}
+      <DateArgent date={date} setDate={setDate} />
+      <input class="champ" placeholder="Note (facultatif) : ex. thé avec Karim" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
+      <h3>{edition ? 'Catégorie' : Number(montant) ? 'Touche la catégorie pour enregistrer' : "Tape d'abord le montant"}</h3>
+      <GrilleCategories actif={!!Number(montant)} choisie={categorie || initial?.categorie} onChoix={choisir} />
+      {edition && <button class="btn-principal" disabled={!Number(montant)} onClick={() => { modifierMouvement(edition, { montant: Number(montant), categorie: categorie || 'divers', date, note: note.trim() || null }); onFait('Dépense modifiée ✅') }}>Enregistrer les changements</button>}
+    </Feuille>
+  )
+}
+
+// Autres lignes d'argent (revenu, argent de départ, remboursement…) : montant, date, note (+ type de revenu)
+export function ModifierArgent({ m, onFermer, onFait }) {
+  const [montant, setMontant] = useState(String(Number(m.montant)))
+  const [date, setDate] = useState(m.date)
+  const [note, setNote] = useState(m.note || '')
+  const [categorie, setCategorie] = useState(m.categorie || 'autre')
+  const titre = m.type === 'revenu' ? 'Revenu' : m.type === 'depart' ? "Argent de départ" : m.note || 'Mouvement'
+  return (
+    <Feuille titre={`✏️ ${titre}`} onFermer={onFermer}>
+      <Montant valeur={montant} />
+      <Pave valeur={montant} onChange={setMontant} />
+      <DateArgent date={date} setDate={setDate} />
+      <input class="champ" placeholder="Note (facultatif)" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
+      {m.type === 'revenu' && <Puces options={REVENUS} valeur={categorie} onChoix={setCategorie} />}
+      <button class="btn-principal" disabled={!Number(montant)} onClick={() => { modifierMouvement(m, { montant: Number(montant), date, note: note.trim() || null, ...(m.type === 'revenu' ? { categorie } : {}) }); onFait('Modifié ✅') }}>Enregistrer les changements</button>
+    </Feuille>
+  )
+}
+
+// Menu de l'appui long : ✏️ Modifier / 🗑 Supprimer
+export function MenuActions({ quoi, element, onFermer, ouvrir, onFait }) {
+  const libelle = quoi === 'tache' ? `« ${element.titre} »`
+    : quoi === 'engagement' ? `${SENS[element.sens].court} ${element.personne}`
+    : element.type === 'depense' ? `${cat(element.categorie).emoji} ${element.note || cat(element.categorie).label} · ${fmtDA(element.montant)}`
+    : `${element.note || (element.type === 'revenu' ? rev(element.categorie).label : 'Argent')} · ${fmtDA(element.montant)}`
+  const modifier = () => {
+    if (quoi === 'tache') ouvrir('tache', element)
+    else if (quoi === 'engagement') ouvrir('engagement', element)
+    else if (element.type === 'depense') ouvrir('modifier_depense', element)
+    else ouvrir('modifier_argent', element)
+  }
+  const effacer = () => {
+    const question = quoi === 'engagement' ? "Supprimer cet engagement (et l'argent qui y est lié) ?" : 'Supprimer définitivement ?'
+    if (!demander(question)) return
+    if (quoi === 'tache') supprimer('taches', element)
+    else if (quoi === 'engagement') supprimerEngagement(element)
+    else supprimerMouvement(element)
+    onFait('Supprimé 🗑')
+  }
+  return (
+    <Feuille titre={libelle} onFermer={onFermer}>
+      <div class="menu-actions">
+        <button class="action-ligne" onClick={modifier}><span class="emoji-l">✏️</span><span><b>Modifier</b><small>Changer le texte, la date, le montant…</small></span></button>
+        <button class="action-ligne danger" onClick={effacer}><span class="emoji-l">🗑</span><span><b>Supprimer</b><small>Tu pourras encore toucher « Annuler » juste après</small></span></button>
       </div>
     </Feuille>
   )

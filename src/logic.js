@@ -1,18 +1,62 @@
 // Règles du Carnet : dates, catégories, calculs d'argent.
 // Tout ce qui est "métier" est ici, pour pouvoir le relire facilement.
 
-export const CATEGORIES = [
-  { id: 'courses', label: 'Courses', emoji: '🛒' },
-  { id: 'sorties', label: 'Cafés & sorties', emoji: '☕' },
+// Catégories de dépense, rangées par groupe (les anciens identifiants restent valables)
+export const GROUPES = [
+  { id: 'manger', label: 'Manger & boire', emoji: '🍽️' },
   { id: 'transport', label: 'Transport', emoji: '🚗' },
-  { id: 'logement', label: 'Logement & factures', emoji: '🏠' },
-  { id: 'telephone', label: 'Téléphone & internet', emoji: '📱' },
-  { id: 'famille', label: 'Famille', emoji: '👨‍👩‍👧' },
-  { id: 'sante', label: 'Santé', emoji: '💊' },
-  { id: 'habits', label: 'Habits & achats', emoji: '👕' },
-  { id: 'abonnements', label: 'Abonnements', emoji: '🔁' },
-  { id: 'divers', label: 'Divers', emoji: '📦' },
+  { id: 'maison', label: 'Maison & factures', emoji: '🏠' },
+  { id: 'moi', label: 'Moi', emoji: '🙂' },
+  { id: 'loisirs', label: 'Loisirs', emoji: '🎉' },
+  { id: 'famille', label: 'Famille & autres', emoji: '👨‍👩‍👧' },
 ]
+export const CATEGORIES = [
+  { id: 'courses', label: 'Courses', emoji: '🛒', groupe: 'manger' },
+  { id: 'diner_maison', label: 'Dîner de la maison', emoji: '🍲', groupe: 'manger' },
+  { id: 'pain', label: 'Pain & boulangerie', emoji: '🥖', groupe: 'manger' },
+  { id: 'the_cafe', label: 'Thé & café', emoji: '☕', groupe: 'manger' },
+  { id: 'fastfood', label: 'Fast-food & sandwich', emoji: '🥪', groupe: 'manger' },
+  { id: 'resto', label: 'Restaurant', emoji: '🍽️', groupe: 'manger' },
+  { id: 'essence', label: 'Essence', emoji: '⛽', groupe: 'transport' },
+  { id: 'taxi', label: 'Taxi & Yassir', emoji: '🚕', groupe: 'transport' },
+  { id: 'bus', label: 'Bus, tram, métro', emoji: '🚌', groupe: 'transport' },
+  { id: 'entretien_voiture', label: 'Entretien voiture', emoji: '🔧', groupe: 'transport' },
+  { id: 'parking', label: 'Parking & péage', emoji: '🅿️', groupe: 'transport' },
+  { id: 'transport', label: 'Transport (autre)', emoji: '🚗', groupe: 'transport' },
+  { id: 'logement', label: 'Loyer', emoji: '🏠', groupe: 'maison' },
+  { id: 'electricite', label: 'Électricité & gaz', emoji: '💡', groupe: 'maison' },
+  { id: 'eau', label: 'Eau', emoji: '💧', groupe: 'maison' },
+  { id: 'internet', label: 'Internet', emoji: '🌐', groupe: 'maison' },
+  { id: 'telephone', label: 'Téléphone & flexy', emoji: '📱', groupe: 'maison' },
+  { id: 'maison', label: 'Équipement & réparations', emoji: '🛠️', groupe: 'maison' },
+  { id: 'menage', label: 'Produits ménagers', emoji: '🧽', groupe: 'maison' },
+  { id: 'barber', label: 'Coiffeur / barber', emoji: '💈', groupe: 'moi' },
+  { id: 'habits', label: 'Habits', emoji: '👕', groupe: 'moi' },
+  { id: 'chaussures', label: 'Chaussures', emoji: '👟', groupe: 'moi' },
+  { id: 'hygiene', label: 'Hygiène & parfum', emoji: '🧴', groupe: 'moi' },
+  { id: 'sante', label: 'Pharmacie', emoji: '💊', groupe: 'moi' },
+  { id: 'medecin', label: 'Médecin & analyses', emoji: '🩺', groupe: 'moi' },
+  { id: 'electronique', label: 'Électronique', emoji: '💻', groupe: 'moi' },
+  { id: 'formation', label: 'Formation & livres', emoji: '📚', groupe: 'moi' },
+  { id: 'sorties', label: 'Sorties', emoji: '🎉', groupe: 'loisirs' },
+  { id: 'sport', label: 'Sport & salle', emoji: '🏋️', groupe: 'loisirs' },
+  { id: 'abonnements', label: 'Abonnements', emoji: '🔁', groupe: 'loisirs' },
+  { id: 'voyage', label: 'Voyages', emoji: '✈️', groupe: 'loisirs' },
+  { id: 'famille', label: 'Famille', emoji: '👨‍👩‍👧', groupe: 'famille' },
+  { id: 'cadeaux', label: 'Cadeaux', emoji: '🎁', groupe: 'famille' },
+  { id: 'fetes', label: 'Fêtes & Aïd', emoji: '🐑', groupe: 'famille' },
+  { id: 'dons', label: 'Dons & sadaqa', emoji: '🤲', groupe: 'famille' },
+  { id: 'papiers', label: 'Papiers & administration', emoji: '📄', groupe: 'famille' },
+  { id: 'banque', label: 'Frais CCP / banque', emoji: '🏦', groupe: 'famille' },
+  { id: 'divers', label: 'Divers', emoji: '📦', groupe: 'famille' },
+]
+
+// Les catégories les plus utilisées (pour les mettre en premier dans la feuille Dépense)
+export function categoriesFrequentes(mouvements, max = 6) {
+  const n = {}
+  for (const m of mouvements) if (!m.supprime && m.type === 'depense' && m.categorie) n[m.categorie] = (n[m.categorie] || 0) + 1
+  return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, max).map(([id]) => cat(id))
+}
 
 export const REVENUS = [
   { id: 'salaire', label: 'Salaire', emoji: '💼' },
@@ -151,6 +195,7 @@ export function statsPeriode(mouvements, debut, fin) {
     entrees: revenus.reduce((s, m) => s + Number(m.montant), 0),
     sorties: depenses.reduce((s, m) => s + Number(m.montant), 0),
     parCategorie: Object.entries(parCat).map(([id, montant]) => ({ ...cat(id), montant })).sort((a, b) => b.montant - a.montant),
+    parGroupe: GROUPES.map((g) => ({ ...g, montant: depenses.filter((m) => (cat(m.categorie || 'divers').groupe || 'famille') === g.id).reduce((x, m) => x + Number(m.montant), 0) })).filter((g) => g.montant > 0).sort((a, b) => b.montant - a.montant),
     depenses,
   }
 }

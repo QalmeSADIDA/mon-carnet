@@ -34,7 +34,9 @@ insert into engagements (sens, personne, montant, date_debut, echeance, par_clau
 select total from solde; -- argent disponible
 ```
 Valeurs : `mouvements.type` ∈ depart, revenu, depense, pret_recu, pret_donne, remboursement_paye, remboursement_recu ;
-catégories de dépense : courses, sorties, transport, logement, telephone, famille, sante, habits, abonnements, divers ;
+catégories de dépense (liste complète dans `CATEGORIES`, `src/logic.js`) : courses, diner_maison, pain, the_cafe, fastfood, resto, essence, taxi, bus,
+entretien_voiture, parking, transport, logement (loyer), electricite, eau, internet, telephone, maison, menage, barber, habits, chaussures, hygiene,
+sante (pharmacie), medecin, electronique, formation, sorties, sport, abonnements, voyage, famille, cadeaux, fetes, dons, papiers, banque, divers ;
 revenus : salaire, prime, cote, autre ; `engagements.sens` ∈ je_dois, on_me_doit, promesse ;
 `taches.repetition` ∈ jour, semaine (valeur 0=dim…6=sam), mois (valeur = jour du mois), annee, x_jours (valeur = nb de jours).
 Supprimer = mettre `supprime = true` (jamais de DELETE).
@@ -63,6 +65,13 @@ supprimer un engagement supprime aussi l'argent qui y est lié. Message de rappe
   (créé, fait, reporté + raison, modifié, supprimé, réglé, repoussé, remboursement, dépense, revenu…), donc aussi pour ce que Claude écrit.
   Lecture seule pour l'appli (RLS select). L'heure = `updated_at` envoyé par le téléphone (borné à now()). Le passé a été reconstruit depuis les dates connues.
   Claude n'écrit jamais dans `journal` directement.
+
+## Mise à jour 1.5 (18/12/2026)
+- Tâches : plus aucun bouton (✅ / ⏭). Balayer à droite = fait, à gauche = reporter ; appui long = menu « ✏️ Modifier / 🗑 Supprimer » (`MenuActions`).
+- Même menu par appui long sur les engagements et sur les lignes d'argent (plus de 🗑 sur les lignes). Lignes d'argent modifiables :
+  dépense (`Depense` avec `edition`), autres (`ModifierArgent`). Modifier/supprimer un remboursement corrige `engagements.rembourse` (`modifierMouvement`, `supprimerMouvement`).
+- ~38 catégories de dépense rangées en 6 groupes (`GROUPES`), « ⭐ Les plus utilisées » en premier ; date et note dans la feuille Dépense ;
+  Tableau « Par catégorie / Par groupe ». Fonction SQL `j_cat` mise à jour pour l'historique.
 
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report, widget d'écran d'accueil,
