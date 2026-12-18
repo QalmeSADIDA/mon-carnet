@@ -12,15 +12,17 @@ export const supabase = DEMO ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 })
 
-const TABLES = ['taches', 'engagements', 'mouvements', 'reports']
-const K_CACHE = DEMO ? 'carnet_demo_v3' : 'carnet_cache'
+const TABLES = ['taches', 'engagements', 'mouvements', 'reports', 'sommeil', 'rapports']
+const K_CACHE = DEMO ? 'carnet_demo_v4' : 'carnet_cache'
 const K_FILE = 'carnet_file_attente'
 
 const lire = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def } catch { return def } }
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 
-let etat = lire(K_CACHE, null) || (DEMO ? exemple() : { taches: [], engagements: [], mouvements: [], reports: [], journal: [] })
+let etat = lire(K_CACHE, null) || (DEMO ? exemple() : { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [] })
 if (!etat.journal) etat.journal = []
+if (!etat.sommeil) etat.sommeil = []
+if (!etat.rapports) etat.rapports = []
 let file = lire(K_FILE, [])
 let infos = { synchro: null, enLigne: true, enCours: false, erreur: null }
 const abonnes = new Set()
@@ -118,7 +120,7 @@ export function ecouterTempsReel() {
 let minuterie = null
 function planifierSynchro() { clearTimeout(minuterie); minuterie = setTimeout(synchroniser, 800) }
 
-export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.removeItem(K_FILE); etat = { taches: [], engagements: [], mouvements: [], reports: [], journal: [] }; file = []; publier() }
+export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.removeItem(K_FILE); etat = { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [] }; file = []; publier() }
 
 // ---------- Actions du Carnet ----------
 export function ajouterTache(t) { return enregistrer('taches', { statut: 'a_faire', nb_reports: 0, rappel_avant_min: 60, par_claude: false, supprime: false, ...t }) }
@@ -173,7 +175,8 @@ export function reporterEngagement(e, jours) { enregistrer('engagements', { id: 
 // On prend une « photo » des données avant l'action ; « Annuler » remet les lignes comme avant.
 export function instantane() { return JSON.parse(JSON.stringify(etat)) }
 export function restaurer(photo) {
-  for (const table of TABLES) {
+  // « Annuler » ne touche qu'aux tâches et à l'argent (pas au sommeil ni aux rapports, écrits automatiquement)
+  for (const table of ['taches', 'engagements', 'mouvements', 'reports']) {
     const avant = new Map(photo[table].map((l) => [l.id, l]))
     for (const ligne of etat[table]) {
       const ancienne = avant.get(ligne.id)

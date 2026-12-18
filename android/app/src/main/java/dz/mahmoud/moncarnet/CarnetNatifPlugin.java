@@ -1,10 +1,16 @@
 package dz.mahmoud.moncarnet;
 
+import android.app.AppOpsManager;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.PowerManager;
+import android.os.Process;
 import android.provider.Settings;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -15,7 +21,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Petit pont entre l'appli (JavaScript) et Android :
  *  - redessiner le widget quand les tâches changent ;
  *  - savoir si Android a le droit d'endormir l'appli (optimisation de batterie),
- *    ce qui peut bloquer les rappels quand le téléphone est verrouillé.
+ *    ce qui peut bloquer les rappels quand le téléphone est verrouillé ;
+ *  - lire quand l'écran a été allumé (pour deviner les heures de sommeil).
  */
 @CapacitorPlugin(name = "CarnetNatif")
 public class CarnetNatifPlugin extends Plugin {
@@ -61,5 +68,89 @@ public class CarnetNatifPlugin extends Plugin {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(i);
         } catch (Exception ignore) { }
+    }
+
+    // ---------- Sommeil ----------
+
+    /** L'utilisateur a-t-il donné « l'accès aux données d'utilisation » ? */
+    private boolean aAccesUsage() {
+        AppOpsManager ops = (AppOpsManager) getContext().getSystemService(Context.APP_OPS_SERVICE);
+        if (ops == null) return false;
+        String pkg = getContext().getPackageName();
+        int mode = Build.VERSION.SDK_INT >= 29
+                ? ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), pkg)
+                : ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), pkg);
+        return mode == AppOpsManager.MODE_ALLOWED;
+    }
+
+    @PluginMethod
+    public void accesSommeil(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("ok", Build.VERSION.SDK_INT >= 28 && aAccesUsage());
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void demanderAccesSommeil(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Exception e) {
+            ouvrirReglagesAppli();
+        }
+        call.resolve();
+    }
+
+    /**
+     * Renvoie les périodes où l'écran était allumé pendant les N derniers jours :
+     * { allume: [[debut, fin], ...] } en millisecondes. Le calcul des nuits se fait en JavaScript (src/sommeil.js).
+     */
+    @PluginMethod
+    public void periodesEcran(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 28 || !aAccesUsage()) {
+            call.reject("acces_refuse");
+            return;
+        }
+        int jours = call.getInt("jours", 8);
+        long fin = System.currentTimeMillis();
+        long debut = fin - jours * 86400000L;
+        UsageStatsManager usm = (UsageStatsManager) getContext().getSystemService(Context.USAGE_STATS_SERVICE);
+        JSArray allume = new JSArray();
+        if (usm != null) {
+            UsageEvents evenements = usm.queryEvents(debut, fin);
+            UsageEvents.Event e = new UsageEvents.Event();
+            long depuis = -1;
+            boolean premier = true;
+            while (evenements.hasNextEvent()) {
+                evenements.getNextEvent(e);
+                int type = e.getEventType();
+                if (type == UsageEvents.Event.SCREEN_INTERACTIVE) {
+                    if (depuis < 0) depuis = e.getTimeStamp();
+                    premier = false;
+                } else if (type == UsageEvents.Event.SCREEN_NON_INTERACTIVE) {
+                    long debutPeriode = depuis >= 0 ? depuis : (premier ? debut : -1);
+                    if (debutPeriode >= 0) {
+                        JSArray p = new JSArray();
+                        p.put(debutPeriode);
+                        p.put(e.getTimeStamp());
+                        allume.put(p);
+                    }
+                    depuis = -1;
+                    premier = false;
+                }
+            }
+            if (depuis >= 0) {
+                JSArray p = new JSArray();
+                p.put(depuis);
+                p.put(fin);
+                allume.put(p);
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("allume", allume);
+        r.put("debut", debut);
+        r.put("fin", fin);
+        call.resolve(r);
     }
 }

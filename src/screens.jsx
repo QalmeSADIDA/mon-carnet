@@ -8,6 +8,8 @@ import {
 } from './logic.js'
 import { marquerFait, supprimer, reglerEngagement, reporterEngagement, instantane, ajouterMouvement, ajouterTache, ajouterEngagement } from './store.js'
 import { interpreter } from './saisie.js'
+import { CarteNuit, CarteRapport } from './sommeilUI.jsx'
+import { statsSommeil, duree } from './sommeil.js'
 
 // ---------- Une ligne de tâche ----------
 function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', agenda = false }) {
@@ -164,6 +166,8 @@ export function Aujourdhui({ data, ouvrir, toast }) {
         <div class="tete-date">{JOURS_LONGS[dj.getDay()]} {dj.getDate()} {MOIS_LONGS[dj.getMonth()].toLowerCase()}</div>
         <div class="tete-resume">{resume}</div>
       </header>
+      <CarteRapport rapports={data.rapports || []} ouvrir={ouvrir} />
+      {!jourChoisi && <CarteNuit sommeil={data.sommeil || []} ouvrir={ouvrir} />}
       <BandeSemaine taches={actives} choisi={jourChoisi} onChoix={setJourChoisi} />
       <SaisieRapide toast={toast} />
 
@@ -406,7 +410,7 @@ export function Engagements({ data, ouvrir, toast }) {
 }
 
 // ---------- Tableau de bord ----------
-export function Tableau({ data }) {
+export function Tableau({ data, ouvrir }) {
   const [per, setPer] = useState('mois')
   const [debut, setDebut] = useState(today().slice(0, 8) + '01')
   const [fin, setFin] = useState(today())
@@ -483,6 +487,20 @@ export function Tableau({ data }) {
         </div>
         <p class="legende"><span class="pastille vert-bg" /> Entrées <span class="pastille rouge-bg" /> Sorties</p>
       </section>
+
+      {(() => {
+        const sm = statsSommeil(data.sommeil || [], 30)
+        if (!sm) return null
+        return (
+          <section>
+            <h3>Sommeil (30 jours)</h3>
+            <button class="carte" onClick={() => ouvrir && ouvrir('sommeil')}>
+              😴 <b>{duree(sm.dureeMoy)}</b> par nuit en moyenne · coucher vers <b>{sm.coucherMoy}</b>, lever vers <b>{sm.leverMoy}</b>
+              <br /><small class="gris">{sm.regularite}{sm.courtes ? ` · ${sm.courtes} nuit${sm.courtes > 1 ? 's' : ''} de moins de 6 h` : ''}</small>
+            </button>
+          </section>
+        )
+      })()}
 
       <section>
         <h3>Engagements</h3>

@@ -40,7 +40,7 @@ export function calculerNotifications({ taches, engagements }, maintenant = new 
     if (matin.length || premierDuMois || enRetard) {
       let corps = matin.length ? liste(matin) : 'Rien de prévu'
       if (enRetard) corps += ` · ${enRetard} en retard`
-      if (premierDuMois) corps += ' · 💼 Saisis ton salaire du mois'
+      if (premierDuMois) corps += ' · 💼 Saisis ton salaire · 📊 Ton rapport du mois est prêt'
       res.push({ id: id++, at: aLHeure(D, 7, 30), title: `☀️ Aujourd'hui : ${pluriel(matin.length, 'chose')}`, body: corps, extra: { ecran: premierDuMois ? 'salaire' : 'aujourdhui' } })
     }
 

@@ -7,6 +7,8 @@ import { useCarnet, synchroniser, ecouterTempsReel, supabase, onChange, getEtat,
 import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes, autoriserAlarmesExactes, notificationTest, calculerNotifications } from './notifs.js'
 import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
+import { FeuilleSommeil, FeuilleRapport } from './sommeilUI.jsx'
+import { synchroSommeil, accesSommeil, demanderAccesSommeil } from './sommeil.js'
 import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli, surLienWidget } from './natif.js'
 import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
@@ -55,7 +57,7 @@ let minuterieNotif = null
 onChange(() => { clearTimeout(minuterieNotif); minuterieNotif = setTimeout(() => { planifierNotifications(getEtat()); majWidget() }, 1500) })
 
 // Au retour dans l'appli : appliquer ce qui a été coché sur le widget
-async function auRetour() { await appliquerCochesWidget(); majWidget() }
+async function auRetour() { await appliquerCochesWidget(); majWidget(); synchroSommeil() }
 
 function Connexion() {
   const [email, setEmail] = useState('')
@@ -124,6 +126,16 @@ function Propositions({ onFermer, aller }) {
   )
 }
 
+function BoutonAccesSommeil() {
+  const [ok, setOk] = useState(true)
+  useEffect(() => {
+    accesSommeil().then(setOk)
+    const abo = AppCapacitor.addListener('resume', () => accesSommeil().then(setOk))
+    return () => abo.then((a) => a.remove())
+  }, [])
+  return ok ? <p class="aide">✅ Détection du sommeil activée</p> : <button class="btn-principal" onClick={demanderAccesSommeil}>Activer la détection du sommeil</button>
+}
+
 function Reglages({ onFermer, infos, maj, theme }) {
   const [alarmes, setAlarmes] = useState('…')
   const [prochaines, setProchaines] = useState([])
@@ -157,6 +169,10 @@ function Reglages({ onFermer, infos, maj, theme }) {
       <p class="aide">Prochains rappels :</p>
       {prochaines.map((n) => <div class="carte petite" key={n.id}><b>{n.at.toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b> — {n.title}<br /><small class="gris">{n.body}</small></div>)}
       {!prochaines.length && <p class="aide">Aucun rappel prévu.</p>}
+
+      <h3>Sommeil</h3>
+      <p class="aide">L'appli devine tes heures de sommeil avec l'écran du téléphone (la plus longue période éteinte de la nuit). Il faut lui donner l'« accès aux données d'utilisation » une fois. Chaque 1er du mois, Claude t'écrit un rapport avec des conseils.</p>
+      {natif && <BoutonAccesSommeil />}
 
       <h3>Widget</h3>
       <p class="aide">Pour l'ajouter : reste appuyé sur un espace vide de l'écran d'accueil → <b>Widgets</b> → <b>Mon Carnet · Tâches du jour</b>. Touche le rond ○ pour cocher (touche encore pour décocher) ; le ＋ ouvre « Ajouter ». Une coche est enregistrée dès que tu rouvres l'appli.</p>
@@ -200,7 +216,7 @@ function App() {
 
   useEffect(() => {
     if (!session || DEMO) { planifierNotifications(getEtat()); return }
-    synchroniser().then(async () => { await appliquerCochesWidget(); planifierNotifications(getEtat()); majWidget() })
+    synchroniser().then(async () => { await appliquerCochesWidget(); planifierNotifications(getEtat()); majWidget(); synchroSommeil() })
     ecouterTempsReel()
     chercherMiseAJour().then(setMaj)
     const inter = setInterval(synchroniser, 60000)
@@ -290,6 +306,8 @@ function App() {
       {feuille?.type === 'modifier_argent' && <ModifierArgent m={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'partiel' && <Partiel eng={feuille.data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'personne' && <FichePersonne nom={feuille.data} data={data} onFermer={fermer} />}
+      {feuille?.type === 'sommeil' && <FeuilleSommeil sommeil={data.sommeil || []} onFermer={fermer} />}
+      {feuille?.type === 'rapport' && <FeuilleRapport rapport={feuille.data} rapports={data.rapports || []} onFermer={fermer} />}
       {propositions && <Propositions onFermer={() => setPropositions(false)} aller={(o) => { setPropositions(false); setEcran(null); setOnglet(o) }} />}
       {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} theme={theme} />}
 

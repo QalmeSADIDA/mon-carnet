@@ -96,6 +96,16 @@ lignes `LigneTache agenda` (heure à gauche, liseré vert/gris/rouge), sections 
 Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobres (`.ecran.style-agenda`).
 **Règle de Mahmoud : pour les changements d'allure, montrer d'abord dans l'aperçu ; ne rien pousser sur `main` (donc pas de build) tant qu'il n'a pas dit « vasy fais la mise à jour ».**
 
+## Mise à jour 1.9 (18/12/2026) — sommeil + rapport du mois (PAS encore envoyée)
+- **Sommeil (téléphone seul, pas de montre)** : `CarnetNatifPlugin.periodesEcran` lit les périodes écran allumé (UsageStatsManager, événements
+  SCREEN_INTERACTIVE / NON_INTERACTIVE, Android 9+) → `calculerNuits()` (`src/sommeil.js`) : plus longue période éteinte commençant entre 19 h et 9 h, ≥ 3 h,
+  coups d'œil < 3 min ignorés. Accès « données d'utilisation » à donner une fois (`demanderAccesSommeil`, permission `PACKAGE_USAGE_STATS`).
+  Table `sommeil` (date = matin du réveil, coucher, lever, duree_min, corrige). Synchro à l'ouverture / au retour ; une nuit corrigée à la main n'est plus écrasée.
+  Écrans : carte « Cette nuit » sur Aujourd'hui, feuille « Mon sommeil » (14 nuits, moyennes, régularité, correction), section dans Tableau, Réglages.
+- **Rapport du mois** : table `rapports` (mois 'AAAA-MM', titre, contenu Markdown simple, lu). Écrit par une **tâche programmée Claude le 1er du mois**
+  (contenu choisi par Mahmoud : le sommeil). Carte verte « Ton rapport de … est prêt » sur Aujourd'hui, feuille de lecture (marque `lu`), notification du 1er.
+- « Annuler » (`restaurer`) ne touche pas à `sommeil` ni `rapports`.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)
