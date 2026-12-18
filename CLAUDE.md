@@ -73,6 +73,17 @@ supprimer un engagement supprime aussi l'argent qui y est lié. Message de rappe
 - ~38 catégories de dépense rangées en 6 groupes (`GROUPES`), « ⭐ Les plus utilisées » en premier ; date et note dans la feuille Dépense ;
   Tableau « Par catégorie / Par groupe ». Fonction SQL `j_cat` mise à jour pour l'historique.
 
+## Mise à jour 1.6 (18/12/2026) — widget + rappels téléphone verrouillé
+- **Widget 4×2 « Tâches du jour »** (Android natif : `android/.../WidgetTaches.java`, layout `res/layout/widget_taches.xml`) : tâches du jour triées par heure,
+  « ⚠ N en retard », rond ○ pour cocher, bandeau « ✓ Fait : … · Annuler ». Nombre de lignes selon la hauteur. Réveil juste après minuit.
+  Données : l'appli écrit `widget_donnees` (Preferences = SharedPreferences « CapacitorStorage ») via `majWidget()` (`src/natif.js`) à chaque changement.
+  Une coche va dans `widget_faits` ; `appliquerCochesWidget()` la transforme en `marquerFait(t, quand)` à l'ouverture / au retour dans l'appli (une seule fois à la fois).
+- **Pont natif** `CarnetNatifPlugin` (enregistré dans `MainActivity`) : `rafraichirWidget`, `etatBatterie`, `demanderBatterie`, `reglagesAppli`.
+- **Rappels écran verrouillé** : permission `USE_EXACT_ALARM` (alarmes exactes accordées d'office → `setExactAndAllowWhileIdle`) +
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (bandeau sur Aujourd'hui + liste de vérification dans Réglages, test « dans 1 min »).
+  Sur OnePlus, il faut aussi « Autoriser l'activité en arrière-plan » dans les réglages batterie de l'appli.
+- Pas de SDK Android dans l'environnement de Claude : le Java est vérifié avec `javac` sur des classes de remplacement, le vrai test est le build Codemagic.
+
 ## Version 2 (prévue environ un mois après l'installation)
-Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report, widget d'écran d'accueil,
-synchro en arrière-plan quand l'appli est fermée.
+Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
+synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

@@ -123,8 +123,9 @@ export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.re
 // ---------- Actions du Carnet ----------
 export function ajouterTache(t) { return enregistrer('taches', { statut: 'a_faire', nb_reports: 0, rappel_avant_min: 60, par_claude: false, supprime: false, ...t }) }
 
-export function marquerFait(t) {
-  enregistrer('taches', { id: t.id, statut: 'fait', fait_le: new Date().toISOString() })
+export function marquerFait(t, quand) {
+  // quand : heure réelle de la coche (ex. cochée sur le widget avant d'ouvrir l'appli)
+  enregistrer('taches', { id: t.id, statut: 'fait', fait_le: quand || new Date().toISOString() })
   if (t.repetition) {
     // La tâche revient : on crée la prochaine occurrence
     const { id, created_at, updated_at, fait_le, user_id, ...modele } = t

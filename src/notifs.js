@@ -111,9 +111,9 @@ export async function autoriserAlarmesExactes() {
   try { await LocalNotifications.changeExactNotificationSetting() } catch {}
 }
 
-export async function notificationTest() {
+export async function notificationTest(secondes = 5) {
   if (!natif) return
-  await LocalNotifications.schedule({ notifications: [{ id: 9999, title: '✅ Test Mon Carnet', body: 'Les notifications fonctionnent.', channelId: CANAL, smallIcon: 'ic_stat_carnet', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] })
+  await LocalNotifications.schedule({ notifications: [{ id: 9999, title: '✅ Test Mon Carnet', body: secondes > 30 ? 'Les rappels arrivent aussi téléphone verrouillé.' : 'Les notifications fonctionnent.', channelId: CANAL, smallIcon: 'ic_stat_carnet', schedule: { at: new Date(Date.now() + secondes * 1000), allowWhileIdle: true } }] })
 }
 
 export function surClicNotification(cb) {

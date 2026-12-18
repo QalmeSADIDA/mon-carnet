@@ -7,6 +7,8 @@ import { useCarnet, synchroniser, ecouterTempsReel, supabase, onChange, getEtat,
 import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes, autoriserAlarmesExactes, notificationTest, calculerNotifications } from './notifs.js'
 import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
+import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli } from './natif.js'
+import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
 import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne, ModifierArgent, MenuActions } from './sheets.jsx'
@@ -50,7 +52,10 @@ function useTheme() {
 
 // Replanifie les notifications à chaque changement (avec un petit délai)
 let minuterieNotif = null
-onChange(() => { clearTimeout(minuterieNotif); minuterieNotif = setTimeout(() => planifierNotifications(getEtat()), 1500) })
+onChange(() => { clearTimeout(minuterieNotif); minuterieNotif = setTimeout(() => { planifierNotifications(getEtat()); majWidget() }, 1500) })
+
+// Au retour dans l'appli : appliquer ce qui a été coché sur le widget
+async function auRetour() { await appliquerCochesWidget(); majWidget() }
 
 function Connexion() {
   const [email, setEmail] = useState('')
@@ -122,7 +127,15 @@ function Propositions({ onFermer, aller }) {
 function Reglages({ onFermer, infos, maj, theme }) {
   const [alarmes, setAlarmes] = useState('…')
   const [prochaines, setProchaines] = useState([])
-  useEffect(() => { etatAlarmesExactes().then(setAlarmes); setProchaines(calculerNotifications(getEtat()).slice(0, 5)) }, [])
+  const [batterie, setBatterie] = useState(true)
+  const [testLance, setTestLance] = useState(false)
+  const verifier = () => { etatAlarmesExactes().then(setAlarmes); batterieLibre().then(setBatterie) }
+  useEffect(() => {
+    verifier(); setProchaines(calculerNotifications(getEtat()).slice(0, 5))
+    if (!natif) return
+    const abo = AppCapacitor.addListener('resume', verifier) // revenu des réglages Android : on revérifie
+    return () => abo.then((a) => a.remove())
+  }, [])
   return (
     <Feuille titre="⚙️ Réglages" onFermer={onFermer}>
       <h3>Apparence</h3>
@@ -131,10 +144,22 @@ function Reglages({ onFermer, infos, maj, theme }) {
       {natif && alarmes !== 'granted' && (
         <button class="carte alerte" onClick={async () => { await autoriserAlarmesExactes(); setAlarmes(await etatAlarmesExactes()) }}>⚠️ Autoriser les rappels à l'heure exacte (touche ici)</button>
       )}
+      <div class="carte petite liste-verif">
+        <b>🔒 Rappels téléphone verrouillé</b>
+        <div>{alarmes === 'granted' ? '✅' : '⚠️'} Rappels à l'heure exacte</div>
+        <div>{batterie ? '✅' : '⚠️'} Mon Carnet n'est pas endormi par la batterie</div>
+        {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
+        <p class="aide">OnePlus : si un rappel n'arrive toujours pas, ouvre les réglages de l'appli → <b>Batterie</b> → active <b>« Autoriser l'activité en arrière-plan »</b> ; puis <b>Notifications</b> → laisse <b>« Écran de verrouillage »</b> activé.</p>
+        {natif && <button class="btn-secondaire" onClick={reglagesAppli}>Ouvrir les réglages de l'appli</button>}
+        {natif && <button class="btn-secondaire" onClick={() => { notificationTest(60); setTestLance(true) }}>{testLance ? '⏳ Verrouille ton téléphone maintenant… (1 min)' : 'Tester téléphone verrouillé (dans 1 min)'}</button>}
+      </div>
       {natif && <button class="btn-secondaire" onClick={() => notificationTest()}>Envoyer une notification test (dans 5 s)</button>}
       <p class="aide">Prochains rappels :</p>
       {prochaines.map((n) => <div class="carte petite" key={n.id}><b>{n.at.toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b> — {n.title}<br /><small class="gris">{n.body}</small></div>)}
       {!prochaines.length && <p class="aide">Aucun rappel prévu.</p>}
+
+      <h3>Widget</h3>
+      <p class="aide">Pour l'ajouter : reste appuyé sur un espace vide de l'écran d'accueil → <b>Widgets</b> → <b>Mon Carnet · Tâches du jour</b>. Touche le rond ○ pour cocher une tâche ; elle est enregistrée dès que tu rouvres l'appli.</p>
 
       <h3>Synchronisation</h3>
       <p class="aide">{DEMO ? 'Aperçu : données d’exemple, rien n’est enregistré en ligne.' : infos.enLigne ? `✅ Synchronisé${infos.synchro ? ' à ' + infos.synchro.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}` : `⚠️ Hors ligne — tes changements partiront dès le retour du réseau.`}</p>
@@ -162,6 +187,7 @@ function App() {
   const [maj, setMaj] = useState(null)
   const [reglages, setReglages] = useState(false)
   const [propositions, setPropositions] = useState(DEMO)
+  const [batterieOk, setBatterieOk] = useState(true)
   const theme = useTheme()
   const totalAnime = useCompteur(total(data.mouvements.filter((m) => !m.supprime)))
 
@@ -174,7 +200,7 @@ function App() {
 
   useEffect(() => {
     if (!session || DEMO) { planifierNotifications(getEtat()); return }
-    synchroniser().then(() => planifierNotifications(getEtat()))
+    synchroniser().then(async () => { await appliquerCochesWidget(); planifierNotifications(getEtat()); majWidget() })
     ecouterTempsReel()
     chercherMiseAJour().then(setMaj)
     const inter = setInterval(synchroniser, 60000)
@@ -182,7 +208,8 @@ function App() {
   }, [session])
 
   useEffect(() => {
-    surveillerVerrou(() => setVerrouille(true), () => synchroniser())
+    surveillerVerrou(() => setVerrouille(true), () => synchroniser().then(auRetour))
+    if (natif) { batterieLibre().then(setBatterieOk); AppCapacitor.addListener('resume', () => batterieLibre().then(setBatterieOk)) }
     surClicNotification((cible) => {
       if (cible === 'bilan') setEcran('bilan')
       else if (cible === 'salaire') { setOnglet('argent'); setFeuille({ type: 'revenu', data: 'salaire' }) }
@@ -224,6 +251,10 @@ function App() {
       </header>
 
       {maj && <button class="bandeau-maj" onClick={() => installerMiseAJour().catch((e) => alert(e.message))}>⬇️ Nouvelle version {maj.version} disponible — toucher pour installer</button>}
+
+      {!batterieOk && onglet === 'aujourdhui' && !ecran && (
+        <button class="bandeau-maj alerte-batterie" onClick={demanderBatterie}>🔔 Pour recevoir tes rappels téléphone verrouillé, touche ici et choisis « Autoriser »</button>
+      )}
 
       <main key={ecran || onglet}>
         {ecran === 'bilan' ? <Bilan {...props} retour={() => setEcran(null)} /> : (
