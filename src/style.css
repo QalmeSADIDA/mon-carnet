@@ -360,3 +360,41 @@ button:not(:disabled):active { transform: scale(.96); }
 .liste-verif { display: flex; flex-direction: column; gap: 6px; }
 .liste-verif .btn-principal, .liste-verif .btn-secondaire { margin: 2px 0 0; }
 .alerte-batterie { background: var(--vert-clair); color: var(--vert); }
+
+/* ---------- Style « agenda » de l'écran Aujourd'hui (assorti au widget B) ---------- */
+.tete-agenda { padding: 4px 2px 12px; }
+.tete-date { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.tete-resume { font-size: 14px; color: var(--gris); margin-top: 2px; }
+
+.ecran.agenda .bande-semaine { gap: 4px; margin-bottom: 14px; }
+.ecran.agenda .jour { background: transparent; border-color: transparent; padding: 8px 0; transition: background-color 180ms var(--sortie), transform 120ms var(--sortie); }
+.ecran.agenda .jour:active { transform: scale(0.95); }
+.ecran.agenda .jour.actif { background: var(--vert); border-color: var(--vert); }
+.ecran.agenda .jour.actif small { color: #C9E6D9; }
+
+.section-agenda { margin-top: 14px; }
+.titre-section { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; margin: 0 0 8px 56px; }
+.titre-section.vert { color: var(--vert); }
+.titre-section.rouge { color: var(--rouge); }
+.titre-section.gris { color: var(--gris); }
+.titre-section .compte { font-weight: 600; font-size: 12px; background: var(--neutre); color: var(--gris); padding: 0 7px; border-radius: 10px; }
+
+.ligne-agenda { display: flex; align-items: stretch; gap: 8px; margin-bottom: 8px; }
+.colonne-heure { width: 48px; flex: none; white-space: nowrap; font-size: 13px; color: var(--gris); padding-top: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+.colonne-heure.rouge { color: var(--rouge); font-weight: 600; }
+.ligne-agenda .balayage { flex: 1; min-width: 0; margin-bottom: 0; }
+.carte.tache.agenda { min-height: 52px; padding: 12px 14px; border-radius: 6px 16px 16px 6px; border-left-width: 4px; margin-bottom: 0; }
+.carte.tache.agenda .tache-titre { font-weight: 500; font-size: 15px; }
+.liseret-vert { border-left-color: var(--vert) !important; }
+.liseret-gris { border-left-color: var(--bord-fort) !important; }
+.liseret-rouge { border-left-color: var(--rouge) !important; }
+.journee-libre { flex: 1; padding: 14px; border-radius: 16px; border: 1px dashed var(--bord-fort); color: var(--gris); font-size: 15px; }
+.journee-libre small { display: block; font-size: 12px; margin-top: 2px; }
+
+.rappel-argent { display: flex; align-items: center; gap: 10px; background: var(--vert-clair); color: var(--vert); border-radius: 14px; padding: 10px 14px; margin: 0 0 8px 56px; }
+.rappel-argent.retard { background: var(--rouge-clair); color: var(--rouge); }
+.rappel-texte { flex: 1; display: flex; flex-direction: column; font-size: 14px; }
+.rappel-texte small { font-size: 12px; opacity: 1; color: inherit; }
+.rappel-date { font-size: 12px; font-weight: 600; }
+.ecran.agenda .bilan-btn { margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) { .ecran.agenda .jour { transition: none; } }

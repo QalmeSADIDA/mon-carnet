@@ -4,17 +4,43 @@ import { Puces, Vide, demander, vibre, useCompteur, Confettis, Nouveau, Balayabl
 import {
   today, addDays, fmtDate, fmtHeure, fmtDA, fmtMois, cat, rev, SENS, libelleRepetition, trierTaches,
   tachesActives, periode, statsPeriode, evolutionMensuelle, total, signe, MOIS_LONGS, parse,
-  depensesFavorites, resteParJour, serieBilans, noterBilanFait, JOURS_LONGS,
+  depensesFavorites, resteParJour, serieBilans, noterBilanFait, JOURS_LONGS, fmtDateLongue,
 } from './logic.js'
 import { marquerFait, supprimer, reglerEngagement, reporterEngagement, instantane, ajouterMouvement, ajouterTache, ajouterEngagement } from './store.js'
 import { interpreter } from './saisie.js'
 
 // ---------- Une ligne de tâche ----------
-function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal' }) {
+function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', agenda = false }) {
   const [faite, setFaite] = useState(false)
   const valider = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 260) }
+  const enRetard = t.date && t.date < today()
+  if (agenda) {
+    // Style agenda (comme le widget B) : l'heure à gauche, la tâche à droite avec un liseré de couleur
+    const gauche = enRetard ? (t.date === addDays(today(), -1) ? 'hier' : t.date.slice(8, 10) + '/' + t.date.slice(5, 7)) : t.heure ? t.heure.slice(0, 5) : '—'
+    const couleur = enRetard ? 'rouge' : t.heure ? 'vert' : 'gris'
+    return (
+      <div class="ligne-agenda">
+        <div class={`colonne-heure ${enRetard ? 'rouge' : ''}`}>{gauche}</div>
+        <Balayable classe={`carte tache agenda liseret-${couleur} ${faite ? 'faite' : ''}`}
+          texteDroite="✅ Fait" texteGauche="⏭ Reporter"
+          onDroite={valider} onGauche={() => onReporter(t)} onLong={() => onModifier && onModifier(t)}>
+          <div class="tache-texte">
+            <div class="tache-titre">{t.titre}</div>
+            {(t.repetition || Number(t.montant_prevu) > 0 || t.nb_reports > 0 || t.par_claude) && (
+              <div class="badges">
+                {t.repetition && <span class="badge">🔁 {libelleRepetition(t)}</span>}
+                {Number(t.montant_prevu) > 0 && <span class="badge">💰 {fmtDA(t.montant_prevu)}</span>}
+                {t.nb_reports > 0 && <span class={`badge ${t.nb_reports >= 3 ? 'rouge' : ''}`}>⏭ ×{t.nb_reports}</span>}
+                {t.par_claude && <span class="badge claude">par Claude</span>}
+              </div>
+            )}
+          </div>
+        </Balayable>
+      </div>
+    )
+  }
   return (
-    <Balayable classe={`carte tache ${t.date && t.date < today() ? 'retard' : ''} ${faite ? 'faite' : ''}`}
+    <Balayable classe={`carte tache ${enRetard ? 'retard' : ''} ${faite ? 'faite' : ''}`}
       texteDroite={mode === 'garder' ? '👍 Garder' : '✅ Fait'} texteGauche="⏭ Reporter"
       onDroite={valider} onGauche={() => onReporter(t)} onLong={() => onModifier && onModifier(t)}>
       <div class="tache-texte">
@@ -83,7 +109,7 @@ function BandeSemaine({ taches, choisi, onChoix }) {
         const n = taches.filter((t) => t.date === d || (d === t0 && t.date && t.date < t0)).length
         const jd = parse(d)
         return (
-          <button key={d} class={`jour ${choisi === d ? 'actif' : ''} ${d === t0 ? 'auj' : ''}`} onClick={() => onChoix(choisi === d ? null : d)}>
+          <button key={d} class={`jour ${(choisi || t0) === d ? 'actif' : ''} ${d === t0 ? 'auj' : ''}`} onClick={() => { vibre('leger'); onChoix(d === t0 ? null : d) }}>
             <small>{JOURS_LONGS[jd.getDay()].slice(0, 3)}</small>
             <b>{jd.getDate()}</b>
             <span class="points">{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} />)}</span>
@@ -101,45 +127,64 @@ export function Aujourdhui({ data, ouvrir, toast }) {
   const [jourChoisi, setJourChoisi] = useState(null)
   const actives = tachesActives(data.taches).sort(trierTaches)
   const serie = serieBilans()
-  const groupes = jourChoisi ? [{ titre: `📅 ${fmtDate(jourChoisi)}`, liste: actives.filter((t) => t.date === jourChoisi || (jourChoisi === t0 && t.date && t.date < t0)) }] : [
-    { titre: '⚠️ En retard', liste: actives.filter((t) => t.date && t.date < t0) },
-    { titre: "📌 Aujourd'hui", liste: actives.filter((t) => t.date === t0) },
-    { titre: '🌅 Demain', liste: actives.filter((t) => t.date === addDays(t0, 1)) },
-    { titre: '📅 Les 7 prochains jours', liste: actives.filter((t) => t.date > addDays(t0, 1) && t.date <= addDays(t0, 7)) },
-    { titre: '🗓️ Plus tard', liste: actives.filter((t) => t.date > addDays(t0, 7)) },
-    { titre: '📝 Sans date', liste: actives.filter((t) => !t.date) },
+  const jour = jourChoisi || t0
+  const dj = parse(jour)
+  const retard = actives.filter((t) => t.date && t.date < t0)
+  const duJour = actives.filter((t) => t.date === jour)
+  // Sections : le jour choisi d'abord ; « À venir » seulement quand on regarde aujourd'hui
+  const sections = jourChoisi ? [
+    { cle: 'jour', titre: 'Prévu ce jour-là', classe: 'vert', liste: duJour },
+  ] : [
+    { cle: 'retard', titre: 'En retard', classe: 'rouge', liste: retard },
+    { cle: 'jour', titre: "Aujourd'hui", classe: 'vert', liste: duJour },
+    { cle: 'demain', titre: 'Demain', classe: 'gris', liste: actives.filter((t) => t.date === addDays(t0, 1)) },
+    { cle: 'semaine', titre: 'Cette semaine', classe: 'gris', liste: actives.filter((t) => t.date > addDays(t0, 1) && t.date <= addDays(t0, 7)) },
+    { cle: 'tard', titre: 'Plus tard', classe: 'gris', liste: actives.filter((t) => t.date > addDays(t0, 7)) },
+    { cle: 'sans', titre: 'Sans date', classe: 'gris', liste: actives.filter((t) => !t.date) },
   ]
   const engProches = data.engagements.filter((e) => !e.supprime && e.statut === 'en_cours' && e.echeance && e.echeance <= addDays(t0, 7)).sort((a, b) => a.echeance.localeCompare(b.echeance))
   const heure = new Date().getHours()
+  const resume = [duJour.length ? `${duJour.length} à faire` : 'Rien de prévu', !jourChoisi && retard.length ? `${retard.length} en retard` : null].filter(Boolean).join(' · ')
+  const lignes = (liste) => liste.map((t) => (
+    <LigneTache key={t.id} t={t} agenda onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
+  ))
   return (
-    <div class="ecran">
-      <SaisieRapide toast={toast} />
+    <div class="ecran agenda">
+      <header class="tete-agenda">
+        <div class="tete-date">{JOURS_LONGS[dj.getDay()]} {dj.getDate()} {MOIS_LONGS[dj.getMonth()].toLowerCase()}</div>
+        <div class="tete-resume">{resume}</div>
+      </header>
       <BandeSemaine taches={actives} choisi={jourChoisi} onChoix={setJourChoisi} />
+      <SaisieRapide toast={toast} />
+
+      {sections.filter((g) => g.liste.length || g.cle === 'jour').map((g) => (
+        <section key={g.cle} class="section-agenda">
+          <h3 class={`titre-section ${g.classe}`}>{g.titre}{g.liste.length > 0 && <span class="compte">{g.liste.length}</span>}</h3>
+          {g.liste.length ? lignes(g.liste) : (
+            <div class="ligne-agenda"><div class="colonne-heure" /><div class="journee-libre">Journée libre 🎉 <small>Touche ＋ pour ajouter</small></div></div>
+          )}
+        </section>
+      ))}
+
+      {!jourChoisi && engProches.length > 0 && (
+        <section class="section-agenda">
+          <h3 class="titre-section gris">Argent à prévoir</h3>
+          {engProches.map((e) => (
+            <div class={`rappel-argent ${e.echeance < t0 ? 'retard' : ''}`} key={e.id}>
+              <span>{SENS[e.sens].emoji}</span>
+              <span class="rappel-texte"><b>{SENS[e.sens].court} {e.personne}</b><small>{e.montant ? fmtDA(e.montant) : e.description}</small></span>
+              <span class="rappel-date">{e.echeance < t0 ? 'en retard' : e.echeance === t0 ? "aujourd'hui" : fmtDate(e.echeance)}</span>
+            </div>
+          ))}
+        </section>
+      )}
+
       <button class={`carte bilan-btn ${heure >= 18 ? 'soir' : ''}`} onClick={() => ouvrir('ecran', 'bilan')}>
         <span class="emoji-l">🌙</span>
         <span class="bilan-texte"><b>Bilan du soir</b><br /><small>Valider aujourd'hui et préparer demain</small></span>
         {serie > 0 && <span class="serie">🔥 {serie} <small>soir{serie > 1 ? 's' : ''}</small><Nouveau n={9} /></span>}
       </button>
-      {!jourChoisi && engProches.length > 0 && (
-        <section>
-          <h3>💸 Argent à prévoir (7 jours)</h3>
-          {engProches.map((e) => (
-            <div class={`carte petite ${e.echeance < t0 ? 'retard' : ''}`} key={e.id}>
-              {SENS[e.sens].emoji} <b>{SENS[e.sens].court} {e.personne}</b> · {e.montant ? fmtDA(e.montant) : e.description} · {fmtDate(e.echeance)}
-            </div>
-          ))}
-        </section>
-      )}
-      {actives.length > 0 && <p class="aide centre">👉 Balaie à droite = fait · à gauche = reporter · reste appuyé = modifier ou supprimer</p>}
-      {actives.length === 0 && <Vide emoji="🎉" texte="Aucune tâche. Touche + pour en ajouter une." />}
-      {groupes.filter((g) => g.liste.length).map((g) => (
-        <section key={g.titre}>
-          <h3>{g.titre} <span class="compte">{g.liste.length}</span></h3>
-          {g.liste.map((t) => (
-            <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
-          ))}
-        </section>
-      ))}
+      {actives.length > 0 && <p class="aide centre">Balaie à droite = fait · à gauche = reporter · reste appuyé = modifier</p>}
     </div>
   )
 }
