@@ -116,7 +116,7 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - Décocher : re-toucher la case verte remet en cours, y compris une tâche déjà enregistrée « faite » (`widget_defaits` → `remettreEnCours()` dans `src/store.js`,
   qui retire aussi la copie suivante d'une tâche répétée). Dans l'appli : section « Fait aujourd'hui », toucher = remettre en cours.
 
-## Mise à jour 1.11 (18/12/2026) — widget caché / liste qui défile / transparence + animations (PAS encore envoyée)
+## Mise à jour 1.11 (18/12/2026) — widget caché / liste qui défile / transparence + animations
 - Widget grand : écritures plus grandes (date 50 sp en gras, tâches 16 sp, titres 14 sp). Liste **qui défile** (`ListView` + `WidgetService` /
   `vuesListe()`), chaque tâche en entier sur plusieurs lignes ; clic sur le rond = modèle `setPendingIntentTemplate` + `setOnClickFillInIntent`.
   Lignes qui arrivent en fondu (`res/anim/widget_liste_anim.xml`). Hauteur redimensionnable de 1 case à ≈ 210 dp (taille d'origine).
@@ -127,7 +127,7 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - **Animation de validation** (appli, style agenda) : coche verte qui « pop » + onde, texte barré qui se trace (`.titre-txt`), puis la ligne se replie
   (`.ecran .ligne-agenda.part`, délai en !important à cause du décalage d'entrée des sections). Remise en cours : petit glissement avant de revenir.
 
-## Mise à jour 1.12 (18/12/2026) — montant caché + budget fixé par Mahmoud (PAS encore envoyée)
+## Mise à jour 1.12 (18/12/2026) — montant caché + budget fixé par Mahmoud
 - En-tête : « •••• DA disponibles 👁 » par défaut ; un toucher affiche le montant 10 s (`montantVisible` dans `main.jsx`).
 - **Budget** : table `budgets` (mois 'AAAA-MM', mode 'jour' | 'mois', montant). `budgetDuMois()` reprend le dernier mois réglé si le mois n'a pas de ligne ;
   `suiviBudget()` (`src/logic.js`) : par jour = montant (mode jour) ou montant ÷ jours du mois (mode mois) ; dépensé / reste aujourd'hui ; total du mois.
