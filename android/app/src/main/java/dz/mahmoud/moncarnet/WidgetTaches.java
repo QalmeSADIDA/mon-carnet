@@ -67,7 +67,7 @@ public class WidgetTaches extends AppWidgetProvider {
     static final long DUREE_AFFICHAGE = 10_000; // 10 s puis retour au mode caché
     // Compteurs de dhikr (mode caché) : remis à zéro chaque jour
     static final String ACTION_DHIKR = "dz.mahmoud.moncarnet.WIDGET_DHIKR";
-    static final String CLE_DHIKR_JOUR = "dhikr_jour", CLE_AKBAR = "dhikr_akbar", CLE_ISTIGHFAR = "dhikr_istighfar";
+    static final String CLE_DHIKR_JOUR = "dhikr_jour", CLE_AKBAR = "dhikr_akbar", CLE_ISTIGHFAR = "dhikr_istighfar", CLE_SUBHAN = "dhikr_subhan";
 
     // Même endroit que @capacitor/preferences (SharedPreferences « CapacitorStorage »)
     static final String PREFS = "CapacitorStorage";
@@ -143,7 +143,10 @@ public class WidgetTaches extends AppWidgetProvider {
         for (Class<?> k : classes) {
             int[] ids = m.getAppWidgetIds(new ComponentName(c, k));
             for (int id : ids) dessiner(c, m, id);
-            if (ids.length > 0) m.notifyAppWidgetViewDataChanged(ids, R.id.widget_liste);
+            if (ids.length > 0) {
+                m.notifyAppWidgetViewDataChanged(ids, R.id.widget_liste);
+                m.notifyAppWidgetViewDataChanged(ids, R.id.widget_liste_dhikr);
+            }
             total += ids.length;
         }
         if (total > 0) programmerMinuit(c);
@@ -311,17 +314,16 @@ public class WidgetTaches extends AppWidgetProvider {
         if (!visible) {
             // Mode caché : rien des tâches ; à la place, deux compteurs de dhikr (toucher = +1)
             v.setViewVisibility(R.id.widget_cache, View.VISIBLE);
-            SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            v.setTextViewText(R.id.dhikr_akbar_n, String.valueOf(lireDhikr(p, CLE_AKBAR)));
-            v.setTextViewText(R.id.dhikr_istighfar_n, String.valueOf(lireDhikr(p, CLE_ISTIGHFAR)));
-            v.setTextColor(R.id.dhikr_akbar_n, k.rouge);
-            v.setTextColor(R.id.dhikr_istighfar_n, k.rouge);
-            v.setImageViewBitmap(R.id.dhikr_akbar_img, imageArabe(c, c.getString(R.string.dhikr_akbar), policeArabe(k), k.texte));
-            v.setImageViewBitmap(R.id.dhikr_istighfar_img, imageArabe(c, c.getString(R.string.dhikr_istighfar), policeArabe(k), k.texte));
-            Intent akbar = new Intent(c, WidgetTaches.class).setAction(ACTION_DHIKR).setData(Uri.parse("moncarnet://dhikr/akbar")).putExtra("quoi", "akbar");
-            v.setOnClickPendingIntent(R.id.dhikr_akbar, PendingIntent.getBroadcast(c, 9, akbar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            Intent istighfar = new Intent(c, WidgetTaches.class).setAction(ACTION_DHIKR).setData(Uri.parse("moncarnet://dhikr/istighfar")).putExtra("quoi", "istighfar");
-            v.setOnClickPendingIntent(R.id.dhikr_istighfar, PendingIntent.getBroadcast(c, 10, istighfar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            // La liste des dhikr (qui défile) est fournie par WidgetService (extra « liste » = « dhikr »)
+            Intent serviceDhikr = new Intent(c, WidgetService.class);
+            serviceDhikr.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+            serviceDhikr.putExtra("liste", "dhikr");
+            serviceDhikr.setData(Uri.parse(serviceDhikr.toUri(Intent.URI_INTENT_SCHEME)));
+            v.setRemoteAdapter(R.id.widget_liste_dhikr, serviceDhikr);
+            Intent dhikr = new Intent(c, WidgetTaches.class).setAction(ACTION_DHIKR);
+            int mutableD = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+            v.setPendingIntentTemplate(R.id.widget_liste_dhikr,
+                    PendingIntent.getBroadcast(c, 9, dhikr, PendingIntent.FLAG_UPDATE_CURRENT | mutableD));
             v.setViewVisibility(R.id.widget_bloc_liste, View.GONE);
             v.setViewVisibility(R.id.widget_cacher, View.GONE);
             Intent afficher = new Intent(c, WidgetTaches.class).setAction(ACTION_AFFICHER);
@@ -390,6 +392,38 @@ public class WidgetTaches extends AppWidgetProvider {
             default: return R.layout.widget_item_titre_inter;
         }
     }
+    static int layoutDhikr(Couleurs k) {
+        switch (k.police) {
+            case "roboto": return R.layout.widget_item_dhikr;
+            case "nunito": return R.layout.widget_item_dhikr_nunito;
+            case "poppins": return R.layout.widget_item_dhikr_poppins;
+            default: return R.layout.widget_item_dhikr_inter;
+        }
+    }
+
+    /** Les lignes de dhikr (pour la liste qui défile en mode caché). */
+    static List<RemoteViews> vuesDhikr(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Couleurs k = lireCouleurs(p);
+        String[][] dhikrs = {
+                { "akbar", CLE_AKBAR, c.getString(R.string.dhikr_akbar) },
+                { "istighfar", CLE_ISTIGHFAR, c.getString(R.string.dhikr_istighfar) },
+                { "subhan", CLE_SUBHAN, c.getString(R.string.dhikr_subhan) },
+        };
+        List<RemoteViews> vues = new ArrayList<>();
+        for (String[] d : dhikrs) {
+            RemoteViews v = new RemoteViews(c.getPackageName(), layoutDhikr(k));
+            v.setTextViewText(R.id.item_dhikr_n, String.valueOf(lireDhikr(p, d[1])));
+            v.setTextColor(R.id.item_dhikr_n, k.rouge);
+            v.setImageViewBitmap(R.id.item_dhikr_img, imageArabe(c, d[2], policeArabe(k), k.texte));
+            Intent remplissage = new Intent();
+            remplissage.putExtra("quoi", d[0]);
+            v.setOnClickFillInIntent(R.id.item_dhikr, remplissage);
+            vues.add(v);
+        }
+        return vues;
+    }
+
     static int policeArabe(Couleurs k) {
         switch (k.arabe) {
             case "amiri": return R.font.ar_amiri;
@@ -437,11 +471,11 @@ public class WidgetTaches extends AppWidgetProvider {
 
     static void compterDhikr(Context c, String quoi) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String cle = "istighfar".equals(quoi) ? CLE_ISTIGHFAR : CLE_AKBAR;
+        String cle = "istighfar".equals(quoi) ? CLE_ISTIGHFAR : "subhan".equals(quoi) ? CLE_SUBHAN : CLE_AKBAR;
         SharedPreferences.Editor e = p.edit();
         if (!aujourdhui().equals(p.getString(CLE_DHIKR_JOUR, ""))) {
             // Nouveau jour : on repart de zéro
-            e.putString(CLE_DHIKR_JOUR, aujourdhui()).putInt(CLE_AKBAR, 0).putInt(CLE_ISTIGHFAR, 0);
+            e.putString(CLE_DHIKR_JOUR, aujourdhui()).putInt(CLE_AKBAR, 0).putInt(CLE_ISTIGHFAR, 0).putInt(CLE_SUBHAN, 0);
             e.putInt(cle, 1);
         } else {
             e.putInt(cle, p.getInt(cle, 0) + 1);

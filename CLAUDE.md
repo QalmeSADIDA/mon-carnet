@@ -155,6 +155,8 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 ## Correctif 1.15 (18/12/2026, PAS encore envoyé — « pour la prochaine mise à jour »)
 - Transparence : seul le cadre devient transparent. La couleur de l'écriture ne dépend plus du pourcentage d'opacité (avant : texte clair sous 55 %,
   ce qui donnait l'impression que l'écriture devenait transparente), seulement de la couleur du fond choisie.
+- 3e dhikr « سُبْحَانَ اللَّهِ » (`dhikr_subhan`). Les dhikr du mode caché sont maintenant une **liste qui défile** (`widget_liste_dhikr`,
+  `WidgetService` avec l'extra « liste » = « dhikr » → `vuesDhikr()`, mise en page `widget_item_dhikr[_police]`, clic = modèle + fill-in « quoi »).
 
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,

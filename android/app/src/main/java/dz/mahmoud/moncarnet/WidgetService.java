@@ -16,17 +16,19 @@ public class WidgetService extends RemoteViewsService {
 
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
-        return new Fabrique(getApplicationContext());
+        // Deux listes possibles : les tâches, ou les dhikr du mode caché
+        return new Fabrique(getApplicationContext(), "dhikr".equals(intent.getStringExtra("liste")));
     }
 
     static class Fabrique implements RemoteViewsFactory {
         private final Context c;
+        private final boolean dhikr;
         private List<RemoteViews> vues = new ArrayList<>();
 
-        Fabrique(Context c) { this.c = c; }
+        Fabrique(Context c, boolean dhikr) { this.c = c; this.dhikr = dhikr; }
 
         @Override public void onCreate() { }
-        @Override public void onDataSetChanged() { vues = WidgetTaches.vuesListe(c); }
+        @Override public void onDataSetChanged() { vues = dhikr ? WidgetTaches.vuesDhikr(c) : WidgetTaches.vuesListe(c); }
         @Override public void onDestroy() { vues.clear(); }
         @Override public int getCount() { return vues.size(); }
         @Override public RemoteViews getViewAt(int position) { return position < vues.size() ? vues.get(position) : null; }
