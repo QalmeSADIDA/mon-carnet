@@ -152,7 +152,7 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
   choisie par `layoutGrand/Tache/Titre/Carre(k)`. Le dhikr arabe est **dessiné en image** (`imageArabe()` : StaticLayout RTL + police `res/font`), pour un rendu
   identique sur tous les téléphones (les polices dans les widgets ne marchent qu'à partir d'Android 8). `lint { checkReleaseBuilds false }` dans `app/build.gradle`.
 
-## Correctif 1.15 (18/12/2026, PAS encore envoyé — « pour la prochaine mise à jour »)
+## Correctif 1.15 (18-19/12/2026, envoyé le 19/12 avec la 1.16)
 - Transparence : seul le cadre devient transparent. La couleur de l'écriture ne dépend plus du pourcentage d'opacité (avant : texte clair sous 55 %,
   ce qui donnait l'impression que l'écriture devenait transparente), seulement de la couleur du fond choisie.
 - **Rappels** : `planifierNotifications` n'annule plus le test (id 9999) ; récepteur `LocalNotificationRestoreReceiver` aussi déclenché par
@@ -166,7 +166,7 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - 3e dhikr « سُبْحَانَ اللَّهِ » (`dhikr_subhan`). Les dhikr du mode caché sont maintenant une **liste qui défile** (`widget_liste_dhikr`,
   `WidgetService` avec l'extra « liste » = « dhikr » → `vuesDhikr()`, mise en page `widget_item_dhikr[_police]`, clic = modèle + fill-in « quoi »).
 
-## Mise à jour 1.16 (19/12/2026, PAS encore envoyée)
+## Mise à jour 1.16 (19/12/2026, envoyée)
 - **Touche retour du téléphone** : pile `useRetour` / `retourPile()` dans `src/ui.jsx` (chaque `Feuille` s'y inscrit). Ordre : feuille du dessus → écran plein (bilan)
   → onglet Aujourd'hui → appli en arrière-plan (`App.minimizeApp`). Écouteur `backButton` dans `App` (`main.jsx`) ; Échap dans l'aperçu.
 - **Réglages en 6 onglets** (feuille plein écran, `Feuille plein entete={…}`) : 🔔 Rappels · 🧩 Widget · 💰 Budget · 😴 Sommeil · 🎨 Apparence · 👤 Compte.
