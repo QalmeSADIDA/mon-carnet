@@ -509,3 +509,32 @@ button:not(:disabled):active { transform: scale(.96); }
 
 .choix-arabe { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .choix-arabe .puce { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- Réglages en onglets (1.16) ---------- */
+.feuille.plein { max-height: 100vh; height: 100vh; border-radius: 0; padding-top: env(safe-area-inset-top); }
+.onglets-reglages { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 4px 12px 10px; border-bottom: 1px solid var(--bord); }
+.onglet-reglage { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 12px; font-size: 11.5px; color: var(--gris); min-height: 48px; transition: background-color 150ms ease, color 150ms ease, transform 120ms ease-out; }
+.onglet-reglage .icone { font-size: 20px; line-height: 1; filter: grayscale(0.6); transition: filter 150ms ease; }
+.onglet-reglage.actif { background: var(--vert-clair); color: var(--vert); font-weight: 600; }
+.onglet-reglage.actif .icone { filter: none; }
+.onglet-reglage:active { transform: scale(0.96); }
+.page-reglage { padding-top: 12px; animation: page-reglage-entre 200ms var(--sortie) backwards; }
+@keyframes page-reglage-entre { from { opacity: 0; transform: translateY(6px); } }
+.groupe-reglage { margin-bottom: 18px; }
+.groupe-reglage h4 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gris); margin: 0 6px 6px; font-weight: 600; }
+.groupe-corps { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 6px 14px; }
+.groupe-corps > .btn-principal, .groupe-corps > .btn-secondaire { margin: 8px 0; }
+.groupe-corps > .aide { margin: 8px 0; }
+.ligne-reglage { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; min-height: 48px; width: 100%; text-align: left; font-size: 15px; color: var(--texte); }
+.ligne-reglage + .ligne-reglage { border-top: 1px solid var(--bord); }
+.ligne-reglage.bouton:active { opacity: 0.6; }
+.ligne-reglage .fleche { color: var(--gris); font-size: 22px; }
+.heure-rappel { color: var(--vert); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.etat-rappels { display: flex; gap: 12px; align-items: center; padding: 12px; margin: 6px 0; border-radius: 12px; }
+.etat-rappels.ok { background: var(--vert-clair); }
+.etat-rappels.alerte { background: #FCEBEA; }
+.etat-rappels .grand-icone { font-size: 26px; }
+.etat-rappels small { color: var(--gris); }
+.etapes { margin: 8px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .page-reglage { animation: none; } .onglet-reglage { transition: none; } }
+:root[data-theme='sombre'] .etat-rappels.alerte { background: #3B2422; }

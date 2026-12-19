@@ -37,16 +37,38 @@ export function useCompteur(valeur, duree = 500) {
   return affiche
 }
 
-export function Feuille({ titre, onFermer, children }) {
+// ---------- Touche « retour » du téléphone ----------
+// Chaque feuille ouverte s'inscrit dans une pile ; la touche retour ferme la plus récente.
+const pileRetour = []
+export function useRetour(fermer) {
+  const ref = useRef(fermer)
+  ref.current = fermer
+  useEffect(() => {
+    const f = () => ref.current()
+    pileRetour.push(f)
+    return () => { const i = pileRetour.lastIndexOf(f); if (i >= 0) pileRetour.splice(i, 1) }
+  }, [])
+}
+/** Ferme la feuille du dessus ; renvoie false s'il n'y en a aucune. */
+export function retourPile() {
+  const f = pileRetour[pileRetour.length - 1]
+  if (!f) return false
+  f()
+  return true
+}
+
+export function Feuille({ titre, onFermer, children, plein = false, entete = null }) {
   const [ferme, setFerme] = useState(false)
-  const fermer = () => { setFerme(true); setTimeout(onFermer, 190) }
+  const fermer = () => { if (ferme) return; setFerme(true); setTimeout(onFermer, 190) }
+  useRetour(fermer)
   return (
     <div class={`voile ${ferme ? 'ferme' : ''}`} onClick={(e) => e.target === e.currentTarget && fermer()}>
-      <div class={`feuille ${ferme ? 'ferme' : ''}`}>
+      <div class={`feuille ${plein ? 'plein' : ''} ${ferme ? 'ferme' : ''}`}>
         <div class="feuille-tete">
           <h2>{titre}</h2>
           <button class="btn-rond" onClick={fermer} aria-label="Fermer">✕</button>
         </div>
+        {entete}
         <div class="feuille-corps">{children}</div>
       </div>
     </div>

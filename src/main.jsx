@@ -1,6 +1,6 @@
 // Point d'entrée de l'appli Mon Carnet.
 import { render } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useState, useRef } from 'preact/hooks'
 import './style.css'
 import { DEMO, VERSION } from './config.js'
 import { useCarnet, synchroniser, ecouterTempsReel, supabase, onChange, getEtat, viderCache, instantane, restaurer } from './store.js'
@@ -16,8 +16,8 @@ import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
 import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne, ModifierArgent, MenuActions } from './sheets.jsx'
-import { Feuille, demander, Puces, useCompteur, Nouveau } from './ui.jsx'
-import { fmtDA, total, today } from './logic.js'
+import { Feuille, demander, Puces, useCompteur, Nouveau, retourPile, vibre } from './ui.jsx'
+import { fmtDA, total, today, budgetDuMois } from './logic.js'
 
 const ONGLETS = [
   { id: 'aujourdhui', emoji: '📋', label: "Aujourd'hui" },
@@ -138,7 +138,29 @@ function BoutonAccesSommeil() {
   return ok ? <p class="aide">✅ Détection du sommeil activée</p> : <button class="btn-principal" onClick={demanderAccesSommeil}>Activer la détection du sommeil</button>
 }
 
-function Reglages({ onFermer, infos, maj, theme, ouvrir }) {
+// Onglets des réglages (ordre : le plus utilisé d'abord)
+const ONGLETS_REGLAGES = [
+  { id: 'rappels', icone: '🔔', label: 'Rappels' },
+  { id: 'widget', icone: '🧩', label: 'Widget' },
+  { id: 'budget', icone: '💰', label: 'Budget' },
+  { id: 'sommeil', icone: '😴', label: 'Sommeil' },
+  { id: 'apparence', icone: '🎨', label: 'Apparence' },
+  { id: 'compte', icone: '👤', label: 'Compte' },
+]
+
+// Petit bloc titré, façon réglages Android
+function Groupe({ titre, children }) {
+  return (
+    <section class="groupe-reglage">
+      {titre && <h4>{titre}</h4>}
+      <div class="groupe-corps">{children}</div>
+    </section>
+  )
+}
+
+function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
+  const [onglet, setOnglet] = useState(() => { try { return localStorage.getItem('reglages_onglet') || 'rappels' } catch { return 'rappels' } })
+  const choisir = (id) => { setOnglet(id); vibre(); try { localStorage.setItem('reglages_onglet', id) } catch {} }
   const [alarmes, setAlarmes] = useState('…')
   const [prochaines, setProchaines] = useState([])
   const [batterie, setBatterie] = useState(true)
@@ -150,53 +172,128 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir }) {
     const abo = AppCapacitor.addListener('resume', verifier) // revenu des réglages Android : on revérifie
     return () => abo.then((a) => a.remove())
   }, [])
+  const toutBon = alarmes === 'granted' && batterie
+  const budget = budgetDuMois(data.budgets || [])
+
+  const barre = (
+    <div class="onglets-reglages" role="tablist">
+      {ONGLETS_REGLAGES.map((o) => (
+        <button key={o.id} role="tab" aria-selected={onglet === o.id} class={`onglet-reglage ${onglet === o.id ? 'actif' : ''}`} onClick={() => choisir(o.id)}>
+          <span class="icone">{o.icone}</span>
+          <span>{o.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+
   return (
-    <Feuille titre="⚙️ Réglages" onFermer={onFermer}>
-      <h3>Apparence</h3>
-      <Puces options={[{ id: 'auto', label: '📱 Comme le téléphone' }, { id: 'clair', label: '☀️ Clair' }, { id: 'sombre', label: '🌙 Sombre' }]} valeur={theme.choix} onChoix={theme.setChoix} />
-      <h3>Notifications</h3>
-      {natif && alarmes !== 'granted' && (
-        <button class="carte alerte" onClick={async () => { await autoriserAlarmesExactes(); setAlarmes(await etatAlarmesExactes()) }}>⚠️ Autoriser les rappels à l'heure exacte (touche ici)</button>
-      )}
-      <div class="carte petite liste-verif">
-        <b>🔒 Rappels téléphone verrouillé</b>
-        <div>{alarmes === 'granted' ? '✅' : '⚠️'} Rappels à l'heure exacte</div>
-        <div>{batterie ? '✅' : '⚠️'} Mon Carnet n'est pas endormi par la batterie</div>
-        {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
-        <p class="aide"><b>OnePlus — très important :</b> Paramètres du téléphone → <b>Applications</b> → <b>Démarrage automatique</b> → active <b>Mon Carnet</b>. Sans ça, OnePlus empêche l'appli de se réveiller pour afficher un rappel quand le téléphone est verrouillé.</p>
-        <p class="aide"><b>Astuce des applis de rappels (TickTick, Daylio…) :</b> ouvre Mon Carnet, appuie sur le bouton des applis récentes, puis <b>verrouille</b> sa carte (🔒, ou fais-la glisser vers le bas). OnePlus ne la fermera plus, même avec « Tout effacer ».</p>
-        <p class="aide">Vérifie aussi, dans les réglages de l'appli : <b>Batterie</b> → <b>« Autoriser l'activité en arrière-plan »</b> activé, et <b>Notifications</b> → <b>« Écran de verrouillage »</b> coché.</p>
-        {natif && <button class="btn-secondaire" onClick={reglagesAppli}>Ouvrir les réglages de l'appli</button>}
-        {natif && <button class="btn-secondaire" onClick={() => { notificationTest(60); setTestLance(true) }}>{testLance ? '⏳ Verrouille ton téléphone maintenant… (1 min)' : 'Tester téléphone verrouillé (dans 1 min)'}</button>}
+    <Feuille titre="⚙️ Réglages" onFermer={onFermer} plein entete={barre}>
+      <div class="page-reglage" key={onglet}>
+        {onglet === 'rappels' && (
+          <>
+            <Groupe titre="État">
+              <div class={`etat-rappels ${toutBon || !natif ? 'ok' : 'alerte'}`}>
+                <span class="grand-icone">{toutBon || !natif ? '✅' : '⚠️'}</span>
+                <span><b>{toutBon || !natif ? 'Les rappels sont prêts' : 'Un réglage manque'}</b><br /><small>Rappels en mode réveil, même téléphone verrouillé</small></span>
+              </div>
+              <div class="ligne-reglage"><span>Rappels à l'heure exacte</span><span>{alarmes === 'granted' ? '✅' : '⚠️'}</span></div>
+              {natif && alarmes !== 'granted' && <button class="btn-principal" onClick={async () => { await autoriserAlarmesExactes(); setAlarmes(await etatAlarmesExactes()) }}>Autoriser</button>}
+              <div class="ligne-reglage"><span>Pas endormi par la batterie</span><span>{batterie ? '✅' : '⚠️'}</span></div>
+              {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
+            </Groupe>
+
+            <Groupe titre="Tester">
+              <button class="ligne-reglage bouton" onClick={() => notificationTest()}><span>🔔 Notification dans 5 s</span><span class="fleche">›</span></button>
+              <button class="ligne-reglage bouton" onClick={() => { notificationTest(60); setTestLance(true) }}>
+                <span>{testLance ? '⏳ Verrouille ton téléphone maintenant…' : '🔒 Téléphone verrouillé (dans 1 min)'}</span><span class="fleche">›</span>
+              </button>
+            </Groupe>
+
+            <Groupe titre="Prochains rappels">
+              {prochaines.map((n) => (
+                <div class="ligne-reglage" key={n.id}>
+                  <span><b>{n.title}</b><br /><small class="gris">{n.body}</small></span>
+                  <small class="heure-rappel">{n.at.toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
+                </div>
+              ))}
+              {!prochaines.length && <p class="aide">Aucun rappel prévu.</p>}
+            </Groupe>
+
+            <Groupe titre="Si un rappel n'arrive pas (OnePlus)">
+              <ol class="etapes">
+                <li><b>Verrouille l'appli</b> dans les applis récentes : ouvre Mon Carnet, bouton des applis récentes, puis 🔒 sur sa carte (ou fais-la glisser vers le bas).</li>
+                <li>Réglages de l'appli → <b>Batterie</b> → « Autoriser l'activité en arrière-plan ».</li>
+                <li>Réglages de l'appli → <b>Notifications</b> → « Écran de verrouillage » coché.</li>
+                <li>Si ton téléphone l'a : <b>Applications</b> → <b>Démarrage automatique</b> → Mon Carnet.</li>
+              </ol>
+              {natif && <button class="btn-secondaire" onClick={reglagesAppli}>Ouvrir les réglages de l'appli</button>}
+            </Groupe>
+          </>
+        )}
+
+        {onglet === 'widget' && (
+          <>
+            <Groupe titre="Allure du widget">
+              <ReglagesWidget taches={getEtat().taches} />
+            </Groupe>
+            <Groupe titre="Mode d'emploi">
+              <ol class="etapes">
+                <li>Reste appuyé sur un espace vide de l'écran d'accueil → <b>Widgets</b> → <b>Mon Carnet</b>.</li>
+                <li>Choisis <b>Agenda (grand)</b>, <b>(une ligne)</b> ou <b>(carré)</b>.</li>
+                <li>Pour changer sa taille : reste appuyé dessus et tire les poignées.</li>
+                <li>Rond ○ = cocher ; re-touche la case verte pour remettre la tâche en cours.</li>
+              </ol>
+            </Groupe>
+          </>
+        )}
+
+        {onglet === 'budget' && (
+          <>
+            <Groupe titre="Mon budget">
+              <div class="ligne-reglage">
+                <span>{budget ? (budget.mode === 'jour' ? 'Par jour' : 'Pour le mois') : 'Pas encore fixé'}</span>
+                <b>{budget ? `${Number(budget.montant).toLocaleString('fr-FR')} DA` : '—'}</b>
+              </div>
+              <button class="btn-principal" onClick={() => { onFermer(); ouvrir('budget') }}>💰 Changer mon budget</button>
+            </Groupe>
+            <p class="aide">Par jour, ou pour tout le mois (divisé par le nombre de jours). Ça s'affiche dans « Tu peux dépenser aujourd'hui ». Les 5 premiers jours du mois, l'appli te propose de le garder ou de le changer.</p>
+          </>
+        )}
+
+        {onglet === 'sommeil' && (
+          <>
+            <Groupe titre="Détection">
+              {natif ? <BoutonAccesSommeil /> : <p class="aide">Disponible dans l'appli installée.</p>}
+            </Groupe>
+            <Groupe titre="Mes nuits">
+              <button class="ligne-reglage bouton" onClick={() => { onFermer(); ouvrir('sommeil') }}><span>😴 Voir mes 14 dernières nuits</span><span class="fleche">›</span></button>
+            </Groupe>
+            <p class="aide">L'appli devine tes heures de sommeil avec l'écran du téléphone (la plus longue période éteinte de la nuit). Il faut lui donner l'« accès aux données d'utilisation » une fois. Chaque 1er du mois, Claude t'écrit un rapport avec des conseils.</p>
+          </>
+        )}
+
+        {onglet === 'apparence' && (
+          <Groupe titre="Thème">
+            <Puces options={[{ id: 'auto', label: '📱 Comme le téléphone' }, { id: 'clair', label: '☀️ Clair' }, { id: 'sombre', label: '🌙 Sombre' }]} valeur={theme.choix} onChoix={theme.setChoix} />
+          </Groupe>
+        )}
+
+        {onglet === 'compte' && (
+          <>
+            <Groupe titre="Synchronisation">
+              <p class="aide">{DEMO ? 'Aperçu : données d’exemple, rien n’est enregistré en ligne.' : infos.enLigne ? `✅ Synchronisé${infos.synchro ? ' à ' + infos.synchro.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}` : `⚠️ Hors ligne — tes changements partiront dès le retour du réseau.`}</p>
+              {!DEMO && <button class="btn-secondaire" onClick={() => synchroniser()}>Synchroniser maintenant</button>}
+            </Groupe>
+            <Groupe titre="Version">
+              <div class="ligne-reglage"><span>Mon Carnet</span><b>{VERSION}</b></div>
+              {maj && <button class="btn-principal" onClick={() => installerMiseAJour().catch((e) => alert(e.message))}>⬇️ Installer la version {maj.version}</button>}
+            </Groupe>
+            {!DEMO && (
+              <button class="lien danger" onClick={async () => { if (demander('Se déconnecter ?')) { await supabase.auth.signOut(); viderCache(); location.reload() } }}>Se déconnecter</button>
+            )}
+          </>
+        )}
       </div>
-      {natif && <button class="btn-secondaire" onClick={() => notificationTest()}>Envoyer une notification test (dans 5 s)</button>}
-      <p class="aide">Prochains rappels :</p>
-      {prochaines.map((n) => <div class="carte petite" key={n.id}><b>{n.at.toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b> — {n.title}<br /><small class="gris">{n.body}</small></div>)}
-      {!prochaines.length && <p class="aide">Aucun rappel prévu.</p>}
-
-      <h3>Budget de dépenses</h3>
-      <p class="aide">Fixe combien tu veux dépenser : par jour, ou pour tout le mois (divisé par le nombre de jours). Ça s'affiche dans « Tu peux dépenser aujourd'hui ».</p>
-      <button class="btn-secondaire" onClick={() => { onFermer(); ouvrir('budget') }}>💰 Changer mon budget</button>
-
-      <h3>Sommeil</h3>
-      <p class="aide">L'appli devine tes heures de sommeil avec l'écran du téléphone (la plus longue période éteinte de la nuit). Il faut lui donner l'« accès aux données d'utilisation » une fois. Chaque 1er du mois, Claude t'écrit un rapport avec des conseils.</p>
-      {natif && <BoutonAccesSommeil />}
-
-      <h3>Widget</h3>
-      <ReglagesWidget taches={getEtat().taches} />
-      <p class="aide">Pour l'ajouter : reste appuyé sur un espace vide de l'écran d'accueil → <b>Widgets</b> → <b>Mon Carnet</b>, puis choisis <b>Agenda (grand)</b>, <b>(une ligne)</b> ou <b>(carré)</b>. Pour changer sa taille : reste appuyé dessus et tire les poignées. Touche le rond ○ pour cocher ; re-touche la case verte pour remettre la tâche en cours.</p>
-
-      <h3>Synchronisation</h3>
-      <p class="aide">{DEMO ? 'Aperçu : données d’exemple, rien n’est enregistré en ligne.' : infos.enLigne ? `✅ Synchronisé${infos.synchro ? ' à ' + infos.synchro.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}` : `⚠️ Hors ligne — tes changements partiront dès le retour du réseau.`}</p>
-      {!DEMO && <button class="btn-secondaire" onClick={() => synchroniser()}>Synchroniser maintenant</button>}
-
-      <h3>Version</h3>
-      <p class="aide">Mon Carnet {VERSION}</p>
-      {maj && <button class="btn-principal" onClick={() => installerMiseAJour().catch((e) => alert(e.message))}>⬇️ Installer la version {maj.version}</button>}
-
-      {!DEMO && (
-        <button class="lien danger" onClick={async () => { if (demander('Se déconnecter ?')) { await supabase.auth.signOut(); viderCache(); location.reload() } }}>Se déconnecter</button>
-      )}
     </Feuille>
   )
 }
@@ -222,6 +319,23 @@ function App() {
     window.__minuterieMontant = setTimeout(() => setMontantVisible(false), 10000)
   }
   const theme = useTheme()
+
+  // Touche « retour » du téléphone : ferme d'abord la feuille ouverte (réglages, formulaire…),
+  // puis l'écran plein (bilan), puis revient sur « Aujourd'hui », et enfin met l'appli en arrière-plan.
+  const nav = useRef({})
+  nav.current = { ecran, onglet }
+  useEffect(() => {
+    const retour = () => {
+      if (retourPile()) return
+      if (nav.current.ecran) return setEcran(null)
+      if (nav.current.onglet !== 'aujourdhui') return setOnglet('aujourdhui')
+      if (natif) AppCapacitor.minimizeApp()
+    }
+    const clavier = (e) => { if (e.key === 'Escape') retour() } // dans l'aperçu : touche Échap
+    window.addEventListener('keydown', clavier)
+    const abo = natif ? AppCapacitor.addListener('backButton', retour) : null
+    return () => { window.removeEventListener('keydown', clavier); abo?.then((a) => a.remove()) }
+  }, [])
   const totalAnime = useCompteur(total(data.mouvements.filter((m) => !m.supprime)))
 
   useEffect(() => {
@@ -335,7 +449,7 @@ function App() {
       {feuille?.type === 'sommeil' && <FeuilleSommeil sommeil={data.sommeil || []} onFermer={fermer} />}
       {feuille?.type === 'rapport' && <FeuilleRapport rapport={feuille.data} rapports={data.rapports || []} onFermer={fermer} />}
       {propositions && <Propositions onFermer={() => setPropositions(false)} aller={(o) => { setPropositions(false); setEcran(null); setOnglet(o) }} />}
-      {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} theme={theme} ouvrir={ouvrir} />}
+      {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} theme={theme} ouvrir={ouvrir} data={data} />}
 
       {message && (
         <div class={`toast ${message.photo ? 'avec-action' : ''}`}>

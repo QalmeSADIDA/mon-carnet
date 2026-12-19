@@ -166,6 +166,12 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - 3e dhikr « سُبْحَانَ اللَّهِ » (`dhikr_subhan`). Les dhikr du mode caché sont maintenant une **liste qui défile** (`widget_liste_dhikr`,
   `WidgetService` avec l'extra « liste » = « dhikr » → `vuesDhikr()`, mise en page `widget_item_dhikr[_police]`, clic = modèle + fill-in « quoi »).
 
+## Mise à jour 1.16 (19/12/2026, PAS encore envoyée)
+- **Touche retour du téléphone** : pile `useRetour` / `retourPile()` dans `src/ui.jsx` (chaque `Feuille` s'y inscrit). Ordre : feuille du dessus → écran plein (bilan)
+  → onglet Aujourd'hui → appli en arrière-plan (`App.minimizeApp`). Écouteur `backButton` dans `App` (`main.jsx`) ; Échap dans l'aperçu.
+- **Réglages en 6 onglets** (feuille plein écran, `Feuille plein entete={…}`) : 🔔 Rappels · 🧩 Widget · 💰 Budget · 😴 Sommeil · 🎨 Apparence · 👤 Compte.
+  Blocs titrés façon Android (`Groupe`, `.ligne-reglage`). Dernier onglet ouvert gardé (`localStorage reglages_onglet`).
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)
