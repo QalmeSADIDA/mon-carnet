@@ -164,6 +164,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir }) {
         <div>{batterie ? '✅' : '⚠️'} Mon Carnet n'est pas endormi par la batterie</div>
         {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
         <p class="aide"><b>OnePlus — très important :</b> Paramètres du téléphone → <b>Applications</b> → <b>Démarrage automatique</b> → active <b>Mon Carnet</b>. Sans ça, OnePlus empêche l'appli de se réveiller pour afficher un rappel quand le téléphone est verrouillé.</p>
+        <p class="aide"><b>Astuce des applis de rappels (TickTick, Daylio…) :</b> ouvre Mon Carnet, appuie sur le bouton des applis récentes, puis <b>verrouille</b> sa carte (🔒, ou fais-la glisser vers le bas). OnePlus ne la fermera plus, même avec « Tout effacer ».</p>
         <p class="aide">Vérifie aussi, dans les réglages de l'appli : <b>Batterie</b> → <b>« Autoriser l'activité en arrière-plan »</b> activé, et <b>Notifications</b> → <b>« Écran de verrouillage »</b> coché.</p>
         {natif && <button class="btn-secondaire" onClick={reglagesAppli}>Ouvrir les réglages de l'appli</button>}
         {natif && <button class="btn-secondaire" onClick={() => { notificationTest(60); setTestLance(true) }}>{testLance ? '⏳ Verrouille ton téléphone maintenant… (1 min)' : 'Tester téléphone verrouillé (dans 1 min)'}</button>}
