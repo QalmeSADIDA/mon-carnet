@@ -172,6 +172,13 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - **Réglages en 6 onglets** (feuille plein écran, `Feuille plein entete={…}`) : 🔔 Rappels · 🧩 Widget · 💰 Budget · 😴 Sommeil · 🎨 Apparence · 👤 Compte.
   Blocs titrés façon Android (`Groupe`, `.ligne-reglage`). Dernier onglet ouvert gardé (`localStorage reglages_onglet`).
 
+## À FAIRE à partir du mercredi 23/12/2026 (demande du 19/12 ; Mahmoud a demandé d'attendre après mardi pour son quota Claude de la semaine)
+- Onglet **Historique** : une partie à part « 📿 Dhikr » avec un petit tableau mensuel : une ligne par jour, colonnes سُبْحَانَ اللَّهِ / اللَّهُ أَكْبَرُ / أَسْتَغْفِرُ اللَّهَ,
+  **total par mois**, **jours sans rien en rouge**.
+- Attention : aujourd'hui les compteurs du widget sont remis à zéro chaque jour sans garder le passé (`dhikr_jour`). Il faudra garder l'historique
+  (table Supabase `dhikr` : date, akbar, istighfar, subhan ; envoyée à l'ouverture / au retour, comme le sommeil). Les jours avant cette mise à jour ne pourront pas être retrouvés.
+- Montrer d'abord dans l'aperçu, puis attendre son « vasy fais la mise à jour ».
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)
