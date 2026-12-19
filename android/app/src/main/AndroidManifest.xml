@@ -54,6 +54,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Rappels en « mode réveil » : affiche les rappels, et les remet après un redémarrage ou une mise à jour -->
+        <receiver
+            android:name=".RappelsNatifs"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Widget « Tâches du jour » -->
         <receiver
             android:name=".WidgetTaches"

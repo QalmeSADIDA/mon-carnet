@@ -241,7 +241,13 @@ function App() {
 
   useEffect(() => {
     surveillerVerrou(() => setVerrouille(true), () => synchroniser().then(auRetour))
-    surLienWidget(() => { setEcran(null); setOnglet('aujourdhui'); setFeuille({ type: 'menu' }) })
+    // Liens : bouton ＋ du widget, ou toucher un rappel (mode réveil)
+    surLienWidget((cible) => {
+      if (cible === 'ajouter') { setEcran(null); setOnglet('aujourdhui'); setFeuille({ type: 'menu' }) }
+      else if (cible === 'bilan') setEcran('bilan')
+      else if (cible === 'salaire') { setOnglet('argent'); setFeuille({ type: 'revenu', data: 'salaire' }) }
+      else { setEcran(null); setOnglet('aujourdhui') }
+    })
     if (natif) { batterieLibre().then(setBatterieOk); AppCapacitor.addListener('resume', () => batterieLibre().then(setBatterieOk)) }
     surClicNotification((cible) => {
       if (cible === 'bilan') setEcran('bilan')

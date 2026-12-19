@@ -19,7 +19,12 @@ const jourLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}
 // Bouton ＋ du widget : il ouvre le lien « dz.mahmoud.moncarnet://ajouter »
 export async function surLienWidget(cb) {
   if (!natif) return
-  const traiter = (url) => { if (url && url.includes('ajouter')) cb('ajouter') }
+  // dz.mahmoud.moncarnet://ajouter (bouton ＋ du widget) ou dz.mahmoud.moncarnet://ecran/bilan (toucher un rappel)
+  const traiter = (url) => {
+    if (!url) return
+    if (url.includes('ajouter')) cb('ajouter')
+    else if (url.includes('ecran/')) cb(url.split('ecran/')[1].split(/[?#]/)[0])
+  }
   try { const r = await AppCap.getLaunchUrl(); traiter(r?.url) } catch {}
   AppCap.addListener('appUrlOpen', (e) => traiter(e.url))
 }

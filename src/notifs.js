@@ -5,11 +5,13 @@
 //  - 1 h avant (ou 15/30/120 min) pour une tâche avec heure
 //  - le 1er du mois : « saisis ton salaire »
 //  - jamais de montant dans le texte d'une notification
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { today, addDays, parse } from './logic.js'
 
 export const natif = Capacitor.isNativePlatform()
+// Rappels en « mode réveil » (Android natif : RappelsNatifs.java) — bien plus fiables téléphone verrouillé
+const Natif = registerPlugin('CarnetNatif')
 const CANAL = 'rappels'
 const JOURS_PLANIFIES = 14
 const ID_TEST = 9999
@@ -88,14 +90,23 @@ export async function planifierNotifications(etat) {
       await LocalNotifications.createChannel({ id: CANAL, name: 'Rappels du Carnet', description: 'Bilan du soir, rappels du matin, rendez-vous', importance: 5, visibility: 1, vibration: true })
       canalCree = true
     }
-    // On remplace les rappels prévus, sans toucher au test (id 9999) qui doit pouvoir sonner téléphone verrouillé
-    const enAttente = (await LocalNotifications.getPending()).notifications.filter((n) => n.id !== ID_TEST)
-    if (enAttente.length) await LocalNotifications.cancel({ notifications: enAttente.map((n) => ({ id: n.id })) })
     const liste = calculerNotifications(etat)
-    if (liste.length) {
-      await LocalNotifications.schedule({
-        notifications: liste.map((n) => ({ id: n.id, title: n.title, body: n.body, channelId: CANAL, extra: n.extra, smallIcon: 'ic_stat_carnet', schedule: { at: n.at, allowWhileIdle: true } })),
-      })
+    try {
+      // Mode réveil : chaque rappel est une alarme comme celles de l'Horloge (remplace toute la liste précédente)
+      await Natif.programmerRappels({ rappels: liste.map((n) => ({ id: n.id, at: n.at.getTime(), titre: n.title, texte: n.body, ecran: n.extra?.ecran || 'aujourdhui' })) })
+      // Nettoyer les anciens rappels programmés par l'extension (versions précédentes), pour éviter les doublons
+      const anciens = (await LocalNotifications.getPending()).notifications
+      if (anciens.length) await LocalNotifications.cancel({ notifications: anciens.map((n) => ({ id: n.id })) })
+    } catch (e) {
+      // Repli : ancienne méthode
+      console.warn('Mode réveil indisponible :', e)
+      const enAttente = (await LocalNotifications.getPending()).notifications.filter((n) => n.id !== ID_TEST)
+      if (enAttente.length) await LocalNotifications.cancel({ notifications: enAttente.map((n) => ({ id: n.id })) })
+      if (liste.length) {
+        await LocalNotifications.schedule({
+          notifications: liste.map((n) => ({ id: n.id, title: n.title, body: n.body, channelId: CANAL, extra: n.extra, smallIcon: 'ic_stat_carnet', schedule: { at: n.at, allowWhileIdle: true } })),
+        })
+      }
     }
     return liste
   } catch (e) {
@@ -115,6 +126,7 @@ export async function autoriserAlarmesExactes() {
 
 export async function notificationTest(secondes = 5) {
   if (!natif) return
+  try { await Natif.testRappel({ secondes }); return } catch {} // mode réveil ; sinon ancienne méthode
   await LocalNotifications.schedule({ notifications: [{ id: ID_TEST, title: '✅ Test Mon Carnet', body: secondes > 30 ? 'Les rappels arrivent aussi téléphone verrouillé.' : 'Les notifications fonctionnent.', channelId: CANAL, smallIcon: 'ic_stat_carnet', schedule: { at: new Date(Date.now() + secondes * 1000), allowWhileIdle: true } }] })
 }
 

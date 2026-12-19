@@ -158,6 +158,11 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - **Rappels** : `planifierNotifications` n'annule plus le test (id 9999) ; récepteur `LocalNotificationRestoreReceiver` aussi déclenché par
   `MY_PACKAGE_REPLACED` (une mise à jour efface les alarmes) ; Réglages : consigne OnePlus « Démarrage automatique » (cause n°1 quand le téléphone est verrouillé :
   ColorOS/OxygenOS bloque le réveil de l'appli fermée par l'alarme).
+- **Rappels en « mode réveil »** (test de Mahmoud : même le test 5 s n'arrive pas téléphone verrouillé → OnePlus gèle l'appli ; les applis de rappels
+  fiables utilisent `setAlarmClock`) : `RappelsNatifs.java` programme chaque rappel avec `AlarmManager.setAlarmClock` et affiche lui-même la notification
+  (canal « rappels », contenu = lien `dz.mahmoud.moncarnet://ecran/<ecran>` géré par `surLienWidget`) ; liste gardée dans `rappels_natifs`, remise après
+  redémarrage / mise à jour. JS : `planifierNotifications` → `CarnetNatif.programmerRappels` (repli sur @capacitor/local-notifications) ; test → `testRappel`.
+  Effet visible : l'icône de réveil et l'heure du prochain rappel peuvent apparaître dans la barre du haut.
 - 3e dhikr « سُبْحَانَ اللَّهِ » (`dhikr_subhan`). Les dhikr du mode caché sont maintenant une **liste qui défile** (`widget_liste_dhikr`,
   `WidgetService` avec l'extra « liste » = « dhikr » → `vuesDhikr()`, mise en page `widget_item_dhikr[_police]`, clic = modèle + fill-in « quoi »).
 

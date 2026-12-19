@@ -153,4 +153,28 @@ public class CarnetNatifPlugin extends Plugin {
         r.put("fin", fin);
         call.resolve(r);
     }
+
+    // ---------- Rappels en « mode réveil » (voir RappelsNatifs) ----------
+
+    @PluginMethod
+    public void programmerRappels(PluginCall call) {
+        org.json.JSONArray rappels = call.getArray("rappels");
+        RappelsNatifs.programmer(getContext(), rappels == null ? new org.json.JSONArray() : rappels);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void testRappel(PluginCall call) {
+        int secondes = call.getInt("secondes", 60);
+        try {
+            org.json.JSONObject r = new org.json.JSONObject();
+            r.put("id", 9999);
+            r.put("at", System.currentTimeMillis() + secondes * 1000L);
+            r.put("titre", "✅ Test Mon Carnet");
+            r.put("texte", secondes > 30 ? "Les rappels arrivent aussi téléphone verrouillé." : "Les notifications fonctionnent.");
+            r.put("ecran", "aujourdhui");
+            RappelsNatifs.armer(getContext(), r);
+        } catch (org.json.JSONException ignore) { }
+        call.resolve();
+    }
 }
