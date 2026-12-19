@@ -155,6 +155,9 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 ## Correctif 1.15 (18/12/2026, PAS encore envoyé — « pour la prochaine mise à jour »)
 - Transparence : seul le cadre devient transparent. La couleur de l'écriture ne dépend plus du pourcentage d'opacité (avant : texte clair sous 55 %,
   ce qui donnait l'impression que l'écriture devenait transparente), seulement de la couleur du fond choisie.
+- **Rappels** : `planifierNotifications` n'annule plus le test (id 9999) ; récepteur `LocalNotificationRestoreReceiver` aussi déclenché par
+  `MY_PACKAGE_REPLACED` (une mise à jour efface les alarmes) ; Réglages : consigne OnePlus « Démarrage automatique » (cause n°1 quand le téléphone est verrouillé :
+  ColorOS/OxygenOS bloque le réveil de l'appli fermée par l'alarme).
 - 3e dhikr « سُبْحَانَ اللَّهِ » (`dhikr_subhan`). Les dhikr du mode caché sont maintenant une **liste qui défile** (`widget_liste_dhikr`,
   `WidgetService` avec l'extra « liste » = « dhikr » → `vuesDhikr()`, mise en page `widget_item_dhikr[_police]`, clic = modèle + fill-in « quoi »).
 

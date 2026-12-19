@@ -163,7 +163,8 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir }) {
         <div>{alarmes === 'granted' ? '✅' : '⚠️'} Rappels à l'heure exacte</div>
         <div>{batterie ? '✅' : '⚠️'} Mon Carnet n'est pas endormi par la batterie</div>
         {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
-        <p class="aide">OnePlus : si un rappel n'arrive toujours pas, ouvre les réglages de l'appli → <b>Batterie</b> → active <b>« Autoriser l'activité en arrière-plan »</b> ; puis <b>Notifications</b> → laisse <b>« Écran de verrouillage »</b> activé.</p>
+        <p class="aide"><b>OnePlus — très important :</b> Paramètres du téléphone → <b>Applications</b> → <b>Démarrage automatique</b> → active <b>Mon Carnet</b>. Sans ça, OnePlus empêche l'appli de se réveiller pour afficher un rappel quand le téléphone est verrouillé.</p>
+        <p class="aide">Vérifie aussi, dans les réglages de l'appli : <b>Batterie</b> → <b>« Autoriser l'activité en arrière-plan »</b> activé, et <b>Notifications</b> → <b>« Écran de verrouillage »</b> coché.</p>
         {natif && <button class="btn-secondaire" onClick={reglagesAppli}>Ouvrir les réglages de l'appli</button>}
         {natif && <button class="btn-secondaire" onClick={() => { notificationTest(60); setTestLance(true) }}>{testLance ? '⏳ Verrouille ton téléphone maintenant… (1 min)' : 'Tester téléphone verrouillé (dans 1 min)'}</button>}
       </div>

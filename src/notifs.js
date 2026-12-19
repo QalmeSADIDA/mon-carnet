@@ -12,6 +12,7 @@ import { today, addDays, parse } from './logic.js'
 export const natif = Capacitor.isNativePlatform()
 const CANAL = 'rappels'
 const JOURS_PLANIFIES = 14
+const ID_TEST = 9999
 
 function aLHeure(dateIso, h, m) { const d = parse(dateIso); d.setHours(h, m, 0, 0); return d }
 const liste = (titres, max = 3) => titres.slice(0, max).join(', ') + (titres.length > max ? `… (+${titres.length - max})` : '')
@@ -87,8 +88,9 @@ export async function planifierNotifications(etat) {
       await LocalNotifications.createChannel({ id: CANAL, name: 'Rappels du Carnet', description: 'Bilan du soir, rappels du matin, rendez-vous', importance: 5, visibility: 1, vibration: true })
       canalCree = true
     }
-    const enAttente = await LocalNotifications.getPending()
-    if (enAttente.notifications.length) await LocalNotifications.cancel({ notifications: enAttente.notifications.map((n) => ({ id: n.id })) })
+    // On remplace les rappels prévus, sans toucher au test (id 9999) qui doit pouvoir sonner téléphone verrouillé
+    const enAttente = (await LocalNotifications.getPending()).notifications.filter((n) => n.id !== ID_TEST)
+    if (enAttente.length) await LocalNotifications.cancel({ notifications: enAttente.map((n) => ({ id: n.id })) })
     const liste = calculerNotifications(etat)
     if (liste.length) {
       await LocalNotifications.schedule({
@@ -113,7 +115,7 @@ export async function autoriserAlarmesExactes() {
 
 export async function notificationTest(secondes = 5) {
   if (!natif) return
-  await LocalNotifications.schedule({ notifications: [{ id: 9999, title: '✅ Test Mon Carnet', body: secondes > 30 ? 'Les rappels arrivent aussi téléphone verrouillé.' : 'Les notifications fonctionnent.', channelId: CANAL, smallIcon: 'ic_stat_carnet', schedule: { at: new Date(Date.now() + secondes * 1000), allowWhileIdle: true } }] })
+  await LocalNotifications.schedule({ notifications: [{ id: ID_TEST, title: '✅ Test Mon Carnet', body: secondes > 30 ? 'Les rappels arrivent aussi téléphone verrouillé.' : 'Les notifications fonctionnent.', channelId: CANAL, smallIcon: 'ic_stat_carnet', schedule: { at: new Date(Date.now() + secondes * 1000), allowWhileIdle: true } }] })
 }
 
 export function surClicNotification(cb) {

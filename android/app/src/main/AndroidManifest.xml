@@ -43,6 +43,17 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- Après une mise à jour de l'appli, Android efface les rappels programmés : on les remet tout de suite
+             (même récepteur que celui du redémarrage du téléphone, fourni par @capacitor/local-notifications) -->
+        <receiver
+            android:name="com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Widget « Tâches du jour » -->
         <receiver
             android:name=".WidgetTaches"
