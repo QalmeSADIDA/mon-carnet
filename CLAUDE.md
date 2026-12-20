@@ -185,9 +185,8 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
   ex. `rappels_son`, avec `setSound(son, AudioAttributes USAGE_ALARM)` : le flux « alarme » sonne même téléphone en silencieux / vibreur
   (sauf si « Ne pas déranger » bloque aussi les alarmes). Son court et doux (pas une sonnerie de réveil qui boucle). Proposer un interrupteur dans Réglages → Rappels.
 - **Choix du son (demande du 20/12)** : Mahmoud aime les sons de notification Sony (peut-être iPhone). Ne PAS copier les sons Sony / Apple (droits d'auteur).
-  À la place : (1) 5-6 sons originaux fabriqués par Claude dans ce style (courts, cristallins, type carillon / marimba / « pop »), à écouter dans l'aperçu ;
-  (2) bouton « Choisir un son du téléphone » (sélecteur Android `RingtoneManager.ACTION_RINGTONE_PICKER`, TYPE_NOTIFICATION) : il peut y mettre un son
-  qu'il a lui-même sur son téléphone. Son choisi gardé dans les Preferences ; changer de son = recréer le canal (nouvel id) car Android fige le son d'un canal.
+  **Choix de Mahmoud : option 1** = 5-6 sons originaux fabriqués par Claude dans ce style (courts, cristallins, type carillon / marimba / « pop »),
+  fichiers dans `res/raw/`, à écouter d'abord dans l'aperçu ; il choisit dans Réglages → Rappels (pas de sélecteur des sons du téléphone). Son choisi gardé dans les Preferences ; changer de son = recréer le canal (nouvel id) car Android fige le son d'un canal.
 - Montrer d'abord dans l'aperçu, puis attendre son « vasy fais la mise à jour ».
 
 ## Version 2 (prévue environ un mois après l'installation)
