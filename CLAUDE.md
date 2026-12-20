@@ -178,9 +178,12 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - Attention : aujourd'hui les compteurs du widget sont remis à zéro chaque jour sans garder le passé (`dhikr_jour`). Il faudra garder l'historique
   (table Supabase `dhikr` : date, akbar, istighfar, subhan ; envoyée à l'ouverture / au retour, comme le sommeil). Les jours avant cette mise à jour ne pourront pas être retrouvés.
 - **Relance toutes les 2 heures (demande du 20/12)** : pour les tâches prévues **le jour même** et pas encore faites, une notification toutes les 2 h
-  pendant la journée (proposition : 9 h, 11 h, 13 h, 15 h, 17 h, 19 h ; le bilan de 21 h reste), une notif groupée si plusieurs tâches. Arrêt dès que la tâche est faite.
+  pendant la journée, **à 9 h, 11 h, 13 h et 15 h seulement** (choix de Mahmoud le 20/12 ; le bilan de 21 h reste), une notif groupée si plusieurs tâches. Arrêt dès que la tâche est faite.
   Les tâches en retard (jours d'avant) et à venir : rien ne change. Le soir, une tâche non faite reste comme aujourd'hui (en retard).
   À faire dans `calculerNotifications` (`src/notifs.js`), via les rappels en mode réveil ; pas de rappel déjà passé ; re-planifier à chaque coche.
+- **Son même en mode silencieux (demande du 20/12)** : les rappels sonnent comme une alarme. Nouveau canal (le son d'un canal existant ne peut plus changer),
+  ex. `rappels_son`, avec `setSound(son, AudioAttributes USAGE_ALARM)` : le flux « alarme » sonne même téléphone en silencieux / vibreur
+  (sauf si « Ne pas déranger » bloque aussi les alarmes). Son court et doux (pas une sonnerie de réveil qui boucle). Proposer un interrupteur dans Réglages → Rappels.
 - Montrer d'abord dans l'aperçu, puis attendre son « vasy fais la mise à jour ».
 
 ## Version 2 (prévue environ un mois après l'installation)
