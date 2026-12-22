@@ -1,6 +1,8 @@
 // Les feuilles de saisie : tâche, report, dépense, revenu, engagement.
 import { useState } from 'preact/hooks'
-import { Feuille, Puces, Pave, Montant, ChoixDate, vibre, demander } from './ui.jsx'
+import { CircleCheck, Minus, Plus, Handshake, Pencil, Trash2, Send, Check, CalendarDays } from 'lucide-preact'
+import { Feuille, Puces, Segments, TitreSection, Pave, Montant, ChoixDate, vibre, demander } from './ui.jsx'
+import { Rond, iconeCat, iconeRevenu, iconeSens, tonSens } from './icones.jsx'
 import { CATEGORIES, GROUPES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, rev, depensesFavorites, categoriesFrequentes, signe } from './logic.js'
 import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut, enregistrer, supprimer, modifierEngagement, supprimerEngagement, modifierMouvement, supprimerMouvement } from './store.js'
 import { Share } from '@capacitor/share'
@@ -18,16 +20,16 @@ const optionsDate = () => {
 
 export function MenuAjout({ onChoix, onFermer }) {
   const items = [
-    { id: 'tache', emoji: '✅', label: 'Tâche' },
-    { id: 'depense', emoji: '➖', label: 'Dépense' },
-    { id: 'revenu', emoji: '➕', label: 'Revenu' },
-    { id: 'engagement', emoji: '🤝', label: 'Engagement' },
+    { id: 'tache', icone: CircleCheck, label: 'Tâche', aide: 'Avec un rappel si tu veux', ton: 'vert' },
+    { id: 'depense', icone: Minus, label: 'Dépense', aide: "L'argent qui sort" },
+    { id: 'revenu', icone: Plus, label: 'Revenu', aide: "L'argent qui entre" },
+    { id: 'engagement', icone: Handshake, label: 'Engagement', aide: 'Dette, prêt ou promesse' },
   ]
   return (
     <Feuille titre="Ajouter" onFermer={onFermer}>
-      <div class="grille-2">
+      <div class="liste">
         {items.map((i) => (
-          <button key={i.id} class="gros-bouton" onClick={() => onChoix(i.id)}><span class="emoji-xl">{i.emoji}</span>{i.label}</button>
+          <button key={i.id} class="ligne" onClick={() => onChoix(i.id)}><Rond de={i.icone} ton={i.ton} /><span class="ligne-texte"><span class="ligne-titre">{i.label}</span><small>{i.aide}</small></span></button>
         ))}
       </div>
     </Feuille>
@@ -69,14 +71,14 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
   }
 
   return (
-    <Feuille titre={initial ? '✏️ Modifier la tâche' : 'Nouvelle tâche'} onFermer={onFermer}>
+    <Feuille titre={initial ? 'Modifier la tâche' : 'Nouvelle tâche'} onFermer={onFermer}>
       <input class="champ grand" placeholder="Quoi ?" value={titre} onInput={(e) => setTitre(e.currentTarget.value)} autoFocus={!initial} />
 
       <h3>Quand ?</h3>
       <ChoixDate valeur={date} onChoix={setDate} options={optionsDate()} />
 
       <h3>Heure</h3>
-      <Puces options={[{ id: false, label: 'Sans heure' }, { id: true, label: '🕘 À une heure précise' }]} valeur={avecHeure} onChoix={setAvecHeure} />
+      <Segments options={[{ id: false, label: 'Sans heure' }, { id: true, label: 'À une heure précise' }]} valeur={avecHeure} onChoix={setAvecHeure} />
       {avecHeure && (
         <>
           <input type="time" class="champ" value={heure} onInput={(e) => setHeure(e.currentTarget.value)} />
@@ -85,8 +87,8 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
         </>
       )}
 
-      <h3>🔁 Répéter</h3>
-      <Puces options={[{ id: false, label: 'Une seule fois' }, { id: true, label: '🔁 Répéter' }]} valeur={repete} onChoix={setRepete} />
+      <h3>Répéter</h3>
+      <Segments options={[{ id: false, label: 'Une seule fois' }, { id: true, label: 'Répéter' }]} valeur={repete} onChoix={setRepete} />
       {repete && (
         <div class="bloc">
           <Puces
@@ -110,17 +112,17 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
         </div>
       )}
 
-      <h3>💰 Ça coûte de l'argent ?</h3>
-      <Puces options={[{ id: false, label: 'Non' }, { id: true, label: 'Oui, montant prévu' }]} valeur={avecMontant} onChoix={setAvecMontant} />
+      <h3>Ça coûte de l'argent ?</h3>
+      <Segments options={[{ id: false, label: 'Non' }, { id: true, label: 'Oui, montant prévu' }]} valeur={avecMontant} onChoix={setAvecMontant} />
       {avecMontant && (
         <div class="bloc">
           <input type="number" inputMode="numeric" class="champ" placeholder="Montant prévu (DA)" value={montant} onInput={(e) => setMontant(e.currentTarget.value)} />
-          <Puces options={CATEGORIES} valeur={categorie} onChoix={setCategorie} />
+          <Puces options={CATEGORIES.map((c) => ({ ...c, icone: iconeCat(c.id) }))} valeur={categorie} onChoix={setCategorie} />
         </div>
       )}
 
       <button class="btn-principal" disabled={!titre.trim()} onClick={valider}>{initial ? 'Enregistrer les changements' : 'Ajouter la tâche'}</button>
-      {initial && <button class="lien danger" onClick={() => { if (demander('Supprimer cette tâche ?')) { supprimer('taches', initial); onFait(`Tâche supprimée : ${initial.titre}`) } }}>🗑 Supprimer la tâche</button>}
+      {initial && <button class="lien danger" onClick={() => { if (demander('Supprimer cette tâche ?')) { supprimer('taches', initial); onFait(`Tâche supprimée : ${initial.titre}`) } }}>Supprimer la tâche</button>}
     </Feuille>
   )
 }
@@ -138,7 +140,7 @@ export function Reporter({ tache, onFermer, onFait }) {
   const [autre, setAutre] = useState('')
   const raisonFinale = raison === 'autre' ? autre.trim() : raison
   return (
-    <Feuille titre={`⏭ Reporter : ${tache.titre}`} onFermer={onFermer}>
+    <Feuille titre={`Reporter « ${tache.titre} »`} onFermer={onFermer}>
       <h3>À quand ?</h3>
       <ChoixDate valeur={date} onChoix={setDate} options={options} permettreSansDate={false} />
       <h3>Pourquoi ?</h3>
@@ -150,21 +152,23 @@ export function Reporter({ tache, onFermer, onFait }) {
   )
 }
 
+const Icone = ({ de: I, taille = 22 }) => <I size={taille} />
+
 // Grille de catégories : les plus utilisées d'abord, puis toutes, rangées par groupe
 function GrilleCategories({ actif, choisie, onChoix }) {
   const frequentes = categoriesFrequentes(getEtat().mouvements)
   const bouton = (c) => (
-    <button key={c.id} class={`cat-btn petit ${choisie === c.id ? 'suggere' : ''}`} onClick={() => onChoix(c.id)}>
-      <span class="emoji-l">{c.emoji}</span><span>{c.label}</span>
+    <button key={c.id} class={`tuile ${choisie === c.id ? 'actif' : ''}`} onClick={() => onChoix(c.id)}>
+      <Icone de={iconeCat(c.id)} /><span>{c.label}</span>
     </button>
   )
   return (
     <div class={actif ? '' : 'inactif'}>
-      {frequentes.length > 0 && (<><h4 class="titre-groupe">⭐ Les plus utilisées</h4><div class="grille-cat trois">{frequentes.map(bouton)}</div></>)}
+      {frequentes.length > 0 && (<><h4 class="titre-groupe">Les plus utilisées</h4><div class="tuiles">{frequentes.map(bouton)}</div></>)}
       {GROUPES.map((g) => (
         <div key={g.id}>
-          <h4 class="titre-groupe">{g.emoji} {g.label}</h4>
-          <div class="grille-cat trois">{CATEGORIES.filter((c) => c.groupe === g.id).map(bouton)}</div>
+          <h4 class="titre-groupe">{g.label}</h4>
+          <div class="tuiles">{CATEGORIES.filter((c) => c.groupe === g.id).map(bouton)}</div>
         </div>
       ))}
     </div>
@@ -180,7 +184,7 @@ function DateArgent({ date, setDate }) {
       <div class="puces petit">
         <button class={`puce ${date === t && !perso ? 'actif' : ''}`} onClick={() => { setPerso(false); setDate(t) }}>Aujourd'hui</button>
         <button class={`puce ${date === addDays(t, -1) && !perso ? 'actif' : ''}`} onClick={() => { setPerso(false); setDate(addDays(t, -1)) }}>Hier</button>
-        <button class={`puce ${perso || (date !== t && date !== addDays(t, -1)) ? 'actif' : ''}`} onClick={() => setPerso(true)}>📅 {date !== t && date !== addDays(t, -1) ? fmtDate(date) : 'Autre jour'}</button>
+        <button class={`puce ${perso || (date !== t && date !== addDays(t, -1)) ? 'actif' : ''}`} onClick={() => setPerso(true)}>{date !== t && date !== addDays(t, -1) ? fmtDate(date) : 'Autre jour'}</button>
       </div>
       {perso && <input type="date" class="champ" value={date} max={t} onInput={(e) => e.currentTarget.value && setDate(e.currentTarget.value)} />}
     </div>
@@ -202,16 +206,15 @@ export function Depense({ onFermer, onFait, initial, edition }) {
     onFait(`Dépense notée : ${fmtDA(montant)} · ${cat(c).label}`)
   }
   return (
-    <Feuille titre={edition ? '✏️ Modifier la dépense' : '➖ Dépense'} onFermer={onFermer}>
+    <Feuille titre={edition ? 'Modifier la dépense' : 'Dépense'} onFermer={onFermer}>
       <Montant valeur={montant} />
       {!initial && !edition && depensesFavorites(getEtat().mouvements).length > 0 && (
         <div class="favoris mini">
           {depensesFavorites(getEtat().mouvements).map((f) => (
             <button key={f.categorie + f.montant} class="favori" onClick={() => { vibre(); ajouterMouvement({ type: 'depense', montant: f.montant, categorie: f.categorie, note: f.note }); onFait(`${f.note || cat(f.categorie).label} · ${fmtDA(f.montant)} noté`) }}>
-              <span>{cat(f.categorie).emoji}</span><span><b>{f.note || cat(f.categorie).label}</b><small>{fmtDA(f.montant)}</small></span>
+              <Rond de={iconeCat(f.categorie)} /><span><b>{f.note || cat(f.categorie).label}</b><small>{fmtDA(f.montant)}</small></span>
             </button>
           ))}
-         
         </div>
       )}
       <Pave valeur={montant} onChange={setMontant} />
@@ -219,7 +222,7 @@ export function Depense({ onFermer, onFait, initial, edition }) {
       <input class="champ" placeholder="Note (facultatif) : ex. thé avec Karim" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
       <h3>{edition ? 'Catégorie' : Number(montant) ? 'Touche la catégorie pour enregistrer' : "Tape d'abord le montant"}</h3>
       <GrilleCategories actif={!!Number(montant)} choisie={categorie || initial?.categorie} onChoix={choisir} />
-      {edition && <button class="btn-principal" disabled={!Number(montant)} onClick={() => { modifierMouvement(edition, { montant: Number(montant), categorie: categorie || 'divers', date, note: note.trim() || null }); onFait('Dépense modifiée ✅') }}>Enregistrer les changements</button>}
+      {edition && <button class="btn-principal" disabled={!Number(montant)} onClick={() => { modifierMouvement(edition, { montant: Number(montant), categorie: categorie || 'divers', date, note: note.trim() || null }); onFait('Dépense modifiée') }}>Enregistrer les changements</button>}
     </Feuille>
   )
 }
@@ -232,22 +235,22 @@ export function ModifierArgent({ m, onFermer, onFait }) {
   const [categorie, setCategorie] = useState(m.categorie || 'autre')
   const titre = m.type === 'revenu' ? 'Revenu' : m.type === 'depart' ? "Argent de départ" : m.note || 'Mouvement'
   return (
-    <Feuille titre={`✏️ ${titre}`} onFermer={onFermer}>
+    <Feuille titre={`Modifier : ${titre}`} onFermer={onFermer}>
       <Montant valeur={montant} />
       <Pave valeur={montant} onChange={setMontant} />
       <DateArgent date={date} setDate={setDate} />
       <input class="champ" placeholder="Note (facultatif)" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
-      {m.type === 'revenu' && <Puces options={REVENUS} valeur={categorie} onChoix={setCategorie} />}
-      <button class="btn-principal" disabled={!Number(montant)} onClick={() => { modifierMouvement(m, { montant: Number(montant), date, note: note.trim() || null, ...(m.type === 'revenu' ? { categorie } : {}) }); onFait('Modifié ✅') }}>Enregistrer les changements</button>
+      {m.type === 'revenu' && <Puces options={REVENUS.map((r) => ({ ...r, icone: iconeRevenu(r.id) }))} valeur={categorie} onChoix={setCategorie} />}
+      <button class="btn-principal" disabled={!Number(montant)} onClick={() => { modifierMouvement(m, { montant: Number(montant), date, note: note.trim() || null, ...(m.type === 'revenu' ? { categorie } : {}) }); onFait('Modifié') }}>Enregistrer les changements</button>
     </Feuille>
   )
 }
 
-// Menu de l'appui long : ✏️ Modifier / 🗑 Supprimer
+// Menu de l'appui long : Modifier / Supprimer
 export function MenuActions({ quoi, element, onFermer, ouvrir, onFait }) {
   const libelle = quoi === 'tache' ? `« ${element.titre} »`
     : quoi === 'engagement' ? `${SENS[element.sens].court} ${element.personne}`
-    : element.type === 'depense' ? `${cat(element.categorie).emoji} ${element.note || cat(element.categorie).label} · ${fmtDA(element.montant)}`
+    : element.type === 'depense' ? `${element.note || cat(element.categorie).label} · ${fmtDA(element.montant)}`
     : `${element.note || (element.type === 'revenu' ? rev(element.categorie).label : 'Argent')} · ${fmtDA(element.montant)}`
   const modifier = () => {
     if (quoi === 'tache') ouvrir('tache', element)
@@ -261,13 +264,13 @@ export function MenuActions({ quoi, element, onFermer, ouvrir, onFait }) {
     if (quoi === 'tache') supprimer('taches', element)
     else if (quoi === 'engagement') supprimerEngagement(element)
     else supprimerMouvement(element)
-    onFait('Supprimé 🗑')
+    onFait('Supprimé')
   }
   return (
     <Feuille titre={libelle} onFermer={onFermer}>
-      <div class="menu-actions">
-        <button class="action-ligne" onClick={modifier}><span class="emoji-l">✏️</span><span><b>Modifier</b><small>Changer le texte, la date, le montant…</small></span></button>
-        <button class="action-ligne danger" onClick={effacer}><span class="emoji-l">🗑</span><span><b>Supprimer</b><small>Tu pourras encore toucher « Annuler » juste après</small></span></button>
+      <div class="liste">
+        <button class="ligne" onClick={modifier}><Rond de={Pencil} /><span class="ligne-texte"><span class="ligne-titre">Modifier</span><small>Changer le texte, la date, le montant…</small></span></button>
+        <button class="ligne danger" onClick={effacer}><Rond de={Trash2} ton="rouge" /><span class="ligne-texte"><span class="ligne-titre">Supprimer</span><small>« Annuler » reste possible juste après</small></span></button>
       </div>
     </Feuille>
   )
@@ -282,13 +285,13 @@ export function Revenu({ onFermer, onFait, typeInitial }) {
     onFait(`Revenu noté : ${fmtDA(montant)}`)
   }
   return (
-    <Feuille titre={typeInitial === 'salaire' ? '💼 Salaire du mois' : '➕ Revenu'} onFermer={onFermer}>
+    <Feuille titre={typeInitial === 'salaire' ? 'Salaire du mois' : 'Revenu'} onFermer={onFermer}>
       <Montant valeur={montant} />
       <Pave valeur={montant} onChange={setMontant} />
       <h3>{Number(montant) ? 'Touche le type pour enregistrer' : "Tape d'abord le montant"}</h3>
-      <div class={`grille-2 ${Number(montant) ? '' : 'inactif'}`}>
+      <div class={`tuiles deux ${Number(montant) ? '' : 'inactif'}`}>
         {REVENUS.map((r) => (
-          <button key={r.id} class={`gros-bouton ${typeInitial === r.id ? 'suggere' : ''}`} onClick={() => choisir(r.id)}><span class="emoji-l">{r.emoji}</span>{r.label}</button>
+          <button key={r.id} class={`tuile ${typeInitial === r.id ? 'actif' : ''}`} onClick={() => choisir(r.id)}><Icone de={iconeRevenu(r.id)} /><span>{r.label}</span></button>
         ))}
       </div>
     </Feuille>
@@ -308,10 +311,10 @@ export function NouvelEngagement({ onFermer, onFait, initial }) {
   const [bouge, setBouge] = useState(true)
   const ok = sens && personne.trim() && (sens === 'promesse' || Number(montant) > 0 || description.trim())
   return (
-    <Feuille titre={initial ? '✏️ Modifier' : '🤝 Engagement'} onFermer={onFermer}>
-      <div class="grille-3">
+    <Feuille titre={initial ? 'Modifier' : 'Engagement'} onFermer={onFermer}>
+      <div class="tuiles">
         {Object.entries(SENS).map(([id, s]) => (
-          <button key={id} class={`gros-bouton ${sens === id ? 'actif' : ''}`} onClick={() => setSens(id)}><span class="emoji-l">{s.emoji}</span>{s.label}</button>
+          <button key={id} class={`tuile ${sens === id ? 'actif' : ''}`} onClick={() => setSens(id)}><Icone de={iconeSens(id)} /><span>{s.label}</span></button>
         ))}
       </div>
       {sens && (
@@ -319,7 +322,7 @@ export function NouvelEngagement({ onFermer, onFait, initial }) {
           <input class="champ grand" placeholder={sens === 'je_dois' ? 'À qui ?' : sens === 'on_me_doit' ? 'Qui ?' : 'Qui a promis / à qui ?'} value={personne} onInput={(e) => setPersonne(e.currentTarget.value)} />
           {sens !== 'promesse' && <input type="number" inputMode="numeric" class="champ" placeholder="Montant (DA)" value={montant} onInput={(e) => setMontant(e.currentTarget.value)} />}
           <input class="champ" placeholder={sens === 'promesse' ? 'Quoi ? (ex. m’aider à déménager)' : 'Note (facultatif)'} value={description} onInput={(e) => setDescription(e.currentTarget.value)} />
-          <h3>📅 {SENS[sens].debut}</h3>
+          <h3>{SENS[sens].debut}</h3>
           <ChoixDate valeur={dateDebut} onChoix={(d) => setDateDebut(d || t)} permettreSansDate={false} options={[
             { id: 'auj', label: "Aujourd'hui", date: t },
             { id: 'hier', label: 'Hier', date: addDays(t, -1) },
@@ -340,23 +343,23 @@ export function NouvelEngagement({ onFermer, onFait, initial }) {
           )}
           <button class="btn-principal" disabled={!ok} onClick={() => {
             const champs = { sens, personne: personne.trim(), montant: Number(montant) || null, echeance, date_debut: dateDebut, description: description.trim() || null }
-            if (initial) { modifierEngagement(initial, champs); onFait('Modifié ✅') }
+            if (initial) { modifierEngagement(initial, champs); onFait('Modifié') }
             else { ajouterEngagement(champs, bouge); onFait('Engagement noté') }
           }}>{initial ? 'Enregistrer les changements' : 'Enregistrer'}</button>
-          {initial && <button class="lien danger" onClick={() => { if (demander(`Supprimer cet engagement (et l'argent qui y est lié) ?`)) { supprimerEngagement(initial); onFait('Engagement supprimé') } }}>🗑 Supprimer</button>}
+          {initial && <button class="lien danger" onClick={() => { if (demander(`Supprimer cet engagement (et l'argent qui y est lié) ?`)) { supprimerEngagement(initial); onFait('Engagement supprimé') } }}>Supprimer</button>}
         </>
       )}
     </Feuille>
   )
 }
 
-// ---------- 🆕 Proposition 6 : remboursement partiel ----------
+// ---------- Remboursement partiel ----------
 export function Partiel({ eng, onFermer, onFait }) {
   const reste = Number(eng.montant || 0) - Number(eng.rembourse || 0)
   const [montant, setMontant] = useState('')
   const ok = Number(montant) > 0 && Number(montant) <= reste
   return (
-    <Feuille titre={eng.sens === 'je_dois' ? `💸 J'ai rendu une partie à ${eng.personne}` : `💸 ${eng.personne} m'a rendu une partie`} onFermer={onFermer}>
+    <Feuille titre={eng.sens === 'je_dois' ? `Rendu à ${eng.personne}` : `Rendu par ${eng.personne}`} onFermer={onFermer}>
       <p class="aide">Pour quand la personne ne rend pas tout d'un coup. Reste à {eng.sens === 'je_dois' ? 'rendre' : 'recevoir'} : <b>{fmtDA(reste)}</b> sur {fmtDA(eng.montant)}. Tape combien a été rendu aujourd'hui :</p>
       <Montant valeur={montant} />
       <div class="puces petit">
@@ -365,12 +368,12 @@ export function Partiel({ eng, onFermer, onFait }) {
       </div>
       <Pave valeur={montant} onChange={setMontant} />
       {Number(montant) > reste && <p class="avertissement">C'est plus que ce qui reste.</p>}
-      <button class="btn-principal" disabled={!ok} onClick={() => { rembourserPartiel(eng, Number(montant)); vibre('succes'); onFait(Number(montant) >= reste ? 'Tout est rendu ✅' : `${fmtDA(montant)} notés · reste ${fmtDA(reste - Number(montant))}`) }}>Enregistrer</button>
+      <button class="btn-principal" disabled={!ok} onClick={() => { rembourserPartiel(eng, Number(montant)); vibre('succes'); onFait(Number(montant) >= reste ? 'Tout est rendu' : `${fmtDA(montant)} notés · reste ${fmtDA(reste - Number(montant))}`) }}>Enregistrer</button>
     </Feuille>
   )
 }
 
-// ---------- 🆕 Proposition 7 : fiche d'une personne + message de rappel ----------
+// ---------- Fiche d'une personne + message de rappel ----------
 export function FichePersonne({ nom, data, onFermer }) {
   const [copie, setCopie] = useState(false)
   const engs = data.engagements.filter((e) => !e.supprime && e.personne.toLowerCase() === nom.toLowerCase())
@@ -402,37 +405,42 @@ export function FichePersonne({ nom, data, onFermer }) {
     try { await navigator.clipboard.writeText(message); setCopie(true) } catch { setCopie(true) }
   }
   return (
-    <Feuille titre={`👤 ${nom}`} onFermer={onFermer}>
+    <Feuille titre={nom} onFermer={onFermer}>
       {solde === 0 && promesses.length ? (
-        <div class="carte solde-personne"><small>🤝 Promesse en cours</small><div class="titre-promesse">{promesses.map((p) => p.description || 'Promesse').join(' · ')}</div></div>
+        <div class="total clair"><span>Promesse en cours</span><b class="texte">{promesses.map((p) => p.description || 'Promesse').join(' · ')}</b></div>
       ) : (
-        <div class={`carte solde-personne ${solde > 0 ? 'vert-bord' : solde < 0 ? 'rouge-bord' : ''}`}>
-          <small>{solde > 0 ? `${nom} te doit` : solde < 0 ? `Tu dois à ${nom}` : 'Vous êtes quittes'}</small>
-          <div class="gros-chiffre">{fmtDA(Math.abs(solde))}</div>
-        </div>
+        <div class="total clair"><span>{solde > 0 ? `${nom} te doit` : solde < 0 ? `Tu dois à ${nom}` : 'Vous êtes quittes'}</span><b class={solde > 0 ? 'vert' : solde < 0 ? 'rouge' : ''}>{fmtDA(Math.abs(solde))}</b></div>
       )}
       {message && (
         <>
-          <h3>Message de rappel</h3>
+          <TitreSection>Message de rappel</TitreSection>
           <div class="message-rappel">{message}</div>
-          <button class="btn-principal" onClick={partager}>📤 Envoyer (WhatsApp, SMS…)</button>
+          <button class="btn-principal" onClick={partager}><Send size={18} /> Envoyer (WhatsApp, SMS…)</button>
           {copie && <p class="info">Message copié : colle-le dans WhatsApp.</p>}
         </>
       )}
-      <h3>Engagements</h3>
-      {engs.map((e) => (
-        <div class="carte petite eng-fiche" key={e.id}>
-          <div>{SENS[e.sens].emoji} <b>{SENS[e.sens].label}{e.montant ? ` · ${fmtDA(e.montant)}` : ''}</b> · {e.statut === 'regle' ? '✅ réglé' : 'en cours'}</div>
-          <div class="eng-dates">
-            <button class="date-pret" onClick={() => setModif(modif === e.id ? null : e.id)}>📅 {SENS[e.sens].debutCourt} {e.date_debut ? fmtDateLongue(e.date_debut) : '—'} ✏️</button>
-            {e.echeance && <span class="gris">· à rendre le {fmtDateLongue(e.echeance)}</span>}
+      <TitreSection>Engagements</TitreSection>
+      <div class="liste">
+        {engs.map((e) => (
+          <div class="ligne haute" key={e.id}>
+            <Rond de={e.statut === 'regle' ? Check : iconeSens(e.sens)} ton={e.statut === 'regle' ? 'vert' : tonSens(e.sens)} />
+            <span class="ligne-texte">
+              <span class="ligne-titre deux"><span>{SENS[e.sens].label}</span>{e.montant ? <b>{fmtDA(e.montant)}</b> : null}</span>
+              <small>{e.statut === 'regle' ? 'Réglé' : e.echeance ? `${e.sens === 'promesse' ? 'Prévu pour' : 'À rendre'} le ${fmtDateLongue(e.echeance)}` : 'En cours'}</small>
+              <button class="btn-texte" onClick={() => setModif(modif === e.id ? null : e.id)}><CalendarDays size={16} /> {SENS[e.sens].debutCourt} {e.date_debut ? fmtDateLongue(e.date_debut) : '—'}</button>
+              {modif === e.id && <input type="date" class="champ" aria-label="Changer la date" value={e.date_debut || ''} max={today()} onInput={(ev) => { if (ev.currentTarget.value) changerDateDebut(e, ev.currentTarget.value) }} />}
+            </span>
           </div>
-          {modif === e.id && <input type="date" class="champ" value={e.date_debut || ''} max={today()} onInput={(ev) => { if (ev.currentTarget.value) changerDateDebut(e, ev.currentTarget.value) }} />}
-        </div>
-      ))}
-      {historique.length > 0 && <h3>Historique</h3>}
-      {historique.map((m) => <div class="detail-ligne" key={m.id}><span>{fmtDate(m.date)} · {m.note}</span><b class={signe(m) > 0 ? 'vert' : 'rouge'}>{signe(m) > 0 ? '+' : '−'}{fmtDA(m.montant)}</b></div>)}
-     
+        ))}
+      </div>
+      {historique.length > 0 && (
+        <>
+          <TitreSection>Historique</TitreSection>
+          <div class="liste detail">
+            {historique.map((m) => <div class="detail-ligne" key={m.id}><span>{fmtDate(m.date)} · {m.note}</span><b class={signe(m) > 0 ? 'vert' : ''}>{signe(m) > 0 ? '+' : '−'}{fmtDA(m.montant)}</b></div>)}
+          </div>
+        </>
+      )}
     </Feuille>
   )
 }

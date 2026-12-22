@@ -188,6 +188,18 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - Sommeil et bilan (avant 18 h) en lignes blanches. Étiquettes « 🆕 n » et « 10 idées » retirées de l'aperçu.
 - Poussé avec [skip ci] : Mahmoud lance lui-même la fabrication sur codemagic.io (le webhook n'a pas démarré le 22/12).
 
+## Modernisation (22/12/2026) — branche `modernisation`, PAS sur `main` tant que Mahmoud n'a pas validé
+- Demande : « moderniser l'application », mais « peut-être que je demande de revenir à celle de maintenant ». **Copie d'avant : branche `avant-modernisation`**
+  (= `main` au moment du départ) ; l'aperçu habituel reste sur la version d'avant, un 2e aperçu « Mon Carnet moderne » montre la nouvelle.
+  Revenir en arrière = ne rien fusionner (ou, après fusion, remettre `src/` et `index.html` depuis `avant-modernisation`).
+- **Icônes** : `lucide-preact` à la place des emojis ; correspondances dans `src/icones.jsx` (`iconeCat`, `iconeGroupe`, `iconeRevenu`, `iconeSens`, `Rond`).
+  Les emojis de `src/logic.js` ne servent plus qu'aux notifications. Le widget Android n'est pas touché.
+- **Style** : `src/style.css` réécrit d'un seul tenant (police Inter Variable, fond crème gardé). Brique commune : `.liste` + `.ligne` (+ `.rond`, `.ligne-texte`, `.ligne-droite`).
+  Composants : `TitreSection`, `Segments`, `Puces` (`src/ui.jsx`), `TeteEcran` (`src/screens.jsx`).
+- **En-tête** couleur de la page : `SystemBars.setStyle` (Capacitor 8) met l'heure/batterie du téléphone en foncé ou clair selon le thème.
+- Engagements rangés par « Je dois / On me doit / Promesses » avec le total de chaque groupe ; les montants affichés = ce qui reste dû.
+- Textes d'aide des gestes retirés partout (Mahmoud les a fait enlever). Étapes possibles ensuite : graphiques, gestes entre onglets, couleurs du téléphone.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

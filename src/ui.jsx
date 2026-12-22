@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'preact/hooks'
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
 import { Capacitor } from '@capacitor/core'
+import { X, Delete } from 'lucide-preact'
 import { DEMO } from './config.js'
 
 // Demande de confirmation (dans l'aperçu web, les fenêtres de confirmation sont bloquées : on accepte directement)
@@ -66,7 +67,7 @@ export function Feuille({ titre, onFermer, children, plein = false, entete = nul
       <div class={`feuille ${plein ? 'plein' : ''} ${ferme ? 'ferme' : ''}`}>
         <div class="feuille-tete">
           <h2>{titre}</h2>
-          <button class="btn-rond" onClick={fermer} aria-label="Fermer">✕</button>
+          <button class="btn-icone" onClick={fermer} aria-label="Fermer"><X size={22} /></button>
         </div>
         {entete}
         <div class="feuille-corps">{children}</div>
@@ -75,20 +76,39 @@ export function Feuille({ titre, onFermer, children, plein = false, entete = nul
   )
 }
 
-export function Puces({ options, valeur, onChoix, multi = false, grand = false }) {
+// Choix en « pastilles » (o.icone : une icône Lucide facultative)
+export function Puces({ options, valeur, onChoix, multi = false, defile = false }) {
   return (
-    <div class={`puces ${grand ? 'grand' : ''}`}>
+    <div class={`puces ${defile ? 'defile' : ''}`}>
       {options.map((o) => {
         const actif = multi ? valeur?.includes(o.id) : valeur === o.id
         return (
-          <button key={o.id} class={`puce ${actif ? 'actif' : ''}`} onClick={() => onChoix(o.id)}>
-            {o.emoji && <span class="emoji">{o.emoji}</span>}
+          <button key={o.id} class={`puce ${actif ? 'actif' : ''}`} aria-pressed={actif} onClick={() => onChoix(o.id)}>
+            {o.icone && <o.icone size={18} />}
             {o.label}
           </button>
         )
       })}
     </div>
   )
+}
+
+// Choix sur une seule ligne, collé (2 à 4 options courtes)
+export function Segments({ options, valeur, onChoix }) {
+  return (
+    <div class="segments" role="tablist">
+      {options.map((o) => (
+        <button key={o.id} role="tab" aria-selected={valeur === o.id} class={valeur === o.id ? 'actif' : ''} onClick={() => { vibre(); onChoix(o.id) }}>
+          {o.icone && <o.icone size={18} />}{o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Titre d'une section, avec un petit nombre ou un montant à droite
+export function TitreSection({ children, ton = '', droite }) {
+  return <h3 class={`titre-section ${ton}`}><span>{children}</span>{droite != null && droite !== '' && <small>{droite}</small>}</h3>
 }
 
 export function Pave({ valeur, onChange }) {
@@ -102,7 +122,7 @@ export function Pave({ valeur, onChange }) {
   return (
     <div class="pave">
       {['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'].map((k) => (
-        <button key={k} class="touche" onClick={() => appui(k)}>{k}</button>
+        <button key={k} class="touche" aria-label={k === '⌫' ? 'Effacer' : k} onClick={() => appui(k)}>{k === '⌫' ? <Delete size={24} /> : k}</button>
       ))}
     </div>
   )
@@ -122,7 +142,7 @@ export function ChoixDate({ valeur, onChoix, options, permettreSansDate = true }
         {options.map((o) => (
           <button key={o.id} class={`puce ${valeur === o.date && !perso ? 'actif' : ''}`} onClick={() => { setPerso(false); onChoix(o.date) }}>{o.label}</button>
         ))}
-        <button class={`puce ${perso || estPerso ? 'actif' : ''}`} onClick={() => setPerso(true)}>📅 Choisir</button>
+        <button class={`puce ${perso || estPerso ? 'actif' : ''}`} onClick={() => setPerso(true)}>Choisir…</button>
         {permettreSansDate && <button class={`puce ${valeur === null && !perso ? 'actif' : ''}`} onClick={() => { setPerso(false); onChoix(null) }}>Sans date</button>}
       </div>
       {(perso || estPerso) && <input type="date" class="champ" value={valeur || ''} onInput={(e) => onChoix(e.currentTarget.value || null)} />}
@@ -130,21 +150,20 @@ export function ChoixDate({ valeur, onChoix, options, permettreSansDate = true }
   )
 }
 
-export function Vide({ emoji, texte }) {
-  return <div class="vide"><div class="vide-emoji">{emoji}</div><p>{texte}</p></div>
+export function Vide({ icone: Icone, texte }) {
+  return <div class="vide"><Icone size={36} /><p>{texte}</p></div>
 }
 
 export function Confettis() {
-  const pieces = ['🎉', '✨', '🟢', '⭐', '🎊', '✅']
+  const couleurs = ['#1F7A5C', '#E8A93A', '#C2413A', '#8FCDB3', '#23324A']
   return (
     <div class="confettis" aria-hidden="true">
-      {Array.from({ length: 28 }, (_, i) => (
-        <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 70}ms`, fontSize: `${16 + (i % 4) * 5}px` }}>{pieces[i % pieces.length]}</span>
+      {Array.from({ length: 34 }, (_, i) => (
+        <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 70}ms`, background: couleurs[i % couleurs.length], width: `${7 + (i % 3) * 2}px`, height: `${11 + (i % 4) * 2}px` }} />
       ))}
     </div>
   )
 }
-
 
 // Appui long (≈ 0,5 s sans bouger le doigt) → onLong(). Ignore les appuis sur les boutons.
 export function useAppuiLong(onLong, delai = 500) {

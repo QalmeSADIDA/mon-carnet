@@ -3,6 +3,7 @@
 // retour au mode caché après 10 s, liste qui défile, texte des tâches en entier.
 import { useEffect, useRef, useState } from 'preact/hooks'
 import './polices.css'
+import { Palette } from 'lucide-preact'
 import { Puces } from './ui.jsx'
 import { today, addDays, parse, JOURS_LONGS, tachesActives } from './logic.js'
 import { COULEURS_WIDGET, styleWidget, changerStyleWidget } from './natif.js'
@@ -111,22 +112,22 @@ export function ReglagesWidget({ taches }) {
     <div>
       <ApercuWidget taches={taches} style={style} />
       <p class="aide">Touche « Afficher » pour essayer : les tâches se recachent toutes seules après 10 s.</p>
-      <p class="aide">Couleur du fond :</p>
+      <h4 class="titre-groupe">Couleur du fond</h4>
       <div class="pastilles-couleur">
         {COULEURS_WIDGET.map((c) => (
           <button key={c.id} class={`pastille-couleur ${style.fond === c.id ? 'choisie' : ''}`} style={{ background: c.id }} onClick={() => changer({ fond: c.id })} aria-label={c.nom} title={c.nom} />
         ))}
         <label class={`pastille-couleur libre ${libre ? 'choisie' : ''}`} style={libre ? { background: style.fond } : {}} title="Autre couleur">
-          🎨<input type="color" value={libre ? style.fond : '#FFFFFF'} onInput={(e) => changer({ fond: e.currentTarget.value.toUpperCase() })} />
+          <Palette size={18} /><input type="color" value={libre ? style.fond : '#FFFFFF'} onInput={(e) => changer({ fond: e.currentTarget.value.toUpperCase() })} />
         </label>
       </div>
       <label class="etiquette-champ">
         Opacité du cadre : <b>{style.opacite} %</b> {style.opacite < 100 && <small>(seul le cadre devient transparent, l'écriture reste pleine)</small>}
         <input type="range" class="curseur" min="0" max="100" step="5" value={style.opacite} onInput={(e) => changer({ opacite: Number(e.currentTarget.value) })} />
       </label>
-      <p class="aide">Police du texte (date et tâches) :</p>
+      <h4 class="titre-groupe">Police du texte</h4>
       <Puces options={POLICES_TEXTE.map((p) => ({ id: p.id, label: p.label }))} valeur={style.texte || 'inter'} onChoix={(id) => changer({ texte: id })} />
-      <p class="aide">Police de l'arabe (dhikr) :</p>
+      <h4 class="titre-groupe">Police de l'arabe</h4>
       <div class="choix-arabe">
         {POLICES_ARABE.map((p) => (
           <button key={p.id} class={`puce ${(style.arabe || 'ruqaa') === p.id ? 'actif' : ''}`} onClick={() => changer({ arabe: p.id })}>

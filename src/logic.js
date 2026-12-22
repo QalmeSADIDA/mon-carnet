@@ -126,7 +126,8 @@ export function prochainWeekend(depuis = today()) {
 }
 
 // ---------- Argent ----------
-export const fmtDA = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR').replace(/ | /g, ' ')} DA`
+// Espaces insécables : « 15 000 DA » ne se coupe jamais en deux lignes
+export const fmtDA = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR').replace(/\s/g, '\u00a0')}\u00a0DA`
 export const signe = (m) => (ENTREES.includes(m.type) ? 1 : -1)
 export const total = (mouvements) => mouvements.reduce((s, m) => s + signe(m) * Number(m.montant), 0)
 

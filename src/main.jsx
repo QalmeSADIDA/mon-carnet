@@ -1,6 +1,11 @@
 // Point d'entrée de l'appli Mon Carnet.
 import { render } from 'preact'
 import { useEffect, useState, useRef } from 'preact/hooks'
+import {
+  ClipboardList, Wallet, Handshake, ChartNoAxesColumn, History, Settings, Moon, Sun, Eye, EyeOff, CloudOff, Plus, Bell, LayoutGrid, Palette,
+  User, BedDouble, Lock, Play, Check, ChevronRight, CircleCheck, CircleAlert, Download, NotebookPen, Hourglass, RefreshCw,
+} from 'lucide-preact'
+import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import './style.css'
 import { DEMO, VERSION } from './config.js'
 import { useCarnet, synchroniser, ecouterTempsReel, supabase, onChange, getEtat, viderCache, instantane, restaurer } from './store.js'
@@ -18,15 +23,16 @@ import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
 import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne, ModifierArgent, MenuActions } from './sheets.jsx'
-import { Feuille, demander, Puces, useCompteur, retourPile, vibre } from './ui.jsx'
-import { fmtDA, total, today, budgetDuMois } from './logic.js'
+import { Feuille, demander, Segments, useCompteur, retourPile, vibre } from './ui.jsx'
+import { Rond } from './icones.jsx'
+import { fmtDA, total, budgetDuMois } from './logic.js'
 
 const ONGLETS = [
-  { id: 'aujourdhui', emoji: '📋', label: "Aujourd'hui" },
-  { id: 'argent', emoji: '💰', label: 'Argent' },
-  { id: 'engagements', emoji: '🤝', label: 'Engagements' },
-  { id: 'tableau', emoji: '📊', label: 'Tableau' },
-  { id: 'historique', emoji: '🕘', label: 'Historique' },
+  { id: 'aujourdhui', icone: ClipboardList, label: "Aujourd'hui" },
+  { id: 'argent', icone: Wallet, label: 'Argent' },
+  { id: 'engagements', icone: Handshake, label: 'Engagements' },
+  { id: 'tableau', icone: ChartNoAxesColumn, label: 'Tableau' },
+  { id: 'historique', icone: History, label: 'Historique' },
 ]
 
 // ---------- Thème clair / sombre ----------
@@ -37,7 +43,9 @@ const sombreSysteme = () => window.matchMedia?.('(prefers-color-scheme: dark)').
 function appliquerTheme(choix) {
   const sombre = choix === 'sombre' || (choix === 'auto' && sombreSysteme())
   document.documentElement.dataset.theme = sombre ? 'sombre' : 'clair'
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', sombre ? '#14332A' : '#1F7A5C')
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', sombre ? '#101413' : '#F4F3EF')
+  // L'en-tête a la couleur de la page : l'heure et la batterie en haut du téléphone doivent rester lisibles
+  if (natif) SystemBars.setStyle({ style: sombre ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
   return sombre
 }
 appliquerTheme(lireTheme())
@@ -73,16 +81,16 @@ function Connexion() {
     const r = creer ? await supabase.auth.signUp({ email, password: mdp }) : await supabase.auth.signInWithPassword({ email, password: mdp })
     setAttente(false)
     if (r.error) setMsg({ err: true, t: traduire(r.error.message) })
-    else if (creer && !r.data.session) setMsg({ t: '📧 Compte créé. Ouvre le mail de confirmation reçu, touche le lien, puis reviens ici et touche « Se connecter ».' })
+    else if (creer && !r.data.session) setMsg({ t: 'Compte créé. Ouvre le mail de confirmation reçu, touche le lien, puis reviens ici et touche « Se connecter ».' })
   }
   return (
     <div class="connexion">
-      <div class="logo">📒</div>
+      <div class="logo"><NotebookPen size={34} /></div>
       <h1>Mon Carnet</h1>
       <p class="aide">Connecte-toi à ton carnet. La première fois, crée ton compte.</p>
       <input class="champ grand" type="email" placeholder="Email" value={email} onInput={(e) => setEmail(e.currentTarget.value)} autoComplete="email" />
       <input class="champ grand" type="password" placeholder="Mot de passe (8 caractères min.)" value={mdp} onInput={(e) => setMdp(e.currentTarget.value)} autoComplete="current-password" />
-      {(!email || mdp.length < 8) && <p class="aide indice">✍️ Remplis ton email et un mot de passe d'au moins 8 caractères : les boutons s'allument.</p>}
+      {(!email || mdp.length < 8) && <p class="aide indice">Remplis ton email et un mot de passe d'au moins 8 caractères : les boutons s'allument.</p>}
       {msg && <p class={msg.err ? 'avertissement' : 'info'}>{msg.t}</p>}
       <button class="btn-principal" disabled={attente || !email || mdp.length < 8} onClick={() => agir(false)}>Se connecter</button>
       <button class="btn-secondaire" disabled={attente || !email || mdp.length < 8} onClick={() => agir(true)}>Créer mon compte</button>
@@ -96,12 +104,15 @@ function Verrou({ onOuvert }) {
   useEffect(() => { essayer() }, [])
   return (
     <div class="connexion">
-      <div class="logo">🔒</div>
+      <div class="logo"><Lock size={34} /></div>
       <h1>Mon Carnet</h1>
       <button class="btn-principal" onClick={essayer}>Déverrouiller</button>
     </div>
   )
 }
+
+// Coche verte ou alerte rouge au bout d'une ligne de réglage
+const Etat = ({ ok }) => (ok ? <CircleCheck size={20} class="vert" /> : <CircleAlert size={20} class="rouge" />)
 
 function BoutonAccesSommeil() {
   const [ok, setOk] = useState(true)
@@ -110,17 +121,17 @@ function BoutonAccesSommeil() {
     const abo = AppCapacitor.addListener('resume', () => accesSommeil().then(setOk))
     return () => abo.then((a) => a.remove())
   }, [])
-  return ok ? <p class="aide">✅ Détection du sommeil activée</p> : <button class="btn-principal" onClick={demanderAccesSommeil}>Activer la détection du sommeil</button>
+  return ok ? <div class="ligne-reglage"><span>Détection activée</span><Etat ok /></div> : <button class="btn-principal" onClick={demanderAccesSommeil}>Activer la détection du sommeil</button>
 }
 
 // Onglets des réglages (ordre : le plus utilisé d'abord)
 const ONGLETS_REGLAGES = [
-  { id: 'rappels', icone: '🔔', label: 'Rappels' },
-  { id: 'widget', icone: '🧩', label: 'Widget' },
-  { id: 'budget', icone: '💰', label: 'Budget' },
-  { id: 'sommeil', icone: '😴', label: 'Sommeil' },
-  { id: 'apparence', icone: '🎨', label: 'Apparence' },
-  { id: 'compte', icone: '👤', label: 'Compte' },
+  { id: 'rappels', icone: Bell, label: 'Rappels' },
+  { id: 'widget', icone: LayoutGrid, label: 'Widget' },
+  { id: 'budget', icone: Wallet, label: 'Budget' },
+  { id: 'sommeil', icone: BedDouble, label: 'Sommeil' },
+  { id: 'apparence', icone: Palette, label: 'Apparence' },
+  { id: 'compte', icone: User, label: 'Compte' },
 ]
 
 // Choix du son des rappels : toucher = écouter et choisir
@@ -133,11 +144,11 @@ function ChoixSon() {
     <>
       {SONS.map((s) => (
         <button key={s.id} class="ligne-reglage bouton" aria-pressed={choix.son === s.id} onClick={() => { changer({ son: s.id }); ecouterSon(s.id) }}>
-          <span>▶ <b>{s.label}</b> <small class="gris">{s.detail}</small></span><span class="vert">{choix.son === s.id ? '✓' : ''}</span>
+          <span class="son"><Play size={16} /><span>{s.label}<small>{s.detail}</small></span></span>{choix.son === s.id && <Check size={20} class="vert" />}
         </button>
       ))}
       <button class="ligne-reglage bouton" role="switch" aria-checked={choix.alarme} onClick={() => changer({ alarme: !choix.alarme })}>
-        <span>Sonner même en silencieux<br /><small class="gris">Utilise le volume des alarmes</small></span>
+        <span>Sonner même en silencieux<small>Utilise le volume des alarmes</small></span>
         <span class={`interrupteur ${choix.alarme ? 'oui' : ''}`} />
       </button>
     </>
@@ -175,7 +186,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
     <div class="onglets-reglages" role="tablist">
       {ONGLETS_REGLAGES.map((o) => (
         <button key={o.id} role="tab" aria-selected={onglet === o.id} class={`onglet-reglage ${onglet === o.id ? 'actif' : ''}`} onClick={() => choisir(o.id)}>
-          <span class="icone">{o.icone}</span>
+          <o.icone size={22} />
           <span>{o.label}</span>
         </button>
       ))}
@@ -183,34 +194,34 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
   )
 
   return (
-    <Feuille titre="⚙️ Réglages" onFermer={onFermer} plein entete={barre}>
+    <Feuille titre="Réglages" onFermer={onFermer} plein entete={barre}>
       <div class="page-reglage" key={onglet}>
         {onglet === 'rappels' && (
           <>
             <Groupe titre="État">
-              <div class={`etat-rappels ${toutBon || !natif ? 'ok' : 'alerte'}`}>
-                <span class="grand-icone">{toutBon || !natif ? '✅' : '⚠️'}</span>
-                <span><b>{toutBon || !natif ? 'Les rappels sont prêts' : 'Un réglage manque'}</b><br /><small>Rappels en mode réveil, même téléphone verrouillé</small></span>
+              <div class="etat-rappels">
+                <Rond de={toutBon || !natif ? Check : CircleAlert} ton={toutBon || !natif ? 'vert' : 'rouge'} />
+                <span class="ligne-texte"><span class="ligne-titre">{toutBon || !natif ? 'Les rappels sont prêts' : 'Un réglage manque'}</span><small>Même téléphone verrouillé</small></span>
               </div>
-              <div class="ligne-reglage"><span>Rappels à l'heure exacte</span><span>{alarmes === 'granted' ? '✅' : '⚠️'}</span></div>
+              <div class="ligne-reglage"><span>Rappels à l'heure exacte</span><Etat ok={alarmes === 'granted'} /></div>
               {natif && alarmes !== 'granted' && <button class="btn-principal" onClick={async () => { await autoriserAlarmesExactes(); setAlarmes(await etatAlarmesExactes()) }}>Autoriser</button>}
-              <div class="ligne-reglage"><span>Pas endormi par la batterie</span><span>{batterie ? '✅' : '⚠️'}</span></div>
+              <div class="ligne-reglage"><span>Pas endormi par la batterie</span><Etat ok={batterie} /></div>
               {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
             </Groupe>
 
             <Groupe titre="Son des rappels"><ChoixSon /></Groupe>
 
             <Groupe titre="Tester">
-              <button class="ligne-reglage bouton" onClick={() => notificationTest()}><span>🔔 Notification dans 5 s</span><span class="fleche">›</span></button>
+              <button class="ligne-reglage bouton" onClick={() => notificationTest()}><span>Notification dans 5 s</span><ChevronRight size={20} class="chevron" /></button>
               <button class="ligne-reglage bouton" onClick={() => { notificationTest(60); setTestLance(true) }}>
-                <span>{testLance ? '⏳ Verrouille ton téléphone maintenant…' : '🔒 Téléphone verrouillé (dans 1 min)'}</span><span class="fleche">›</span>
+                <span>{testLance ? 'Verrouille ton téléphone maintenant…' : 'Téléphone verrouillé (dans 1 min)'}</span>{testLance ? <Hourglass size={18} class="chevron" /> : <ChevronRight size={20} class="chevron" />}
               </button>
             </Groupe>
 
             <Groupe titre="Prochains rappels">
               {prochaines.map((n) => (
                 <div class="ligne-reglage" key={n.id}>
-                  <span><b>{n.title}</b><br /><small class="gris">{n.body}</small></span>
+                  <span>{n.title.replace(/^[^\p{L}\p{N}]+/u, '')}<small>{n.body}</small></span>
                   <small class="heure-rappel">{n.at.toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
                 </div>
               ))}
@@ -219,7 +230,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
 
             <Groupe titre="Si un rappel n'arrive pas (OnePlus)">
               <ol class="etapes">
-                <li><b>Verrouille l'appli</b> dans les applis récentes : ouvre Mon Carnet, bouton des applis récentes, puis 🔒 sur sa carte (ou fais-la glisser vers le bas).</li>
+                <li><b>Verrouille l'appli</b> dans les applis récentes : ouvre Mon Carnet, bouton des applis récentes, puis le cadenas sur sa carte (ou fais-la glisser vers le bas).</li>
                 <li>Réglages de l'appli → <b>Batterie</b> → « Autoriser l'activité en arrière-plan ».</li>
                 <li>Réglages de l'appli → <b>Notifications</b> → « Écran de verrouillage » coché.</li>
                 <li>Si ton téléphone l'a : <b>Applications</b> → <b>Démarrage automatique</b> → Mon Carnet.</li>
@@ -252,7 +263,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
                 <span>{budget ? (budget.mode === 'jour' ? 'Par jour' : 'Pour le mois') : 'Pas encore fixé'}</span>
                 <b>{budget ? `${Number(budget.montant).toLocaleString('fr-FR')} DA` : '—'}</b>
               </div>
-              <button class="btn-principal" onClick={() => { onFermer(); ouvrir('budget') }}>💰 Changer mon budget</button>
+              <button class="btn-principal" onClick={() => { onFermer(); ouvrir('budget') }}>Changer mon budget</button>
             </Groupe>
             <p class="aide">Par jour, ou pour tout le mois (divisé par le nombre de jours). Ça s'affiche dans « Tu peux dépenser aujourd'hui ». Les 5 premiers jours du mois, l'appli te propose de le garder ou de le changer.</p>
           </>
@@ -264,7 +275,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
               {natif ? <BoutonAccesSommeil /> : <p class="aide">Disponible dans l'appli installée.</p>}
             </Groupe>
             <Groupe titre="Mes nuits">
-              <button class="ligne-reglage bouton" onClick={() => { onFermer(); ouvrir('sommeil') }}><span>😴 Voir mes 14 dernières nuits</span><span class="fleche">›</span></button>
+              <button class="ligne-reglage bouton" onClick={() => { onFermer(); ouvrir('sommeil') }}><span>Voir mes 14 dernières nuits</span><ChevronRight size={20} class="chevron" /></button>
             </Groupe>
             <p class="aide">L'appli devine tes heures de sommeil avec l'écran du téléphone (la plus longue période éteinte de la nuit). Il faut lui donner l'« accès aux données d'utilisation » une fois. Chaque 1er du mois, Claude t'écrit un rapport avec des conseils.</p>
           </>
@@ -272,19 +283,19 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
 
         {onglet === 'apparence' && (
           <Groupe titre="Thème">
-            <Puces options={[{ id: 'auto', label: '📱 Comme le téléphone' }, { id: 'clair', label: '☀️ Clair' }, { id: 'sombre', label: '🌙 Sombre' }]} valeur={theme.choix} onChoix={theme.setChoix} />
+            <Segments options={[{ id: 'auto', label: 'Téléphone' }, { id: 'clair', label: 'Clair', icone: Sun }, { id: 'sombre', label: 'Sombre', icone: Moon }]} valeur={theme.choix} onChoix={theme.setChoix} />
           </Groupe>
         )}
 
         {onglet === 'compte' && (
           <>
             <Groupe titre="Synchronisation">
-              <p class="aide">{DEMO ? 'Aperçu : données d’exemple, rien n’est enregistré en ligne.' : infos.enLigne ? `✅ Synchronisé${infos.synchro ? ' à ' + infos.synchro.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}` : `⚠️ Hors ligne — tes changements partiront dès le retour du réseau.`}</p>
-              {!DEMO && <button class="btn-secondaire" onClick={() => synchroniser()}>Synchroniser maintenant</button>}
+              <p class="aide">{DEMO ? 'Aperçu : données d’exemple, rien n’est enregistré en ligne.' : infos.enLigne ? `Synchronisé${infos.synchro ? ' à ' + infos.synchro.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}` : `Hors ligne : tes changements partiront dès le retour du réseau.`}</p>
+              {!DEMO && <button class="btn-secondaire" onClick={() => synchroniser()}><RefreshCw size={18} /> Synchroniser maintenant</button>}
             </Groupe>
             <Groupe titre="Version">
               <div class="ligne-reglage"><span>Mon Carnet</span><b>{VERSION}</b></div>
-              {maj && <button class="btn-principal" onClick={() => installerMiseAJour().catch((e) => alert(e.message))}>⬇️ Installer la version {maj.version}</button>}
+              {maj && <button class="btn-principal" onClick={() => installerMiseAJour().catch((e) => alert(e.message))}><Download size={18} /> Installer la version {maj.version}</button>}
             </Groupe>
             {!DEMO && (
               <button class="lien danger" onClick={async () => { if (demander('Se déconnecter ?')) { await supabase.auth.signOut(); viderCache(); location.reload() } }}>Se déconnecter</button>
@@ -368,17 +379,17 @@ function App() {
     })
   }, [])
 
-  if (session === undefined) return <div class="connexion"><div class="logo">📒</div></div>
+  if (session === undefined) return <div class="connexion"><div class="logo"><NotebookPen size={34} /></div></div>
   if (!session) return <Connexion />
   if (verrouille) return <Verrou onOuvert={() => setVerrouille(false)} />
 
-  // 🆕 Proposition 3 : le message du bas peut proposer « Annuler » (on remet la photo d'avant)
+  // Le message du bas peut proposer « Annuler » (on remet la photo d'avant)
   const toast = (texte, photo) => {
     clearTimeout(window.__minuterieToast)
     setMessage({ texte, photo })
     window.__minuterieToast = setTimeout(() => setMessage(null), photo ? 5000 : 2600)
   }
-  const annuler = () => { if (message?.photo) restaurer(message.photo); setMessage(null); toast('Action annulée ↩︎') }
+  const annuler = () => { if (message?.photo) restaurer(message.photo); setMessage(null); toast('Action annulée') }
   const fermer = () => setFeuille(null)
   const fait = (t) => { const photo = feuille?.photo; setFeuille(null); toast(t, photo) }
   const ouvrir = (type, d) => {
@@ -389,24 +400,21 @@ function App() {
 
   return (
     <div class="appli">
-      <header class="barre-haut">
-        <div>
-          <div class="titre-appli">📒 Mon Carnet</div>
-          <button class="sous-titre montant-cache" onClick={basculerMontant} aria-label={montantVisible ? 'Cacher le montant' : 'Afficher le montant'}>
-            {montantVisible ? <span class="chiffre-anime">{fmtDA(totalAnime)}</span> : <span>•••• DA</span>} disponibles <span class="oeil">{montantVisible ? '🙈' : '👁'}</span>
-          </button>
-        </div>
+      <header class="haut">
+        <button class="solde" onClick={basculerMontant} aria-label={montantVisible ? 'Cacher le montant' : "Afficher l'argent disponible"}>
+          <span>{montantVisible ? fmtDA(totalAnime) : '•••• DA'}</span>{montantVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
         <div class="haut-droite">
-          {!DEMO && <span class={`point ${data.infos.enLigne ? 'ok' : 'ko'}`} title={data.infos.enLigne ? 'Synchronisé' : 'Hors ligne'} />}
-          <button class="btn-rond" onClick={theme.basculer} aria-label={theme.sombre ? 'Passer en mode clair' : 'Passer en mode sombre'}>{theme.sombre ? '☀️' : '🌙'}</button>
-          <button class="btn-rond" onClick={() => setReglages(true)} aria-label="Réglages">⚙️</button>
+          {!DEMO && !data.infos.enLigne && <span class="hors-ligne" title="Hors ligne"><CloudOff size={20} /></span>}
+          <button class="btn-icone" onClick={theme.basculer} aria-label={theme.sombre ? 'Passer en mode clair' : 'Passer en mode sombre'}>{theme.sombre ? <Sun size={22} /> : <Moon size={22} />}</button>
+          <button class="btn-icone" onClick={() => setReglages(true)} aria-label="Réglages"><Settings size={22} /></button>
         </div>
       </header>
 
-      {maj && <button class="bandeau-maj" onClick={() => installerMiseAJour().catch((e) => alert(e.message))}>⬇️ Nouvelle version {maj.version} disponible — toucher pour installer</button>}
+      {maj && <button class="bandeau" onClick={() => installerMiseAJour().catch((e) => alert(e.message))}><Download size={20} /><span><b>Version {maj.version} disponible</b><small>Toucher pour installer</small></span></button>}
 
       {!batterieOk && onglet === 'aujourdhui' && !ecran && (
-        <button class="bandeau-maj alerte-batterie" onClick={demanderBatterie}>🔔 Pour recevoir tes rappels téléphone verrouillé, touche ici et choisis « Autoriser »</button>
+        <button class="bandeau" onClick={demanderBatterie}><Bell size={20} /><span><b>Rappels téléphone verrouillé</b><small>Touche ici, puis « Autoriser »</small></span></button>
       )}
 
       <main key={ecran || onglet}>
@@ -421,12 +429,12 @@ function App() {
         )}
       </main>
 
-      {onglet === 'aujourdhui' && !ecran && <button class="fab" onClick={() => setFeuille({ type: 'menu' })} aria-label="Ajouter">＋</button>}
+      {onglet === 'aujourdhui' && !ecran && <button class="fab" onClick={() => setFeuille({ type: 'menu' })} aria-label="Ajouter"><Plus size={28} strokeWidth={2.2} /></button>}
 
       <nav class="onglets">
         {ONGLETS.map((o) => (
-          <button key={o.id} class={`onglet ${onglet === o.id && !ecran ? 'actif' : ''}`} onClick={() => { setEcran(null); setOnglet(o.id) }}>
-            <span class="emoji-l">{o.emoji}</span><span>{o.label}</span>
+          <button key={o.id} class={`onglet ${onglet === o.id && !ecran ? 'actif' : ''}`} aria-current={onglet === o.id && !ecran ? 'page' : undefined} onClick={() => { setEcran(null); setOnglet(o.id) }}>
+            <span class="onglet-icone"><o.icone size={24} /></span><span>{o.label}</span>
           </button>
         ))}
       </nav>

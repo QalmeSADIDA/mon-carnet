@@ -1,18 +1,21 @@
 // Onglet « Historique » : tout ce qui s'est passé dans le carnet, jour par jour.
 // Dans l'appli, ces lignes sont écrites automatiquement par la base Supabase (table « journal »),
 // que l'action vienne de l'appli ou de Claude. Dans l'aperçu, on les reconstruit à partir des données d'exemple.
-import { TeteEcran } from './screens.jsx'
 import { useState } from 'preact/hooks'
-import { Puces, Vide } from './ui.jsx'
+import { FilePlus, Check, SkipForward, Pencil, Trash2, Undo2, Handshake, CalendarDays, Wallet, History, ChevronLeft, ChevronRight, Circle } from 'lucide-preact'
+import { TeteEcran } from './screens.jsx'
+import { Puces, Segments, TitreSection, Vide } from './ui.jsx'
 import { DEMO } from './config.js'
 import { fmtDate, fmtDA, cat, rev, iso, today } from './logic.js'
 import { DHIKRS, moisDhikr, premierJour } from './dhikr.js'
 
 const ICONES = {
-  tache: { creee: '📝', faite: '✅', reportee: '⏭', modifiee: '✏️', supprimee: '🗑', rouverte: '↩️', restauree: '↩️' },
-  engagement: { cree: '🤝', regle: '🎉', repousse: '📅', modifie: '✏️', supprime: '🗑', rouvert: '↩️' },
-  argent: { ajoute: '💰', modifie: '✏️', supprime: '🗑' },
+  tache: { creee: FilePlus, faite: Check, reportee: SkipForward, modifiee: Pencil, supprimee: Trash2, rouverte: Undo2, restauree: Undo2 },
+  engagement: { cree: Handshake, regle: Check, repousse: CalendarDays, modifie: Pencil, supprime: Trash2, rouvert: Undo2 },
+  argent: { ajoute: Wallet, modifie: Pencil, supprime: Trash2 },
 }
+const iconeLigne = (l) => ICONES[l.objet]?.[l.action] || Circle
+const REUSSI = ['faite', 'regle']
 
 // Aperçu seulement : fabrique un historique à partir des données d'exemple
 function journalExemple(data) {
@@ -49,7 +52,7 @@ function journalExemple(data) {
 function TableauDhikr({ lignes }) {
   const [mois, setMois] = useState(today().slice(0, 7))
   const debut = premierJour(lignes)
-  if (!debut) return <Vide emoji="📿" texte="Rien pour l'instant. Touche un dhikr sur le widget : le total de chaque jour s'affichera ici." />
+  if (!debut) return <Vide icone={Circle} texte="Rien pour l'instant. Touche un dhikr sur le widget : le total de chaque jour s'affichera ici." />
   const { jours, total, vides } = moisDhikr(lignes, mois)
   const decaler = (n) => { const [a, m] = mois.split('-').map(Number); setMois(iso(new Date(a, m - 1 + n, 1)).slice(0, 7)) }
   const [a, m] = mois.split('-').map(Number)
@@ -57,11 +60,11 @@ function TableauDhikr({ lignes }) {
   return (
     <>
       <div class="mois-dhikr">
-        <button class="btn-rond" aria-label="Mois précédent" disabled={mois <= debut.slice(0, 7)} onClick={() => decaler(-1)}>‹</button>
+        <button class="btn-icone" aria-label="Mois précédent" disabled={mois <= debut.slice(0, 7)} onClick={() => decaler(-1)}><ChevronLeft size={22} /></button>
         <b>{new Date(a, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b>
-        <button class="btn-rond" aria-label="Mois suivant" disabled={mois >= today().slice(0, 7)} onClick={() => decaler(1)}>›</button>
+        <button class="btn-icone" aria-label="Mois suivant" disabled={mois >= today().slice(0, 7)} onClick={() => decaler(1)}><ChevronRight size={22} /></button>
       </div>
-      <div class="carte bloc-dhikr">
+      <div class="liste bloc-dhikr">
         <table class="table-dhikr">
           <thead>
             <tr><th>Jour</th>{DHIKRS.map((d) => <th key={d.id} class="arabe" lang="ar" dir="rtl">{d.texte}</th>)}</tr>
@@ -90,31 +93,32 @@ export function Historique({ data }) {
     ;(parJour[iso(d)] ||= []).push({ ...l, heure: d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) })
   }
   return (
-    <div class="ecran style-agenda">
+    <div class="ecran">
       <TeteEcran titre="Historique" resume="Tout ce qui s'est passé, jour par jour" />
-      <div class="bascule" role="tablist">
-        {[['journal', '🕘 Journal'], ['dhikr', '📿 Dhikr']].map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={vue === id} class={vue === id ? 'actif' : ''} onClick={() => setVue(id)}>{label}</button>
-        ))}
-      </div>
-      {vue === 'dhikr' ? <TableauDhikr lignes={data.dhikr || []} /> : <>
-      <Puces options={[{ id: 'tout', label: 'Tout' }, { id: 'tache', label: '📝 Tâches' }, { id: 'engagement', label: '🤝 Engagements' }, { id: 'argent', label: '💰 Argent' }]} valeur={filtre} onChoix={setFiltre} />
-      {!visibles.length && <Vide emoji="🕘" texte="Rien pour l'instant. Tout ce que tu fais s'affichera ici, avec la date et l'heure." />}
-      {Object.entries(parJour).map(([jour, liste]) => (
-        <section key={jour}>
-          <h3>{fmtDate(jour)} <span class="compte">{liste.length}</span></h3>
-          <div class="carte journal">
-            {liste.map((l) => (
-              <div class="journal-ligne" key={l.id}>
-                <span class="journal-heure">{l.heure}</span>
-                <span class="journal-icone">{ICONES[l.objet]?.[l.action] || '•'}</span>
-                <span class="journal-texte">{l.texte}{l.par_claude && <span class="badge claude">par Claude</span>}</span>
+      <Segments options={[{ id: 'journal', label: 'Journal' }, { id: 'dhikr', label: 'Dhikr' }]} valeur={vue} onChoix={setVue} />
+      {vue === 'dhikr' ? <TableauDhikr lignes={data.dhikr || []} /> : (
+        <>
+          <Puces defile options={[{ id: 'tout', label: 'Tout' }, { id: 'tache', label: 'Tâches' }, { id: 'engagement', label: 'Engagements' }, { id: 'argent', label: 'Argent' }]} valeur={filtre} onChoix={setFiltre} />
+          {!visibles.length && <Vide icone={History} texte="Rien pour l'instant. Tout ce que tu fais s'affichera ici, avec la date et l'heure." />}
+          {Object.entries(parJour).map(([jour, liste]) => (
+            <section key={jour}>
+              <TitreSection droite={liste.length}>{fmtDate(jour)}</TitreSection>
+              <div class="liste">
+                {liste.map((l) => {
+                  const Icone = iconeLigne(l)
+                  return (
+                    <div class="journal-ligne" key={l.id}>
+                      <Icone size={18} class={REUSSI.includes(l.action) ? 'vert' : ''} />
+                      <span>{l.texte}{l.par_claude && <small> · par Claude</small>}</span>
+                      <time>{l.heure}</time>
+                    </div>
+                  )
+                })}
               </div>
-            ))}
-          </div>
-        </section>
-      ))}
-      </>}
+            </section>
+          ))}
+        </>
+      )}
     </div>
   )
 }

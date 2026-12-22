@@ -13,7 +13,7 @@ export const supabase = DEMO ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
 })
 
 const TABLES = ['taches', 'engagements', 'mouvements', 'reports', 'sommeil', 'rapports', 'budgets', 'dhikr']
-const K_CACHE = DEMO ? 'carnet_demo_v6' : 'carnet_cache'
+const K_CACHE = DEMO ? 'carnet_demo_v7' : 'carnet_cache'
 const K_FILE = 'carnet_file_attente'
 
 const lire = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def } catch { return def } }
