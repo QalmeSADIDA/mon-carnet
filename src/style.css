@@ -559,3 +559,25 @@ button:not(:disabled):active { transform: scale(.96); }
 .interrupteur.oui { background: var(--vert); }
 .interrupteur.oui::after { transform: translateX(18px); }
 @media (prefers-reduced-motion: reduce) { .bascule button, .interrupteur, .interrupteur::after { transition: none; } }
+
+/* ---------- Aujourd'hui, version simple (1.18) : une liste blanche par section ---------- */
+.ecran.agenda .titre-section { margin: 0 4px 8px; font-size: 14px; }
+.section-agenda { margin-top: 20px; }
+.liste-simple { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); overflow: hidden; }
+.liste-simple > * + * { border-top: 1px solid var(--bord); }
+.liste-simple .ligne-agenda { display: block; margin: 0; }
+.liste-simple .balayage { margin: 0; }
+.liste-simple .fond-balayage { border-radius: 0; }
+.liste-simple .carte.tache.agenda { border: 0; border-radius: 0; margin: 0; min-height: 52px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.liste-simple > .carte.tache.agenda + .carte.tache.agenda { border-top: 1px solid var(--bord); }
+.liste-simple .tache-texte { flex: 1; min-width: 0; display: block; }
+.liste-simple .tache-titre { font-size: 16px; font-weight: 500; }
+.tache-detail { display: block; margin-top: 2px; font-size: 13px; color: var(--gris); }
+.tache-quand { flex: none; font-size: 14px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.tache-quand.rouge { color: var(--rouge); font-weight: 600; }
+.ligne-argent { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 52px; }
+.rien { padding: 16px 14px; color: var(--gris); font-size: 15px; }
+.voir-tout { width: 100%; min-height: 48px; color: var(--vert); font-weight: 600; font-size: 15px; }
+/* Sommeil et bilan : lignes blanches discrètes, comme le reste */
+.ecran.agenda .carte-nuit, .ecran.agenda .bilan-btn:not(.soir) { background: var(--carte); color: var(--texte); border: 1px solid var(--bord); }
+.ecran.agenda .carte-nuit small, .ecran.agenda .carte-nuit .chevron, .ecran.agenda .bilan-btn:not(.soir) small { color: var(--gris); }

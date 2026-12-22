@@ -182,6 +182,12 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
   Preferences `rappels_son` = {son, alarme}. Un canal Android par choix (`rappels_<son>_alarme|normal`), les autres sont effacés.
   `alarme: true` (défaut) = volume des alarmes, sonne même en silencieux. Ne jamais copier les sons Sony / Apple (droits d'auteur).
 
+## Mise à jour 1.18 (22/12/2026) — onglet Aujourd'hui simplifié (« je veux un truc simple »)
+- Une liste blanche par section (`.liste-simple`) : titre à gauche, heure/date à droite, une ligne grise pour le détail (répétition, montant, « par Claude »).
+  Plus de colonne d'heures, de liserés ni de badges. Demain / semaine / plus tard / sans date → une section « À venir » (4 lignes, puis « Voir tout »).
+- Sommeil et bilan (avant 18 h) en lignes blanches. Étiquettes « 🆕 n » et « 10 idées » retirées de l'aperçu.
+- Poussé avec [skip ci] : Mahmoud lance lui-même la fabrication sur codemagic.io (le webhook n'a pas démarré le 22/12).
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

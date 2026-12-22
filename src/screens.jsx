@@ -1,6 +1,6 @@
 // Les écrans principaux : Aujourd'hui, Bilan du soir, Argent, Engagements, Tableau de bord.
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { Puces, Vide, demander, vibre, useCompteur, Confettis, Nouveau, Balayable, useAppuiLong } from './ui.jsx'
+import { Puces, Vide, demander, vibre, useCompteur, Confettis, Balayable, useAppuiLong } from './ui.jsx'
 import {
   today, addDays, fmtDate, fmtHeure, fmtDA, fmtMois, cat, rev, SENS, libelleRepetition, trierTaches,
   tachesActives, periode, statsPeriode, evolutionMensuelle, total, signe, MOIS_LONGS, parse,
@@ -13,33 +13,27 @@ import { CarteBudget } from './budgetUI.jsx'
 import { statsSommeil, duree } from './sommeil.js'
 
 // ---------- Une ligne de tâche ----------
-function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', agenda = false }) {
+function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', agenda = false, jourAffiche = today() }) {
   const [faite, setFaite] = useState(false)
   const valider = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 260) }
   const enRetard = t.date && t.date < today()
   if (agenda) {
-    // Style agenda (comme le widget) : l'heure à gauche, la tâche à droite avec un liseré de couleur.
-    // Validation animée : coche verte qui « pop » + onde, texte barré qui se trace, puis la ligne se replie.
-    const gauche = enRetard ? (t.date === addDays(today(), -1) ? 'hier' : t.date.slice(8, 10) + '/' + t.date.slice(5, 7)) : t.heure ? t.heure.slice(0, 5) : '—'
-    const couleur = enRetard ? 'rouge' : t.heure ? 'vert' : 'gris'
+    // Style simple : le titre à gauche, l'heure ou la date en petit à droite, rien d'autre.
+    // Validation animée : coche verte qui « pop », texte barré qui se trace, puis la ligne se replie.
+    const h = t.heure ? t.heure.slice(0, 5) : ''
+    const quand = t.date === jourAffiche || !t.date ? h : enRetard ? (t.date === addDays(today(), -1) ? 'hier' : fmtDate(t.date)) : `${t.date === addDays(today(), 1) ? 'demain' : fmtDate(t.date)} ${h}`.trim()
+    const detail = [t.repetition && libelleRepetition(t), Number(t.montant_prevu) > 0 && fmtDA(t.montant_prevu), t.nb_reports > 1 && `reporté ${t.nb_reports} fois`, t.par_claude && 'par Claude'].filter(Boolean).join(' · ')
     const validerAnime = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 680) }
     return (
       <div class={`ligne-agenda ${faite ? 'part' : ''}`}>
-        <div class={`colonne-heure ${enRetard ? 'rouge' : ''}`}>{gauche}</div>
-        <Balayable classe={`carte tache agenda liseret-${couleur} ${faite ? 'faite' : ''}`}
+        <Balayable classe={`carte tache agenda ${faite ? 'faite' : ''}`}
           texteDroite="✅ Fait" texteGauche="⏭ Reporter"
           onDroite={validerAnime} onGauche={() => onReporter(t)} onLong={() => onModifier && onModifier(t)}>
           <div class="tache-texte">
             <div class="tache-titre"><span class="titre-txt">{t.titre}</span></div>
-            {(t.repetition || Number(t.montant_prevu) > 0 || t.nb_reports > 0 || t.par_claude) && (
-              <div class="badges">
-                {t.repetition && <span class="badge">🔁 {libelleRepetition(t)}</span>}
-                {Number(t.montant_prevu) > 0 && <span class="badge">💰 {fmtDA(t.montant_prevu)}</span>}
-                {t.nb_reports > 0 && <span class={`badge ${t.nb_reports >= 3 ? 'rouge' : ''}`}>⏭ ×{t.nb_reports}</span>}
-                {t.par_claude && <span class="badge claude">par Claude</span>}
-              </div>
-            )}
+            {detail && <small class="tache-detail">{detail}</small>}
           </div>
+          {quand && !faite && <span class={`tache-quand ${enRetard ? 'rouge' : ''}`}>{quand}</span>}
           {faite && <span class="coche-validation" aria-hidden="true">✓</span>}
         </Balayable>
       </div>
@@ -100,7 +94,7 @@ function SaisieRapide({ toast }) {
         <button class="btn-envoi" disabled={!sens} aria-label="Ajouter">↵</button>
       </div>
       {apercu && <div class="saisie-apercu">{apercu}</div>}
-      <Nouveau n={2} />
+     
     </form>
   )
 }
@@ -122,7 +116,7 @@ function BandeSemaine({ taches, choisi, onChoix }) {
           </button>
         )
       })}
-      <Nouveau n={8} />
+     
     </div>
   )
 }
@@ -149,22 +143,23 @@ export function Aujourdhui({ data, ouvrir, toast }) {
   const dj = parse(jour)
   const retard = actives.filter((t) => t.date && t.date < t0)
   const duJour = actives.filter((t) => t.date === jour)
+  // Tout ce qui vient après aujourd'hui, du plus proche au plus loin ; les tâches sans date à la fin
+  const aVenir = [...actives.filter((t) => t.date > t0).sort((a, b) => a.date.localeCompare(b.date) || (a.heure || '99').localeCompare(b.heure || '99')), ...actives.filter((t) => !t.date)]
+  const [toutVoir, setToutVoir] = useState(false)
+  const MAX_VENIR = 4
   // Sections : le jour choisi d'abord ; « À venir » seulement quand on regarde aujourd'hui
   const sections = jourChoisi ? [
     { cle: 'jour', titre: 'Prévu ce jour-là', classe: 'vert', liste: duJour },
   ] : [
     { cle: 'retard', titre: 'En retard', classe: 'rouge', liste: retard },
     { cle: 'jour', titre: "Aujourd'hui", classe: 'vert', liste: duJour },
-    { cle: 'demain', titre: 'Demain', classe: 'gris', liste: actives.filter((t) => t.date === addDays(t0, 1)) },
-    { cle: 'semaine', titre: 'Cette semaine', classe: 'gris', liste: actives.filter((t) => t.date > addDays(t0, 1) && t.date <= addDays(t0, 7)) },
-    { cle: 'tard', titre: 'Plus tard', classe: 'gris', liste: actives.filter((t) => t.date > addDays(t0, 7)) },
-    { cle: 'sans', titre: 'Sans date', classe: 'gris', liste: actives.filter((t) => !t.date) },
+    { cle: 'venir', titre: 'À venir', classe: 'gris', liste: aVenir },
   ]
   const engProches = data.engagements.filter((e) => !e.supprime && e.statut === 'en_cours' && e.echeance && e.echeance <= addDays(t0, 7)).sort((a, b) => a.echeance.localeCompare(b.echeance))
   const heure = new Date().getHours()
   const resume = [duJour.length ? `${duJour.length} à faire` : 'Rien de prévu', !jourChoisi && retard.length ? `${retard.length} en retard` : null].filter(Boolean).join(' · ')
   const lignes = (liste) => liste.map((t) => (
-    <LigneTache key={t.id} t={t} agenda onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
+    <LigneTache key={t.id} t={t} agenda jourAffiche={jour} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
   ))
   return (
     <div class="ecran agenda">
@@ -180,9 +175,12 @@ export function Aujourdhui({ data, ouvrir, toast }) {
       {sections.filter((g) => g.liste.length || g.cle === 'jour').map((g) => (
         <section key={g.cle} class="section-agenda">
           <h3 class={`titre-section ${g.classe}`}>{g.titre}{g.liste.length > 0 && <span class="compte">{g.liste.length}</span>}</h3>
-          {g.liste.length ? lignes(g.liste) : (
-            <div class="ligne-agenda"><div class="colonne-heure" /><div class="journee-libre">Journée libre 🎉 <small>Touche ＋ pour ajouter</small></div></div>
-          )}
+          <div class="liste-simple">
+            {g.liste.length ? lignes(g.cle === 'venir' && !toutVoir ? g.liste.slice(0, MAX_VENIR) : g.liste) : <div class="rien">Rien de prévu 🎉</div>}
+            {g.cle === 'venir' && g.liste.length > MAX_VENIR && (
+              <button class="voir-tout" onClick={() => setToutVoir(!toutVoir)}>{toutVoir ? 'Voir moins' : `Voir tout (${g.liste.length})`}</button>
+            )}
+          </div>
         </section>
       ))}
 
@@ -193,14 +191,13 @@ export function Aujourdhui({ data, ouvrir, toast }) {
         return (
           <section class="section-agenda">
             <h3 class="titre-section gris">Fait {jourChoisi ? 'ce jour-là' : "aujourd'hui"}<span class="compte">{faites.length}</span></h3>
-            {faites.map((t) => (
-              <div class="ligne-agenda" key={t.id}>
-                <div class="colonne-heure">{t.heure ? t.heure.slice(0, 5) : '—'}</div>
-                <button class="carte tache agenda liseret-gris tache-faite" onClick={(e) => { e.currentTarget.classList.add('remet'); vibre('leger'); setTimeout(() => { remettreEnCours(t); toast(`↩︎ « ${t.titre} » remise en cours`) }, 220) }}>
+            <div class="liste-simple">
+              {faites.map((t) => (
+                <button key={t.id} class="carte tache agenda tache-faite" onClick={(e) => { e.currentTarget.classList.add('remet'); vibre('leger'); setTimeout(() => { remettreEnCours(t); toast(`↩︎ « ${t.titre} » remise en cours`) }, 220) }}>
                   <span class="coche-verte">✓</span><span class="tache-titre titre-barre">{t.titre}</span>
                 </button>
-              </div>
-            ))}
+              ))}
+            </div>
             <p class="aide centre">Touche une tâche faite pour la remettre en cours</p>
           </section>
         )
@@ -209,20 +206,21 @@ export function Aujourdhui({ data, ouvrir, toast }) {
       {!jourChoisi && engProches.length > 0 && (
         <section class="section-agenda">
           <h3 class="titre-section gris">Argent à prévoir</h3>
-          {engProches.map((e) => (
-            <div class={`rappel-argent ${e.echeance < t0 ? 'retard' : ''}`} key={e.id}>
-              <span>{SENS[e.sens].emoji}</span>
-              <span class="rappel-texte"><b>{SENS[e.sens].court} {e.personne}</b><small>{e.montant ? fmtDA(e.montant) : e.description}</small></span>
-              <span class="rappel-date">{e.echeance < t0 ? 'en retard' : e.echeance === t0 ? "aujourd'hui" : fmtDate(e.echeance)}</span>
-            </div>
-          ))}
+          <div class="liste-simple">
+            {engProches.map((e) => (
+              <div class="ligne-argent" key={e.id}>
+                <span class="tache-texte"><span class="tache-titre">{SENS[e.sens].court} {e.personne}</span><small class="tache-detail">{e.montant ? fmtDA(e.montant) : e.description}</small></span>
+                <span class={`tache-quand ${e.echeance < t0 ? 'rouge' : ''}`}>{e.echeance < t0 ? 'en retard' : e.echeance === t0 ? "aujourd'hui" : fmtDate(e.echeance)}</span>
+              </div>
+            ))}
+          </div>
         </section>
       )}
 
       <button class={`carte bilan-btn ${heure >= 18 ? 'soir' : ''}`} onClick={() => ouvrir('ecran', 'bilan')}>
         <span class="emoji-l">🌙</span>
-        <span class="bilan-texte"><b>Bilan du soir</b><br /><small>Valider aujourd'hui et préparer demain</small></span>
-        {serie > 0 && <span class="serie">🔥 {serie} <small>soir{serie > 1 ? 's' : ''}</small><Nouveau n={9} /></span>}
+        <span class="bilan-texte"><b>Bilan du soir</b></span>
+        {serie > 0 && <span class="serie">🔥 {serie} <small>soir{serie > 1 ? 's' : ''}</small></span>}
       </button>
       {actives.length > 0 && <p class="aide centre">Balaie à droite = fait · à gauche = reporter · reste appuyé = modifier</p>}
     </div>
@@ -292,7 +290,7 @@ function Favoris({ data, toast }) {
   if (!fav.length) return null
   return (
     <section>
-      <h3>⚡ En un geste <Nouveau n={4} /></h3>
+      <h3>⚡ En un geste</h3>
       <div class="favoris">
         {fav.map((f) => (
           <button key={f.categorie + f.montant} class="favori" onClick={() => { const photo = instantane(); ajouterMouvement({ type: 'depense', montant: f.montant, categorie: f.categorie, note: f.note }); vibre(); toast(`${cat(f.categorie).emoji} ${f.note || cat(f.categorie).label} · ${fmtDA(f.montant)} noté`, photo) }}>
@@ -387,7 +385,7 @@ function CarteEngagement({ e, ouvrir, toast }) {
         <div class="progression"><span style={{ width: `${Math.min(100, (e.rembourse / e.montant) * 100)}%` }} /><small>{fmtDA(e.rembourse)} rendus · reste {fmtDA(reste)}</small></div>
       )}
       {enCours && e.sens !== 'promesse' && Number(e.montant) > 0 && (
-        <button class="btn-partiel" onClick={() => ouvrir('partiel', e)}>💸 {e.sens === 'je_dois' ? "J'ai rendu une partie" : `${e.personne} m'a rendu une partie`} <Nouveau n={6} /></button>
+        <button class="btn-partiel" onClick={() => ouvrir('partiel', e)}>💸 {e.sens === 'je_dois' ? "J'ai rendu une partie" : `${e.personne} m'a rendu une partie`}</button>
       )}
     </div>
   )
@@ -415,7 +413,7 @@ export function Engagements({ data, ouvrir, toast }) {
         <div class="carte chiffre"><small>On me doit</small><b class="vert">{fmtDA(somme('on_me_doit'))}</b></div>
       </div>
       <button class="btn-secondaire" onClick={() => ouvrir('engagement')}>＋ Nouvel engagement</button>
-      <p class="aide">👉 Balaie à droite quand c'est réglé, à gauche pour repousser d'une semaine · reste appuyé pour modifier · touche un nom pour sa fiche <Nouveau n={7} /></p>
+      <p class="aide">👉 Balaie à droite quand c'est réglé, à gauche pour repousser d'une semaine · reste appuyé pour modifier · touche un nom pour sa fiche</p>
       {enCours.length === 0 && <Vide emoji="🤝" texte="Aucun engagement en cours." />}
       {enCours.map((e) => <CarteEngagement key={e.id} e={e} ouvrir={ouvrir} toast={toast} />)}
       {regles.length > 0 && (

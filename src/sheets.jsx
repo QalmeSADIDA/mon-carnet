@@ -1,6 +1,6 @@
 // Les feuilles de saisie : tâche, report, dépense, revenu, engagement.
 import { useState } from 'preact/hooks'
-import { Feuille, Puces, Pave, Montant, ChoixDate, vibre, Nouveau, demander } from './ui.jsx'
+import { Feuille, Puces, Pave, Montant, ChoixDate, vibre, demander } from './ui.jsx'
 import { CATEGORIES, GROUPES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, rev, depensesFavorites, categoriesFrequentes, signe } from './logic.js'
 import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut, enregistrer, supprimer, modifierEngagement, supprimerEngagement, modifierMouvement, supprimerMouvement } from './store.js'
 import { Share } from '@capacitor/share'
@@ -211,7 +211,7 @@ export function Depense({ onFermer, onFait, initial, edition }) {
               <span>{cat(f.categorie).emoji}</span><span><b>{f.note || cat(f.categorie).label}</b><small>{fmtDA(f.montant)}</small></span>
             </button>
           ))}
-          <Nouveau n={4} />
+         
         </div>
       )}
       <Pave valeur={montant} onChange={setMontant} />
@@ -432,7 +432,7 @@ export function FichePersonne({ nom, data, onFermer }) {
       ))}
       {historique.length > 0 && <h3>Historique</h3>}
       {historique.map((m) => <div class="detail-ligne" key={m.id}><span>{fmtDate(m.date)} · {m.note}</span><b class={signe(m) > 0 ? 'vert' : 'rouge'}>{signe(m) > 0 ? '+' : '−'}{fmtDA(m.montant)}</b></div>)}
-      <Nouveau n={7} />
+     
     </Feuille>
   )
 }

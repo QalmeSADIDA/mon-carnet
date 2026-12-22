@@ -145,10 +145,6 @@ export function Confettis() {
   )
 }
 
-// Petite étiquette « 🆕 n » : numéro de la proposition, visible seulement dans l'aperçu
-export function Nouveau({ n }) {
-  return DEMO ? <span class="nouveau" title={`Proposition ${n}`}>🆕 {n}</span> : null
-}
 
 // Appui long (≈ 0,5 s sans bouger le doigt) → onLong(). Ignore les appuis sur les boutons.
 export function useAppuiLong(onLong, delai = 500) {

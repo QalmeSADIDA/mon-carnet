@@ -18,7 +18,7 @@ import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
 import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne, ModifierArgent, MenuActions } from './sheets.jsx'
-import { Feuille, demander, Puces, useCompteur, Nouveau, retourPile, vibre } from './ui.jsx'
+import { Feuille, demander, Puces, useCompteur, retourPile, vibre } from './ui.jsx'
 import { fmtDA, total, today, budgetDuMois } from './logic.js'
 
 const ONGLETS = [
@@ -82,7 +82,7 @@ function Connexion() {
       <p class="aide">Connecte-toi à ton carnet. La première fois, crée ton compte.</p>
       <input class="champ grand" type="email" placeholder="Email" value={email} onInput={(e) => setEmail(e.currentTarget.value)} autoComplete="email" />
       <input class="champ grand" type="password" placeholder="Mot de passe (8 caractères min.)" value={mdp} onInput={(e) => setMdp(e.currentTarget.value)} autoComplete="current-password" />
-      {(!email || mdp.length < 8) && <p class="aide indice">✍️ Remplis ton email et un mot de passe d'au moins 8 caractères : les boutons s'allument. <Nouveau n={10} /></p>}
+      {(!email || mdp.length < 8) && <p class="aide indice">✍️ Remplis ton email et un mot de passe d'au moins 8 caractères : les boutons s'allument.</p>}
       {msg && <p class={msg.err ? 'avertissement' : 'info'}>{msg.t}</p>}
       <button class="btn-principal" disabled={attente || !email || mdp.length < 8} onClick={() => agir(false)}>Se connecter</button>
       <button class="btn-secondaire" disabled={attente || !email || mdp.length < 8} onClick={() => agir(true)}>Créer mon compte</button>
@@ -100,33 +100,6 @@ function Verrou({ onOuvert }) {
       <h1>Mon Carnet</h1>
       <button class="btn-principal" onClick={essayer}>Déverrouiller</button>
     </div>
-  )
-}
-
-const PROPOSITIONS = [
-  { n: 1, titre: 'Balayer une tâche', texte: 'Glisse une tâche vers la droite = Fait, vers la gauche = Reporter (comme Todoist). Les boutons restent.', ou: 'aujourdhui' },
-  { n: 2, titre: 'Saisie rapide en une phrase', texte: '« café 200 », « appeler Karim demain 10h », « prêté 5000 à Yacine le 20 » : l’appli comprend et range toute seule.', ou: 'aujourdhui' },
-  { n: 3, titre: 'Bouton « Annuler »', texte: 'Après chaque action (fait, dépense, suppression…), le message du bas propose « Annuler » pendant 5 secondes.', ou: 'aujourdhui' },
-  { n: 4, titre: 'Dépenses en un geste', texte: 'Tes dépenses répétées (☕ Café 100, ⛽ Essence 2000…) deviennent des boutons : un seul toucher.', ou: 'argent' },
-  { n: 5, titre: 'Combien je peux dépenser par jour', texte: 'Argent disponible − ce que tu dois rendre ce mois-ci, divisé par les jours jusqu’au 1er.', ou: 'argent' },
-  { n: 6, titre: 'Remboursements partiels', texte: 'Rendre ou recevoir une partie (25 %, 50 %, montant libre) avec une barre de progression « reste à rendre ».', ou: 'engagements' },
-  { n: 7, titre: 'Fiche par personne + message de rappel', texte: 'Touche un nom : tout ce que vous vous devez, l’historique, et un message poli prêt à envoyer sur WhatsApp.', ou: 'engagements' },
-  { n: 8, titre: 'Bande de la semaine', texte: 'Les 7 prochains jours en haut avec des points ; touche un jour pour ne voir que ses tâches.', ou: 'aujourdhui' },
-  { n: 9, titre: 'Série de bilans 🔥', texte: 'Compte les soirs d’affilée où tu as fait ton bilan, pour garder l’habitude.', ou: 'aujourdhui' },
-  { n: 10, titre: 'Écran de connexion plus clair', texte: 'Un message explique pourquoi les boutons sont grisés tant que les cases ne sont pas remplies.', ou: null },
-]
-
-function Propositions({ onFermer, aller }) {
-  return (
-    <Feuille titre="🆕 Propositions d'amélioration" onFermer={onFermer}>
-      <p class="aide">Chaque nouveauté porte une étiquette 🆕 avec son numéro dans l'aperçu. Dis-moi lesquelles garder pour la version 2 (par ex. « 1, 2, 4, 6 »).</p>
-      {PROPOSITIONS.map((p) => (
-        <button key={p.n} class="carte proposition" onClick={() => p.ou && aller(p.ou)}>
-          <span class="nouveau grand">🆕 {p.n}</span>
-          <span><b>{p.titre}</b><br /><small class="gris">{p.texte}</small></span>
-        </button>
-      ))}
-    </Feuille>
   )
 }
 
@@ -333,7 +306,6 @@ function App() {
   const [message, setMessage] = useState(null)
   const [maj, setMaj] = useState(null)
   const [reglages, setReglages] = useState(false)
-  const [propositions, setPropositions] = useState(DEMO)
   const [batterieOk, setBatterieOk] = useState(true)
   // Montant en haut : caché par défaut ; un toucher l'affiche 10 s
   const [montantVisible, setMontantVisible] = useState(false)
@@ -419,7 +391,7 @@ function App() {
     <div class="appli">
       <header class="barre-haut">
         <div>
-          <div class="titre-appli">📒 Mon Carnet{DEMO && <button class="badge demo" onClick={() => setPropositions(true)}>🆕 10 idées</button>}</div>
+          <div class="titre-appli">📒 Mon Carnet</div>
           <button class="sous-titre montant-cache" onClick={basculerMontant} aria-label={montantVisible ? 'Cacher le montant' : 'Afficher le montant'}>
             {montantVisible ? <span class="chiffre-anime">{fmtDA(totalAnime)}</span> : <span>•••• DA</span>} disponibles <span class="oeil">{montantVisible ? '🙈' : '👁'}</span>
           </button>
@@ -473,13 +445,12 @@ function App() {
       {feuille?.type === 'budget' && <FeuilleBudget data={data} onFermer={fermer} onFait={fait} />}
       {feuille?.type === 'sommeil' && <FeuilleSommeil sommeil={data.sommeil || []} onFermer={fermer} />}
       {feuille?.type === 'rapport' && <FeuilleRapport rapport={feuille.data} rapports={data.rapports || []} onFermer={fermer} />}
-      {propositions && <Propositions onFermer={() => setPropositions(false)} aller={(o) => { setPropositions(false); setEcran(null); setOnglet(o) }} />}
       {reglages && <Reglages onFermer={() => setReglages(false)} infos={data.infos} maj={maj} theme={theme} ouvrir={ouvrir} data={data} />}
 
       {message && (
         <div class={`toast ${message.photo ? 'avec-action' : ''}`}>
           <span>{message.texte}</span>
-          {message.photo && <button class="toast-annuler" onClick={annuler}>Annuler <Nouveau n={3} /></button>}
+          {message.photo && <button class="toast-annuler" onClick={annuler}>Annuler</button>}
         </div>
       )}
     </div>
