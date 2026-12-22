@@ -413,7 +413,6 @@ export function Engagements({ data, ouvrir, toast }) {
         <div class="carte chiffre"><small>On me doit</small><b class="vert">{fmtDA(somme('on_me_doit'))}</b></div>
       </div>
       <button class="btn-secondaire" onClick={() => ouvrir('engagement')}>＋ Nouvel engagement</button>
-      <p class="aide">👉 Balaie à droite quand c'est réglé, à gauche pour repousser d'une semaine · reste appuyé pour modifier · touche un nom pour sa fiche</p>
       {enCours.length === 0 && <Vide emoji="🤝" texte="Aucun engagement en cours." />}
       {enCours.map((e) => <CarteEngagement key={e.id} e={e} ouvrir={ouvrir} toast={toast} />)}
       {regles.length > 0 && (
