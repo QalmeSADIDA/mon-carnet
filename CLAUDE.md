@@ -188,10 +188,10 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - Sommeil et bilan (avant 18 h) en lignes blanches. Étiquettes « 🆕 n » et « 10 idées » retirées de l'aperçu.
 - Poussé avec [skip ci] : Mahmoud lance lui-même la fabrication sur codemagic.io (le webhook n'a pas démarré le 22/12).
 
-## Modernisation (22/12/2026) — branche `modernisation`, PAS sur `main` tant que Mahmoud n'a pas validé
+## Modernisation 1.19 (22/12/2026) — validée par Mahmoud (« Bon ok »), sur `main`
 - Demande : « moderniser l'application », mais « peut-être que je demande de revenir à celle de maintenant ». **Copie d'avant : branche `avant-modernisation`**
-  (= `main` au moment du départ) ; l'aperçu habituel reste sur la version d'avant, un 2e aperçu « Mon Carnet moderne » (artifact 349bbc8c-20dc-4003-81ff-979a25c1596a) montre la nouvelle.
-  Revenir en arrière = ne rien fusionner (ou, après fusion, remettre `src/` et `index.html` depuis `avant-modernisation`).
+  (= `main` au moment du départ) ; l'ancien aperçu « Mon Carnet » (0b5ccc43-…) reste figé sur la version d'avant ; **l'aperçu à mettre à jour est maintenant « Mon Carnet moderne »** (artifact 349bbc8c-20dc-4003-81ff-979a25c1596a).
+  Revenir en arrière = remettre `src/`, `index.html`, `package.json` et `package-lock.json` depuis `avant-modernisation`.
 - **Icônes** : `lucide-preact` à la place des emojis ; correspondances dans `src/icones.jsx` (`iconeCat`, `iconeGroupe`, `iconeRevenu`, `iconeSens`, `Rond`).
   Les emojis de `src/logic.js` ne servent plus qu'aux notifications. Le widget Android n'est pas touché.
 - **Style** : `src/style.css` réécrit d'un seul tenant (police Inter Variable, fond crème gardé). Brique commune : `.liste` + `.ligne` (+ `.rond`, `.ligne-texte`, `.ligne-droite`).
