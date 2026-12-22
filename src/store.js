@@ -12,18 +12,19 @@ export const supabase = DEMO ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 })
 
-const TABLES = ['taches', 'engagements', 'mouvements', 'reports', 'sommeil', 'rapports', 'budgets']
-const K_CACHE = DEMO ? 'carnet_demo_v5' : 'carnet_cache'
+const TABLES = ['taches', 'engagements', 'mouvements', 'reports', 'sommeil', 'rapports', 'budgets', 'dhikr']
+const K_CACHE = DEMO ? 'carnet_demo_v6' : 'carnet_cache'
 const K_FILE = 'carnet_file_attente'
 
 const lire = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def } catch { return def } }
 const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 
-let etat = lire(K_CACHE, null) || (DEMO ? exemple() : { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [], budgets: [] })
+let etat = lire(K_CACHE, null) || (DEMO ? exemple() : { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [], budgets: [], dhikr: [] })
 if (!etat.journal) etat.journal = []
 if (!etat.sommeil) etat.sommeil = []
 if (!etat.rapports) etat.rapports = []
 if (!etat.budgets) etat.budgets = []
+if (!etat.dhikr) etat.dhikr = []
 let file = lire(K_FILE, [])
 let infos = { synchro: null, enLigne: true, enCours: false, erreur: null }
 const abonnes = new Set()
@@ -121,7 +122,7 @@ export function ecouterTempsReel() {
 let minuterie = null
 function planifierSynchro() { clearTimeout(minuterie); minuterie = setTimeout(synchroniser, 800) }
 
-export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.removeItem(K_FILE); etat = { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [], budgets: [] }; file = []; publier() }
+export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.removeItem(K_FILE); etat = { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [], budgets: [], dhikr: [] }; file = []; publier() }
 
 // ---------- Actions du Carnet ----------
 export function ajouterTache(t) { return enregistrer('taches', { statut: 'a_faire', nb_reports: 0, rappel_avant_min: 60, par_claude: false, supprime: false, ...t }) }

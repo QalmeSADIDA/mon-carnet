@@ -9,12 +9,18 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Rappels en « mode réveil » : chaque rappel est programmé avec AlarmManager.setAlarmClock(),
@@ -30,7 +36,9 @@ public class RappelsNatifs extends BroadcastReceiver {
     static final String ACTION_RAPPEL = "dz.mahmoud.moncarnet.RAPPEL";
     static final String PREFS = "CapacitorStorage";
     static final String CLE_LISTE = "rappels_natifs";
-    static final String CANAL = "rappels";
+    static final String CLE_SON = "rappels_son"; // {"son": "carillon", "alarme": true}
+    static final List<String> SONS = Arrays.asList("carillon", "cristal", "marimba", "bulle", "goutte", "harpe");
+    static final int ID_RELANCE = 49999; // une relance remplace la précédente (pas de pile de notifications)
     static final int DECALAGE = 50000; // pour ne pas mélanger nos codes avec ceux du widget
 
     // ---------- Réception ----------
@@ -39,7 +47,12 @@ public class RappelsNatifs extends BroadcastReceiver {
     public void onReceive(Context c, Intent intent) {
         String action = intent.getAction();
         if (ACTION_RAPPEL.equals(action)) {
-            afficher(c, intent.getIntExtra("id", 0), intent.getStringExtra("titre"), intent.getStringExtra("texte"), intent.getStringExtra("ecran"));
+            String taches = intent.getStringExtra("taches");
+            if (taches != null && !taches.isEmpty()) {
+                relancer(c, taches);
+            } else {
+                afficher(c, DECALAGE + intent.getIntExtra("id", 0), intent.getStringExtra("titre"), intent.getStringExtra("texte"), intent.getStringExtra("ecran"));
+            }
         } else {
             // Redémarrage du téléphone ou mise à jour de l'appli : Android a effacé les alarmes, on les remet
             reprogrammer(c);
@@ -82,7 +95,7 @@ public class RappelsNatifs extends BroadcastReceiver {
         if (am == null) return;
         int id = r.optInt("id");
         long at = r.optLong("at");
-        PendingIntent pi = intentionRappel(c, id, r.optString("titre"), r.optString("texte"), r.optString("ecran", "aujourdhui"), PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent pi = intentionRappel(c, id, r.optString("titre"), r.optString("texte"), r.optString("ecran", "aujourdhui"), r.optString("taches"), PendingIntent.FLAG_UPDATE_CURRENT);
         try {
             if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -98,38 +111,85 @@ public class RappelsNatifs extends BroadcastReceiver {
 
     static void annuler(Context c, int id) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent pi = intentionRappel(c, id, null, null, null, PendingIntent.FLAG_NO_CREATE);
+        PendingIntent pi = intentionRappel(c, id, null, null, null, null, PendingIntent.FLAG_NO_CREATE);
         if (am != null && pi != null) {
             am.cancel(pi);
             pi.cancel();
         }
     }
 
-    static PendingIntent intentionRappel(Context c, int id, String titre, String texte, String ecran, int flags) {
+    static PendingIntent intentionRappel(Context c, int id, String titre, String texte, String ecran, String taches, int flags) {
         Intent i = new Intent(c, RappelsNatifs.class)
                 .setAction(ACTION_RAPPEL)
                 .setData(Uri.parse("moncarnet://rappel/" + id)); // rend chaque rappel unique
         if (titre != null) {
-            i.putExtra("id", id).putExtra("titre", titre).putExtra("texte", texte).putExtra("ecran", ecran);
+            i.putExtra("id", id).putExtra("titre", titre).putExtra("texte", texte).putExtra("ecran", ecran).putExtra("taches", taches);
         }
         return PendingIntent.getBroadcast(c, DECALAGE + id, i, flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
     // ---------- Affichage ----------
 
-    static void afficher(Context c, int id, String titre, String texte, String ecran) {
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CANAL) == null) {
-            NotificationChannel canal = new NotificationChannel(CANAL, "Rappels du Carnet", NotificationManager.IMPORTANCE_HIGH);
-            canal.setDescription("Bilan du soir, rappels du matin, rendez-vous");
+    /** Relance de la journée : seulement les tâches pas encore cochées (sur le widget non plus). */
+    static void relancer(Context c, String brut) {
+        try {
+            JSONArray taches = new JSONArray(brut);
+            Set<String> cochees = WidgetTaches.ids(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE), WidgetTaches.CLE_FAITS);
+            StringBuilder texte = new StringBuilder();
+            int n = 0;
+            for (int i = 0; i < taches.length(); i++) {
+                JSONObject t = taches.optJSONObject(i);
+                if (t == null || cochees.contains(t.optString("id"))) continue;
+                if (n > 0) texte.append("\n");
+                texte.append("• ").append(t.optString("titre"));
+                n++;
+            }
+            if (n == 0) return; // tout est fait
+            afficher(c, ID_RELANCE, n == 1 ? "⏳ Pas encore fait" : "⏳ " + n + " tâches pas encore faites", texte.toString(), "aujourdhui");
+        } catch (JSONException ignore) { }
+    }
+
+    /**
+     * Canal de notification selon le son choisi. Android fige le son d'un canal à sa création :
+     * il y a donc un canal par choix, et on efface les autres.
+     * Avec « alarme », le son passe par le volume des alarmes : il sonne même en mode silencieux.
+     */
+    static String canal(Context c, NotificationManager nm, String son, boolean alarme) {
+        String id = "rappels_" + son + (alarme ? "_alarme" : "_normal");
+        if (nm.getNotificationChannel(id) == null) {
+            NotificationChannel canal = new NotificationChannel(id, "Rappels du Carnet", NotificationManager.IMPORTANCE_HIGH);
+            canal.setDescription("Bilan du soir, rappels du matin, rendez-vous, relances");
             canal.enableVibration(true);
             canal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            canal.setSound(uriSon(c, son), new AudioAttributes.Builder()
+                    .setUsage(alarme ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             nm.createNotificationChannel(canal);
         }
-        PendingIntent ouvrirAppli = PendingIntent.getActivity(c, DECALAGE + 20000 + id, ouvrir(c, ecran),
+        for (NotificationChannel autre : nm.getNotificationChannels()) {
+            if (autre.getId().startsWith("rappels") && !autre.getId().equals(id)) nm.deleteNotificationChannel(autre.getId());
+        }
+        return id;
+    }
+
+    static Uri uriSon(Context c, String son) {
+        // Par nom (et pas par numéro) : le numéro peut changer à chaque mise à jour de l'appli
+        return Uri.parse("android.resource://" + c.getPackageName() + "/raw/son_" + son);
+    }
+
+    static void afficher(Context c, int idNotif, String titre, String texte, String ecran) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        String son = "carillon";
+        boolean alarme = true;
+        try {
+            JSONObject choix = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CLE_SON, "{}"));
+            if (SONS.contains(choix.optString("son"))) son = choix.optString("son");
+            alarme = choix.optBoolean("alarme", true);
+        } catch (JSONException ignore) { }
+        PendingIntent ouvrirAppli = PendingIntent.getActivity(c, 20000 + idNotif, ouvrir(c, ecran),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, canal(c, nm, son, alarme)) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat_carnet)
                 .setContentTitle(titre)
                 .setContentText(texte)
@@ -137,11 +197,13 @@ public class RappelsNatifs extends BroadcastReceiver {
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setVisibility(Notification.VISIBILITY_PUBLIC) // jamais de montant dans le texte
                 .setPriority(Notification.PRIORITY_HIGH)
-                .setDefaults(Notification.DEFAULT_ALL)
                 .setAutoCancel(true)
                 .setContentIntent(ouvrirAppli);
+        if (Build.VERSION.SDK_INT < 26) {
+            b.setDefaults(Notification.DEFAULT_VIBRATE).setSound(uriSon(c, son), alarme ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION);
+        }
         try {
-            nm.notify(DECALAGE + id, b.build());
+            nm.notify(idNotif, b.build());
         } catch (SecurityException ignore) { } // notifications refusées par l'utilisateur
     }
 

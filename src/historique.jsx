@@ -5,7 +5,8 @@ import { TeteEcran } from './screens.jsx'
 import { useState } from 'preact/hooks'
 import { Puces, Vide } from './ui.jsx'
 import { DEMO } from './config.js'
-import { fmtDate, fmtDA, cat, rev, iso } from './logic.js'
+import { fmtDate, fmtDA, cat, rev, iso, today } from './logic.js'
+import { DHIKRS, moisDhikr, premierJour } from './dhikr.js'
 
 const ICONES = {
   tache: { creee: '📝', faite: '✅', reportee: '⏭', modifiee: '✏️', supprimee: '🗑', rouverte: '↩️', restauree: '↩️' },
@@ -44,7 +45,42 @@ function journalExemple(data) {
   return l.sort((a, b) => String(b.quand).localeCompare(String(a.quand)))
 }
 
+// Tableau du mois : un jour par ligne, total du mois en haut, jours sans rien en rouge
+function TableauDhikr({ lignes }) {
+  const [mois, setMois] = useState(today().slice(0, 7))
+  const debut = premierJour(lignes)
+  if (!debut) return <Vide emoji="📿" texte="Rien pour l'instant. Touche un dhikr sur le widget : le total de chaque jour s'affichera ici." />
+  const { jours, total, vides } = moisDhikr(lignes, mois)
+  const decaler = (n) => { const [a, m] = mois.split('-').map(Number); setMois(iso(new Date(a, m - 1 + n, 1)).slice(0, 7)) }
+  const [a, m] = mois.split('-').map(Number)
+  const nomJour = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
+  return (
+    <>
+      <div class="mois-dhikr">
+        <button class="btn-rond" aria-label="Mois précédent" disabled={mois <= debut.slice(0, 7)} onClick={() => decaler(-1)}>‹</button>
+        <b>{new Date(a, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</b>
+        <button class="btn-rond" aria-label="Mois suivant" disabled={mois >= today().slice(0, 7)} onClick={() => decaler(1)}>›</button>
+      </div>
+      <div class="carte bloc-dhikr">
+        <table class="table-dhikr">
+          <thead>
+            <tr><th>Jour</th>{DHIKRS.map((d) => <th key={d.id} class="arabe" lang="ar" dir="rtl">{d.texte}</th>)}</tr>
+          </thead>
+          <tbody>
+            <tr class="total"><th>Total</th>{DHIKRS.map((d) => <td key={d.id}>{total[d.id].toLocaleString('fr-FR')}</td>)}</tr>
+            {jours.map((j) => (
+              <tr key={j.date} class={j.vide ? 'vide' : ''}><th>{j.date === today() ? "Aujourd'hui" : nomJour(j.date)}</th>{DHIKRS.map((d) => <td key={d.id}>{j[d.id]}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="aide">{vides ? <><span class="rouge">En rouge</span> : {vides} jour{vides > 1 ? 's' : ''} sans rien.</> : 'Aucun jour vide ce mois-ci.'}</p>
+    </>
+  )
+}
+
 export function Historique({ data }) {
+  const [vue, setVue] = useState('journal')
   const [filtre, setFiltre] = useState('tout')
   const lignes = DEMO ? journalExemple(data) : data.journal || []
   const visibles = lignes.filter((l) => filtre === 'tout' || l.objet === filtre)
@@ -56,6 +92,12 @@ export function Historique({ data }) {
   return (
     <div class="ecran style-agenda">
       <TeteEcran titre="Historique" resume="Tout ce qui s'est passé, jour par jour" />
+      <div class="bascule" role="tablist">
+        {[['journal', '🕘 Journal'], ['dhikr', '📿 Dhikr']].map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={vue === id} class={vue === id ? 'actif' : ''} onClick={() => setVue(id)}>{label}</button>
+        ))}
+      </div>
+      {vue === 'dhikr' ? <TableauDhikr lignes={data.dhikr || []} /> : <>
       <Puces options={[{ id: 'tout', label: 'Tout' }, { id: 'tache', label: '📝 Tâches' }, { id: 'engagement', label: '🤝 Engagements' }, { id: 'argent', label: '💰 Argent' }]} valeur={filtre} onChoix={setFiltre} />
       {!visibles.length && <Vide emoji="🕘" texte="Rien pour l'instant. Tout ce que tu fais s'affichera ici, avec la date et l'heure." />}
       {Object.entries(parJour).map(([jour, liste]) => (
@@ -72,6 +114,7 @@ export function Historique({ data }) {
           </div>
         </section>
       ))}
+      </>}
     </div>
   )
 }

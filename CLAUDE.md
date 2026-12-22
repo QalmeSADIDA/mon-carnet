@@ -6,7 +6,7 @@ Langue : français. Mahmoud débute en programmation : expliquer simplement, com
 ## Architecture
 - `src/` : appli web (Preact + Vite), emballée en APK par Capacitor 8 (`android/`).
 - Données : Supabase, projet `mon-carnet` (id `silpwkypfsbhooscymtz`, région Paris). Copie locale + file d'attente hors ligne (`src/store.js`).
-- Notifications locales calculées dans `src/notifs.js` (7 h 30, 21 h, 1 h avant, J-7 pour l'argent, 1er du mois ; jamais de montant).
+- Notifications locales calculées dans `src/notifs.js` (7 h 30, relances 9/11/13/15 h, 21 h, 1 h avant, J-7 pour l'argent, 1er du mois ; jamais de montant).
 - APK fabriqué par **Codemagic** (`codemagic.yaml`, gratuit 500 min/mois sur macOS) à chaque push sur `main` → artefact Codemagic + envoi à la fonction Supabase `derniere-version` (mise à jour en un geste dans l'appli).
   GitHub Actions est inutilisable : la facturation du compte GitHub est verrouillée (le workflow GitHub a été retiré ; la fonction accepte encore un jeton OIDC GitHub si ça se débloque).
 - La clé de signature n'est PAS dans le dépôt : la fabrication la demande à la fonction `derniere-version` avec l'en-tête `x-jeton-build` (secret `JETON_BUILD`, saisi par Mahmoud dans Supabase et dans le groupe « carnet » de Codemagic) ; la fonction la lit dans la table privée `secret_build`.
@@ -172,22 +172,15 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - **Réglages en 6 onglets** (feuille plein écran, `Feuille plein entete={…}`) : 🔔 Rappels · 🧩 Widget · 💰 Budget · 😴 Sommeil · 🎨 Apparence · 👤 Compte.
   Blocs titrés façon Android (`Groupe`, `.ligne-reglage`). Dernier onglet ouvert gardé (`localStorage reglages_onglet`).
 
-## À FAIRE à partir du mercredi 23/12/2026 (demande du 19/12 ; Mahmoud a demandé d'attendre après mardi pour son quota Claude de la semaine)
-- Onglet **Historique** : une partie à part « 📿 Dhikr » avec un petit tableau mensuel : une ligne par jour, colonnes سُبْحَانَ اللَّهِ / اللَّهُ أَكْبَرُ / أَسْتَغْفِرُ اللَّهَ,
-  **total par mois**, **jours sans rien en rouge**.
-- Attention : aujourd'hui les compteurs du widget sont remis à zéro chaque jour sans garder le passé (`dhikr_jour`). Il faudra garder l'historique
-  (table Supabase `dhikr` : date, akbar, istighfar, subhan ; envoyée à l'ouverture / au retour, comme le sommeil). Les jours avant cette mise à jour ne pourront pas être retrouvés.
-- **Relance toutes les 2 heures (demande du 20/12)** : pour les tâches prévues **le jour même** et pas encore faites, une notification toutes les 2 h
-  pendant la journée, **à 9 h, 11 h, 13 h et 15 h seulement** (choix de Mahmoud le 20/12 ; le bilan de 21 h reste), une notif groupée si plusieurs tâches. Arrêt dès que la tâche est faite.
-  Les tâches en retard (jours d'avant) et à venir : rien ne change. Le soir, une tâche non faite reste comme aujourd'hui (en retard).
-  À faire dans `calculerNotifications` (`src/notifs.js`), via les rappels en mode réveil ; pas de rappel déjà passé ; re-planifier à chaque coche.
-- **Son même en mode silencieux (demande du 20/12)** : les rappels sonnent comme une alarme. Nouveau canal (le son d'un canal existant ne peut plus changer),
-  ex. `rappels_son`, avec `setSound(son, AudioAttributes USAGE_ALARM)` : le flux « alarme » sonne même téléphone en silencieux / vibreur
-  (sauf si « Ne pas déranger » bloque aussi les alarmes). Son court et doux (pas une sonnerie de réveil qui boucle). Proposer un interrupteur dans Réglages → Rappels.
-- **Choix du son (demande du 20/12)** : Mahmoud aime les sons de notification Sony (peut-être iPhone). Ne PAS copier les sons Sony / Apple (droits d'auteur).
-  **Choix de Mahmoud : option 1** = 5-6 sons originaux fabriqués par Claude dans ce style (courts, cristallins, type carillon / marimba / « pop »),
-  fichiers dans `res/raw/`, à écouter d'abord dans l'aperçu ; il choisit dans Réglages → Rappels (pas de sélecteur des sons du téléphone). Son choisi gardé dans les Preferences ; changer de son = recréer le canal (nouvel id) car Android fige le son d'un canal.
-- Montrer d'abord dans l'aperçu, puis attendre son « vasy fais la mise à jour ».
+## Mise à jour 1.17 (22/12/2026, envoyée sur « vasy » de Mahmoud)
+- **Historique → 📿 Dhikr** (`TableauDhikr` dans `src/historique.jsx`, calcul `moisDhikr` dans `src/dhikr.js`) : tableau par mois, total en haut, jours vides en rouge
+  (pas aujourd'hui, pas les jours avant le premier enregistrement). Le widget garde un total par jour (`dhikr_historique`) → `historiqueDhikr()` (natif)
+  → `synchroDhikr()` à l'ouverture / au retour → table Supabase `dhikr` (date, subhan, akbar, istighfar).
+- **Relances** à 9 h, 11 h, 13 h, 15 h (`HEURES_RELANCE`, `src/notifs.js`) pour les tâches prévues le jour même et pas faites ; une seule notification
+  (`ID_RELANCE`). Au moment d'afficher, `RappelsNatifs.relancer` enlève les tâches cochées sur le widget. Les tâches en retard ne sont pas relancées.
+- **Sons** : 6 sons originaux (`outils/fabriquer_sons.py` → `src/sons/` + `res/raw/son_*.wav`), choix dans Réglages → Rappels (`ChoixSon`), défaut Carillon.
+  Preferences `rappels_son` = {son, alarme}. Un canal Android par choix (`rappels_<son>_alarme|normal`), les autres sont effacés.
+  `alarme: true` (défaut) = volume des alarmes, sonne même en silencieux. Ne jamais copier les sons Sony / Apple (droits d'auteur).
 
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,

@@ -11,6 +11,8 @@ import { FeuilleSommeil, FeuilleRapport } from './sommeilUI.jsx'
 import { ReglagesWidget } from './widgetApercu.jsx'
 import { FeuilleBudget } from './budgetUI.jsx'
 import { synchroSommeil, accesSommeil, demanderAccesSommeil } from './sommeil.js'
+import { synchroDhikr } from './dhikr.js'
+import { SONS, lireSon, changerSon, ecouterSon } from './sons.js'
 import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli, surLienWidget } from './natif.js'
 import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
@@ -59,7 +61,7 @@ let minuterieNotif = null
 onChange(() => { clearTimeout(minuterieNotif); minuterieNotif = setTimeout(() => { planifierNotifications(getEtat()); majWidget() }, 1500) })
 
 // Au retour dans l'appli : appliquer ce qui a été coché sur le widget
-async function auRetour() { await appliquerCochesWidget(); majWidget(); synchroSommeil() }
+async function auRetour() { await appliquerCochesWidget(); majWidget(); synchroSommeil(); synchroDhikr() }
 
 function Connexion() {
   const [email, setEmail] = useState('')
@@ -148,6 +150,27 @@ const ONGLETS_REGLAGES = [
   { id: 'compte', icone: '👤', label: 'Compte' },
 ]
 
+// Choix du son des rappels : toucher = écouter et choisir
+function ChoixSon() {
+  const [choix, setChoix] = useState(null)
+  useEffect(() => { lireSon().then(setChoix) }, [])
+  if (!choix) return null
+  const changer = (c) => { const n = { ...choix, ...c }; setChoix(n); changerSon(n) }
+  return (
+    <>
+      {SONS.map((s) => (
+        <button key={s.id} class="ligne-reglage bouton" aria-pressed={choix.son === s.id} onClick={() => { changer({ son: s.id }); ecouterSon(s.id) }}>
+          <span>▶ <b>{s.label}</b> <small class="gris">{s.detail}</small></span><span class="vert">{choix.son === s.id ? '✓' : ''}</span>
+        </button>
+      ))}
+      <button class="ligne-reglage bouton" role="switch" aria-checked={choix.alarme} onClick={() => changer({ alarme: !choix.alarme })}>
+        <span>Sonner même en silencieux<br /><small class="gris">Utilise le volume des alarmes</small></span>
+        <span class={`interrupteur ${choix.alarme ? 'oui' : ''}`} />
+      </button>
+    </>
+  )
+}
+
 // Petit bloc titré, façon réglages Android
 function Groupe({ titre, children }) {
   return (
@@ -201,6 +224,8 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
               <div class="ligne-reglage"><span>Pas endormi par la batterie</span><span>{batterie ? '✅' : '⚠️'}</span></div>
               {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
             </Groupe>
+
+            <Groupe titre="Son des rappels"><ChoixSon /></Groupe>
 
             <Groupe titre="Tester">
               <button class="ligne-reglage bouton" onClick={() => notificationTest()}><span>🔔 Notification dans 5 s</span><span class="fleche">›</span></button>
@@ -347,7 +372,7 @@ function App() {
 
   useEffect(() => {
     if (!session || DEMO) { planifierNotifications(getEtat()); return }
-    synchroniser().then(async () => { await appliquerCochesWidget(); planifierNotifications(getEtat()); majWidget(); synchroSommeil() })
+    synchroniser().then(async () => { await appliquerCochesWidget(); planifierNotifications(getEtat()); majWidget(); synchroSommeil(); synchroDhikr() })
     ecouterTempsReel()
     chercherMiseAJour().then(setMaj)
     const inter = setInterval(synchroniser, 60000)

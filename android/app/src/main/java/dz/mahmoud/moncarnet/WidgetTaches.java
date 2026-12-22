@@ -68,6 +68,7 @@ public class WidgetTaches extends AppWidgetProvider {
     // Compteurs de dhikr (mode caché) : remis à zéro chaque jour
     static final String ACTION_DHIKR = "dz.mahmoud.moncarnet.WIDGET_DHIKR";
     static final String CLE_DHIKR_JOUR = "dhikr_jour", CLE_AKBAR = "dhikr_akbar", CLE_ISTIGHFAR = "dhikr_istighfar", CLE_SUBHAN = "dhikr_subhan";
+    static final String CLE_DHIKR_HISTO = "dhikr_historique"; // un total par jour, envoyé à la base par l'appli
 
     // Même endroit que @capacitor/preferences (SharedPreferences « CapacitorStorage »)
     static final String PREFS = "CapacitorStorage";
@@ -480,7 +481,27 @@ public class WidgetTaches extends AppWidgetProvider {
         } else {
             e.putInt(cle, p.getInt(cle, 0) + 1);
         }
+        // Le jour précédent est rangé dans l'historique avant la remise à zéro
+        e.putString(CLE_DHIKR_HISTO, historiqueDhikr(p).toString());
         e.apply();
+    }
+
+    /** Totaux par jour : {"2026-12-22": {"akbar": 3, "istighfar": 0, "subhan": 5}}, compteurs actuels compris. */
+    static JSONObject historiqueDhikr(SharedPreferences p) {
+        JSONObject histo;
+        try { histo = new JSONObject(p.getString(CLE_DHIKR_HISTO, "{}")); }
+        catch (JSONException ex) { histo = new JSONObject(); }
+        String jour = p.getString(CLE_DHIKR_JOUR, "");
+        if (jour != null && !jour.isEmpty()) {
+            try {
+                JSONObject n = new JSONObject();
+                n.put("akbar", p.getInt(CLE_AKBAR, 0));
+                n.put("istighfar", p.getInt(CLE_ISTIGHFAR, 0));
+                n.put("subhan", p.getInt(CLE_SUBHAN, 0));
+                histo.put(jour, n);
+            } catch (JSONException ignore) { }
+        }
+        return histo;
     }
 
     /** Petite vibration à chaque +1. */

@@ -177,4 +177,14 @@ public class CarnetNatifPlugin extends Plugin {
         } catch (org.json.JSONException ignore) { }
         call.resolve();
     }
+
+    // ---------- Dhikr : totaux par jour comptés sur le widget ----------
+
+    @PluginMethod
+    public void historiqueDhikr(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("jours", WidgetTaches.historiqueDhikr(
+                getContext().getSharedPreferences(WidgetTaches.PREFS, Context.MODE_PRIVATE)).toString());
+        call.resolve(r);
+    }
 }

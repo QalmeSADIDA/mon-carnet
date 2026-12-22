@@ -538,3 +538,24 @@ button:not(:disabled):active { transform: scale(.96); }
 .etapes { margin: 8px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) { .page-reglage { animation: none; } .onglet-reglage { transition: none; } }
 :root[data-theme='sombre'] .etat-rappels.alerte { background: #3B2422; }
+
+/* ---------- Dhikr + sons (1.17) ---------- */
+.bascule { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 12px; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; }
+.bascule button { min-height: 44px; border-radius: 10px; font-size: 15px; color: var(--gris); transition: background-color 150ms ease, color 150ms ease; }
+.bascule button.actif { background: var(--vert-clair); color: var(--vert); font-weight: 600; }
+.mois-dhikr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 17px; }
+.mois-dhikr b::first-letter { text-transform: uppercase; }
+.mois-dhikr button:disabled { opacity: 0.3; }
+.bloc-dhikr { padding: 4px 10px; }
+.table-dhikr { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.table-dhikr th, .table-dhikr td { padding: 9px 4px; text-align: center; border-top: 1px solid var(--bord); }
+.table-dhikr thead th { border-top: 0; font-weight: 600; }
+.table-dhikr th:first-child { text-align: left; font-weight: 500; white-space: nowrap; }
+.table-dhikr .arabe { font-family: 'W Ruqaa', 'W Amiri', serif; font-size: 16px; line-height: 1.7; }
+.table-dhikr .total > * { font-weight: 700; color: var(--vert); font-size: 16px; }
+.table-dhikr .vide > * { background: var(--rouge-clair); color: var(--rouge); font-weight: 600; }
+.interrupteur { flex: none; width: 46px; height: 28px; border-radius: 99px; background: var(--bord-fort); position: relative; transition: background-color 150ms ease; }
+.interrupteur::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 150ms ease-out; }
+.interrupteur.oui { background: var(--vert); }
+.interrupteur.oui::after { transform: translateX(18px); }
+@media (prefers-reduced-motion: reduce) { .bascule button, .interrupteur, .interrupteur::after { transition: none; } }

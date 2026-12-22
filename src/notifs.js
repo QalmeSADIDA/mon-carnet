@@ -3,6 +3,7 @@
 //  - 7 h 30 chaque jour : ce qui est prévu aujourd'hui (lecture seule)
 //  - 21 h chaque soir : bilan (à valider aujourd'hui + prévu demain + argent dans 7 jours)
 //  - 1 h avant (ou 15/30/120 min) pour une tâche avec heure
+//  - 9 h, 11 h, 13 h, 15 h : relance des tâches du jour même pas encore faites (une seule notification)
 //  - le 1er du mois : « saisis ton salaire »
 //  - jamais de montant dans le texte d'une notification
 import { Capacitor, registerPlugin } from '@capacitor/core'
@@ -15,6 +16,7 @@ const Natif = registerPlugin('CarnetNatif')
 const CANAL = 'rappels'
 const JOURS_PLANIFIES = 14
 const ID_TEST = 9999
+const HEURES_RELANCE = [9, 11, 13, 15]
 
 function aLHeure(dateIso, h, m) { const d = parse(dateIso); d.setHours(h, m, 0, 0); return d }
 const liste = (titres, max = 3) => titres.slice(0, max).join(', ') + (titres.length > max ? `… (+${titres.length - max})` : '')
@@ -47,6 +49,14 @@ export function calculerNotifications({ taches, engagements }, maintenant = new 
       res.push({ id: id++, at: aLHeure(D, 7, 30), title: `☀️ Aujourd'hui : ${pluriel(matin.length, 'chose')}`, body: corps, extra: { ecran: premierDuMois ? 'salaire' : 'aujourdhui' } })
     }
 
+    // ⏳ Relances : seulement les tâches prévues ce jour-là (les tâches en retard ne sont pas relancées)
+    const aRelancer = actives.filter((t) => t.date === D).map((t) => ({ id: t.id, titre: t.titre }))
+    if (aRelancer.length) {
+      for (const h of HEURES_RELANCE) {
+        res.push({ id: id++, at: aLHeure(D, h, 0), title: aRelancer.length > 1 ? `⏳ ${aRelancer.length} tâches pas encore faites` : '⏳ Pas encore fait', body: liste(aRelancer.map((t) => t.titre)), taches: aRelancer, extra: { ecran: 'aujourdhui' } })
+      }
+    }
+
     // 🌙 21 h : bilan
     const aValider = actives.filter((t) => t.date && t.date <= D).length + engs.filter((e) => e.echeance && e.echeance <= D).length
     const pourDemain = [...actives.filter((t) => t.date === demain).map((t) => t.titre), ...engs.filter((e) => e.echeance === demain).map(nomEng)]
@@ -74,7 +84,7 @@ export function calculerNotifications({ taches, engagements }, maintenant = new 
     res.push({ id: id++, at, title: `⏰ Dans ${delai} : ${t.titre}`, body: `Prévu à ${t.heure.slice(0, 5).replace(':', ' h ')}`, extra: { ecran: 'aujourdhui' } })
   }
 
-  return res.filter((n) => n.at > maintenant).sort((a, b) => a.at - b.at).slice(0, 60)
+  return res.filter((n) => n.at > maintenant).sort((a, b) => a.at - b.at).slice(0, 120)
 }
 
 let canalCree = false
@@ -86,20 +96,20 @@ export async function planifierNotifications(etat) {
       const r = await LocalNotifications.requestPermissions()
       if (r.display !== 'granted') return []
     }
-    if (!canalCree) {
-      await LocalNotifications.createChannel({ id: CANAL, name: 'Rappels du Carnet', description: 'Bilan du soir, rappels du matin, rendez-vous', importance: 5, visibility: 1, vibration: true })
-      canalCree = true
-    }
     const liste = calculerNotifications(etat)
     try {
       // Mode réveil : chaque rappel est une alarme comme celles de l'Horloge (remplace toute la liste précédente)
-      await Natif.programmerRappels({ rappels: liste.map((n) => ({ id: n.id, at: n.at.getTime(), titre: n.title, texte: n.body, ecran: n.extra?.ecran || 'aujourdhui' })) })
+      await Natif.programmerRappels({ rappels: liste.map((n) => ({ id: n.id, at: n.at.getTime(), titre: n.title, texte: n.body, ecran: n.extra?.ecran || 'aujourdhui', ...(n.taches ? { taches: JSON.stringify(n.taches) } : {}) })) })
       // Nettoyer les anciens rappels programmés par l'extension (versions précédentes), pour éviter les doublons
       const anciens = (await LocalNotifications.getPending()).notifications
       if (anciens.length) await LocalNotifications.cancel({ notifications: anciens.map((n) => ({ id: n.id })) })
     } catch (e) {
       // Repli : ancienne méthode
       console.warn('Mode réveil indisponible :', e)
+      if (!canalCree) {
+        await LocalNotifications.createChannel({ id: CANAL, name: 'Rappels du Carnet', description: 'Bilan du soir, rappels du matin, rendez-vous', importance: 5, visibility: 1, vibration: true })
+        canalCree = true
+      }
       const enAttente = (await LocalNotifications.getPending()).notifications.filter((n) => n.id !== ID_TEST)
       if (enAttente.length) await LocalNotifications.cancel({ notifications: enAttente.map((n) => ({ id: n.id })) })
       if (liste.length) {

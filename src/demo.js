@@ -24,6 +24,8 @@ export function exemple() {
   return {
     budgets: [{ id: uid(), mois: t.slice(0, 7), mode: 'mois', montant: 60000, par_claude: false, supprime: false, updated_at: new Date().toISOString() }],
     sommeil,
+    // Dhikr : 40 jours d'exemple, avec quelques jours vides
+    dhikr: Array.from({ length: 40 }, (_, i) => i).filter((i) => ![3, 8, 9, 17, 26].includes(i)).map((i) => ({ id: uid(), date: j(-i), subhan: 20 + (i * 7) % 45, akbar: 15 + (i * 11) % 40, istighfar: 30 + (i * 13) % 60, supprime: false })),
     rapports,
     taches: [
       tache('Déposer le dossier à la mairie', j(-1), { nb_reports: 1 }),
