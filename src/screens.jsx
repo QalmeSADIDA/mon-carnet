@@ -222,7 +222,6 @@ export function Aujourdhui({ data, ouvrir, toast }) {
         <span class="bilan-texte"><b>Bilan du soir</b></span>
         {serie > 0 && <span class="serie">🔥 {serie} <small>soir{serie > 1 ? 's' : ''}</small></span>}
       </button>
-      {actives.length > 0 && <p class="aide centre">Balaie à droite = fait · à gauche = reporter · reste appuyé = modifier</p>}
     </div>
   )
 }
