@@ -190,7 +190,7 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 
 ## Modernisation (22/12/2026) — branche `modernisation`, PAS sur `main` tant que Mahmoud n'a pas validé
 - Demande : « moderniser l'application », mais « peut-être que je demande de revenir à celle de maintenant ». **Copie d'avant : branche `avant-modernisation`**
-  (= `main` au moment du départ) ; l'aperçu habituel reste sur la version d'avant, un 2e aperçu « Mon Carnet moderne » montre la nouvelle.
+  (= `main` au moment du départ) ; l'aperçu habituel reste sur la version d'avant, un 2e aperçu « Mon Carnet moderne » (artifact 349bbc8c-20dc-4003-81ff-979a25c1596a) montre la nouvelle.
   Revenir en arrière = ne rien fusionner (ou, après fusion, remettre `src/` et `index.html` depuis `avant-modernisation`).
 - **Icônes** : `lucide-preact` à la place des emojis ; correspondances dans `src/icones.jsx` (`iconeCat`, `iconeGroupe`, `iconeRevenu`, `iconeSens`, `Rond`).
   Les emojis de `src/logic.js` ne servent plus qu'aux notifications. Le widget Android n'est pas touché.
