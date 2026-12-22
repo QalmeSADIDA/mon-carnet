@@ -126,12 +126,12 @@ function BoutonAccesSommeil() {
 
 // Onglets des réglages (ordre : le plus utilisé d'abord)
 const ONGLETS_REGLAGES = [
-  { id: 'rappels', icone: Bell, label: 'Rappels' },
-  { id: 'widget', icone: LayoutGrid, label: 'Widget' },
-  { id: 'budget', icone: Wallet, label: 'Budget' },
-  { id: 'sommeil', icone: BedDouble, label: 'Sommeil' },
-  { id: 'apparence', icone: Palette, label: 'Apparence' },
-  { id: 'compte', icone: User, label: 'Compte' },
+  { id: 'rappels', ton: 'orange', icone: Bell, label: 'Rappels' },
+  { id: 'widget', ton: 'bleu', icone: LayoutGrid, label: 'Widget' },
+  { id: 'budget', ton: 'vert', icone: Wallet, label: 'Budget' },
+  { id: 'sommeil', ton: 'violet', icone: BedDouble, label: 'Sommeil' },
+  { id: 'apparence', ton: 'rose', icone: Palette, label: 'Apparence' },
+  { id: 'compte', ton: 'turquoise', icone: User, label: 'Compte' },
 ]
 
 // Choix du son des rappels : toucher = écouter et choisir
@@ -185,7 +185,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
   const barre = (
     <div class="onglets-reglages" role="tablist">
       {ONGLETS_REGLAGES.map((o) => (
-        <button key={o.id} role="tab" aria-selected={onglet === o.id} class={`onglet-reglage ${onglet === o.id ? 'actif' : ''}`} onClick={() => choisir(o.id)}>
+        <button key={o.id} role="tab" aria-selected={onglet === o.id} class={`onglet-reglage ton-${o.ton} ${onglet === o.id ? 'actif' : ''}`} onClick={() => choisir(o.id)}>
           <o.icone size={22} />
           <span>{o.label}</span>
         </button>

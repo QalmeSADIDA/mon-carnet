@@ -18,7 +18,7 @@ export function CarteNuit({ sommeil, ouvrir }) {
   if (!acces) {
     return (
       <button class="ligne" onClick={async () => { await demanderAccesSommeil() }}>
-        <Rond de={BedDouble} />
+        <Rond de={BedDouble} ton="violet" />
         <span class="ligne-texte"><span class="ligne-titre">Activer la détection du sommeil</span><small>« Accès aux données d'utilisation » → Mon Carnet</small></span>
         <ChevronRight size={20} class="chevron" />
       </button>
@@ -26,7 +26,7 @@ export function CarteNuit({ sommeil, ouvrir }) {
   }
   return (
     <button class="ligne" onClick={() => ouvrir('sommeil')}>
-      <Rond de={BedDouble} />
+      <Rond de={BedDouble} ton="violet" />
       {nuit ? (
         <span class="ligne-texte"><span class="ligne-titre">Cette nuit, {duree(nuit.duree_min)}</span><small>{heureCourte(nuit.coucher)} → {heureCourte(nuit.lever)}</small></span>
       ) : (

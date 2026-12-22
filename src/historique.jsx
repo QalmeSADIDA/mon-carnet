@@ -15,7 +15,9 @@ const ICONES = {
   argent: { ajoute: Wallet, modifie: Pencil, supprime: Trash2 },
 }
 const iconeLigne = (l) => ICONES[l.objet]?.[l.action] || Circle
-const REUSSI = ['faite', 'regle']
+// Couleur de l'icône : vert = réussi, rouge = supprimé, sinon une couleur par sujet
+const TON = { tache: 'bleu', engagement: 'jaune', argent: 'orange' }
+const tonLigne = (l) => (['faite', 'regle'].includes(l.action) ? 'vert' : /^supprime/.test(l.action) ? 'rouge' : TON[l.objet] || '')
 
 // Aperçu seulement : fabrique un historique à partir des données d'exemple
 function journalExemple(data) {
@@ -108,7 +110,7 @@ export function Historique({ data }) {
                   const Icone = iconeLigne(l)
                   return (
                     <div class="journal-ligne" key={l.id}>
-                      <Icone size={18} class={REUSSI.includes(l.action) ? 'vert' : ''} />
+                      <Icone size={18} class={tonLigne(l)} />
                       <span>{l.texte}{l.par_claude && <small> · par Claude</small>}</span>
                       <time>{l.heure}</time>
                     </div>

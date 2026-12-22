@@ -51,6 +51,7 @@ export function exemple() {
       mv('depense', 1000, j(-8), { categorie: 'telephone' }),
       mv('depense', 3500, j(-6), { categorie: 'courses' }),
       mv('depense', 250, j(-5), { categorie: 'sorties' }),
+      mv('depense', 600, j(-2), { categorie: 'barber' }),
       mv('depense', 8000, j(-4), { categorie: 'famille' }),
       mv('depense', 2500, j(-3), { categorie: 'entretien_voiture', note: 'Vidange' }),
       mv('depense', 400, j(-1), { categorie: 'sorties' }),

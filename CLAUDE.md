@@ -197,6 +197,9 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - **Style** : `src/style.css` réécrit d'un seul tenant (police Inter Variable, fond crème gardé). Brique commune : `.liste` + `.ligne` (+ `.rond`, `.ligne-texte`, `.ligne-droite`).
   Composants : `TitreSection`, `Segments`, `Puces` (`src/ui.jsx`), `TeteEcran` (`src/screens.jsx`).
 - **En-tête** couleur de la page : `SystemBars.setStyle` (Capacitor 8) met l'heure/batterie du téléphone en foncé ou clair selon le thème.
+- **Couleurs** (« rajoute un petit peu de couleurs », 22/12) : une couleur douce par famille de dépenses — manger orange, transport bleu, maison violet, moi rose,
+  loisirs jaune, famille turquoise (`GROUPE_TON`, `tonCat`, `tonArgent` dans `src/icones.jsx` ; variables `--<couleur>` / `--<couleur>-clair` et classes `ton-…` dans `style.css`).
+  Vert = argent qui entre / fait / action principale, rouge = dette / retard / suppression, jaune = promesse.
 - Engagements rangés par « Je dois / On me doit / Promesses » avec le total de chaque groupe ; les montants affichés = ce qui reste dû.
 - Textes d'aide des gestes retirés partout (Mahmoud les a fait enlever). Étapes possibles ensuite : graphiques, gestes entre onglets, couleurs du téléphone.
 

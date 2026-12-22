@@ -5,7 +5,7 @@ import {
   CircleCheck, ThumbsUp, PartyPopper,
 } from 'lucide-preact'
 import { Segments, TitreSection, Vide, vibre, useCompteur, Confettis, Balayable, useAppuiLong } from './ui.jsx'
-import { Rond, iconeCat, iconeGroupe, iconeArgent, iconeRevenu, iconeSens, tonSens } from './icones.jsx'
+import { Rond, iconeCat, iconeGroupe, iconeArgent, iconeRevenu, iconeSens, tonSens, tonCat, tonGroupe, tonArgent } from './icones.jsx'
 import {
   today, addDays, fmtDate, fmtDA, fmtMois, cat, rev, SENS, libelleRepetition, trierTaches,
   tachesActives, periode, statsPeriode, evolutionMensuelle, total, signe, MOIS_LONGS, parse,
@@ -38,7 +38,7 @@ function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', jourAf
           <span class="ligne-titre"><span class="titre-txt">{t.titre}</span></span>
           {detail && <small>{detail}</small>}
         </span>
-        {quand && !faite && <span class={`ligne-droite discret ${enRetard ? 'rouge' : ''}`}>{quand}</span>}
+        {quand && !faite && <span class={`ligne-droite discret ${enRetard ? 'etiquette rouge' : t.date === jourAffiche ? 'etiquette vert' : ''}`}>{quand}</span>}
         {faite && <span class="coche-validation" aria-hidden="true"><Check size={18} strokeWidth={3} /></span>}
       </Balayable>
     </div>
@@ -284,7 +284,7 @@ function Favoris({ data, toast }) {
       <div class="favoris">
         {fav.map((f) => (
           <button key={f.categorie + f.montant} class="favori" onClick={() => { const photo = instantane(); ajouterMouvement({ type: 'depense', montant: f.montant, categorie: f.categorie, note: f.note }); vibre(); toast(`${f.note || cat(f.categorie).label} · ${fmtDA(f.montant)} noté`, photo) }}>
-            <Rond de={iconeCat(f.categorie)} />
+            <Rond de={iconeCat(f.categorie)} ton={tonCat(f.categorie)} />
             <span><b>{f.note || cat(f.categorie).label}</b><small>{fmtDA(f.montant)}</small></span>
           </button>
         ))}
@@ -301,7 +301,7 @@ function LigneArgent({ m, ouvrir }) {
   const entre = signe(m) > 0
   return (
     <div class="ligne mouvement" {...long}>
-      <Rond de={iconeArgent(m)} ton={entre ? 'vert' : ''} />
+      <Rond de={iconeArgent(m)} ton={tonArgent(m)} />
       <span class="ligne-texte"><span class="ligne-titre">{titre}</span>{detail && <small>{detail}</small>}</span>
       <span class={`ligne-droite montant ${entre ? 'vert' : ''}`}>{entre ? '+' : '−'}{fmtDA(m.montant)}</span>
     </div>
@@ -463,7 +463,7 @@ export function Tableau({ data, ouvrir }) {
         )}
         <div class="liste duo">
           <div><small>Entré</small><b class="vert">+{fmtDA(entreesAnim)}</b></div>
-          <div><small>Sorti</small><b>−{fmtDA(sortiesAnim)}</b></div>
+          <div><small>Sorti</small><b class="orange">−{fmtDA(sortiesAnim)}</b></div>
         </div>
       </section>
 
@@ -473,9 +473,9 @@ export function Tableau({ data, ouvrir }) {
         <div class="liste">
           {!s.parCategorie.length && <div class="rien">Aucune dépense sur cette période</div>}
           {(parGroupe ? s.parGroupe : s.parCategorie).map((c) => (
-            <div key={c.id}>
+            <div key={c.id} class={`ton-${parGroupe ? tonGroupe(c.id) : tonCat(c.id)}`}>
               <button class="ligne" aria-expanded={ouverte === c.id} onClick={() => setOuverte(ouverte === c.id ? null : c.id)}>
-                <Rond de={parGroupe ? iconeGroupe(c.id) : iconeCat(c.id)} />
+                <Rond de={parGroupe ? iconeGroupe(c.id) : iconeCat(c.id)} ton={parGroupe ? tonGroupe(c.id) : tonCat(c.id)} />
                 <span class="ligne-texte">
                   <span class="ligne-titre deux"><span>{c.label}</span><b>{fmtDA(c.montant)}</b></span>
                   <span class="jauge"><i style={{ width: `${(c.montant / maxCat) * 100}%` }} /></span>
@@ -517,7 +517,7 @@ export function Tableau({ data, ouvrir }) {
           <TitreSection>Sommeil sur 30 jours</TitreSection>
           <div class="liste">
             <button class="ligne" onClick={() => ouvrir && ouvrir('sommeil')}>
-              <Rond de={BedDouble} />
+              <Rond de={BedDouble} ton="violet" />
               <span class="ligne-texte"><span class="ligne-titre">{duree(sm.dureeMoy)} par nuit</span><small>{sm.coucherMoy} → {sm.leverMoy} · {sm.regularite}{sm.courtes ? ` · ${sm.courtes} nuit${sm.courtes > 1 ? 's' : ''} de moins de 6 h` : ''}</small></span>
               <ChevronRight size={20} class="chevron" />
             </button>

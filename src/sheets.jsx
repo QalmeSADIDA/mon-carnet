@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks'
 import { CircleCheck, Minus, Plus, Handshake, Pencil, Trash2, Send, Check, CalendarDays } from 'lucide-preact'
 import { Feuille, Puces, Segments, TitreSection, Pave, Montant, ChoixDate, vibre, demander } from './ui.jsx'
-import { Rond, iconeCat, iconeRevenu, iconeSens, tonSens } from './icones.jsx'
+import { Rond, iconeCat, iconeRevenu, iconeSens, tonSens, tonCat } from './icones.jsx'
 import { CATEGORIES, GROUPES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, rev, depensesFavorites, categoriesFrequentes, signe } from './logic.js'
 import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut, enregistrer, supprimer, modifierEngagement, supprimerEngagement, modifierMouvement, supprimerMouvement } from './store.js'
 import { Share } from '@capacitor/share'
@@ -20,10 +20,10 @@ const optionsDate = () => {
 
 export function MenuAjout({ onChoix, onFermer }) {
   const items = [
-    { id: 'tache', icone: CircleCheck, label: 'Tâche', aide: 'Avec un rappel si tu veux', ton: 'vert' },
-    { id: 'depense', icone: Minus, label: 'Dépense', aide: "L'argent qui sort" },
-    { id: 'revenu', icone: Plus, label: 'Revenu', aide: "L'argent qui entre" },
-    { id: 'engagement', icone: Handshake, label: 'Engagement', aide: 'Dette, prêt ou promesse' },
+    { id: 'tache', icone: CircleCheck, label: 'Tâche', aide: 'Avec un rappel si tu veux', ton: 'bleu' },
+    { id: 'depense', icone: Minus, label: 'Dépense', aide: "L'argent qui sort", ton: 'orange' },
+    { id: 'revenu', icone: Plus, label: 'Revenu', aide: "L'argent qui entre", ton: 'vert' },
+    { id: 'engagement', icone: Handshake, label: 'Engagement', aide: 'Dette, prêt ou promesse', ton: 'jaune' },
   ]
   return (
     <Feuille titre="Ajouter" onFermer={onFermer}>
@@ -158,7 +158,7 @@ const Icone = ({ de: I, taille = 22 }) => <I size={taille} />
 function GrilleCategories({ actif, choisie, onChoix }) {
   const frequentes = categoriesFrequentes(getEtat().mouvements)
   const bouton = (c) => (
-    <button key={c.id} class={`tuile ${choisie === c.id ? 'actif' : ''}`} onClick={() => onChoix(c.id)}>
+    <button key={c.id} class={`tuile ton-${tonCat(c.id)} ${choisie === c.id ? 'actif' : ''}`} onClick={() => onChoix(c.id)}>
       <Icone de={iconeCat(c.id)} /><span>{c.label}</span>
     </button>
   )
@@ -212,7 +212,7 @@ export function Depense({ onFermer, onFait, initial, edition }) {
         <div class="favoris mini">
           {depensesFavorites(getEtat().mouvements).map((f) => (
             <button key={f.categorie + f.montant} class="favori" onClick={() => { vibre(); ajouterMouvement({ type: 'depense', montant: f.montant, categorie: f.categorie, note: f.note }); onFait(`${f.note || cat(f.categorie).label} · ${fmtDA(f.montant)} noté`) }}>
-              <Rond de={iconeCat(f.categorie)} /><span><b>{f.note || cat(f.categorie).label}</b><small>{fmtDA(f.montant)}</small></span>
+              <Rond de={iconeCat(f.categorie)} ton={tonCat(f.categorie)} /><span><b>{f.note || cat(f.categorie).label}</b><small>{fmtDA(f.montant)}</small></span>
             </button>
           ))}
         </div>
@@ -269,7 +269,7 @@ export function MenuActions({ quoi, element, onFermer, ouvrir, onFait }) {
   return (
     <Feuille titre={libelle} onFermer={onFermer}>
       <div class="liste">
-        <button class="ligne" onClick={modifier}><Rond de={Pencil} /><span class="ligne-texte"><span class="ligne-titre">Modifier</span><small>Changer le texte, la date, le montant…</small></span></button>
+        <button class="ligne" onClick={modifier}><Rond de={Pencil} ton="bleu" /><span class="ligne-texte"><span class="ligne-titre">Modifier</span><small>Changer le texte, la date, le montant…</small></span></button>
         <button class="ligne danger" onClick={effacer}><Rond de={Trash2} ton="rouge" /><span class="ligne-texte"><span class="ligne-titre">Supprimer</span><small>« Annuler » reste possible juste après</small></span></button>
       </div>
     </Feuille>
@@ -314,7 +314,7 @@ export function NouvelEngagement({ onFermer, onFait, initial }) {
     <Feuille titre={initial ? 'Modifier' : 'Engagement'} onFermer={onFermer}>
       <div class="tuiles">
         {Object.entries(SENS).map(([id, s]) => (
-          <button key={id} class={`tuile ${sens === id ? 'actif' : ''}`} onClick={() => setSens(id)}><Icone de={iconeSens(id)} /><span>{s.label}</span></button>
+          <button key={id} class={`tuile ton-${tonSens(id)} ${sens === id ? 'actif' : ''}`} onClick={() => setSens(id)}><Icone de={iconeSens(id)} /><span>{s.label}</span></button>
         ))}
       </div>
       {sens && (
