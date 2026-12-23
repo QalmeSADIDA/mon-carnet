@@ -3,7 +3,7 @@ import { render } from 'preact'
 import { useEffect, useState, useRef } from 'preact/hooks'
 import {
   ClipboardList, Wallet, Handshake, ChartNoAxesColumn, History, Settings, Moon, Sun, Eye, EyeOff, CloudOff, Plus, Bell, LayoutGrid, Palette,
-  User, BedDouble, Lock, Play, Check, ChevronRight, CircleCheck, CircleAlert, Download, NotebookPen, Hourglass, RefreshCw,
+  User, BedDouble, Lock, Play, Check, ChevronRight, CircleCheck, CircleAlert, Download, NotebookPen, Hourglass, RefreshCw, Volume1, Volume2,
 } from 'lucide-preact'
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import './style.css'
@@ -17,7 +17,7 @@ import { ReglagesWidget } from './widgetApercu.jsx'
 import { FeuilleBudget } from './budgetUI.jsx'
 import { synchroSommeil, accesSommeil, demanderAccesSommeil } from './sommeil.js'
 import { synchroDhikr } from './dhikr.js'
-import { SONS, lireSon, changerSon, ecouterSon } from './sons.js'
+import { SONS, INTENSITES, lireSon, changerSon, ecouterSon, lireVolume, changerVolume } from './sons.js'
 import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli, surLienWidget } from './natif.js'
 import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
@@ -134,23 +134,41 @@ const ONGLETS_REGLAGES = [
   { id: 'compte', ton: 'turquoise', icone: User, label: 'Compte' },
 ]
 
-// Choix du son des rappels : toucher = écouter et choisir
-function ChoixSon() {
+// Son des rappels : lequel, et à quelle force. Chaque changement se fait entendre tout de suite.
+function ReglagesSon() {
   const [choix, setChoix] = useState(null)
-  useEffect(() => { lireSon().then(setChoix) }, [])
+  const [volume, setVolume] = useState(null)
+  useEffect(() => { lireSon().then(setChoix); lireVolume().then(setVolume) }, [])
   if (!choix) return null
-  const changer = (c) => { const n = { ...choix, ...c }; setChoix(n); changerSon(n) }
+  const changer = (c) => { const n = { ...choix, ...c }; setChoix(n); changerSon(n).then(() => ecouterSon(n)) }
   return (
     <>
-      {SONS.map((s) => (
-        <button key={s.id} class="ligne-reglage bouton" aria-pressed={choix.son === s.id} onClick={() => { changer({ son: s.id }); ecouterSon(s.id) }}>
-          <span class="son"><Play size={16} /><span>{s.label}<small>{s.detail}</small></span></span>{choix.son === s.id && <Check size={20} class="vert" />}
+      <Groupe titre="Son des rappels">
+        {SONS.map((s) => (
+          <button key={s.id} class="ligne-reglage bouton" aria-pressed={choix.son === s.id} onClick={() => changer({ son: s.id })}>
+            <span class="son"><Play size={16} /><span>{s.label}<small>{s.detail}</small></span></span>{choix.son === s.id && <Check size={20} class="vert" />}
+          </button>
+        ))}
+      </Groupe>
+      <Groupe titre="Force du son">
+        <Segments options={INTENSITES} valeur={choix.niveau} onChoix={(niveau) => changer({ niveau })} />
+        {choix.alarme && volume && (
+          <label class="ligne-volume">
+            <span>Volume des alarmes du téléphone<small>C'est aussi le volume de ton réveil</small></span>
+            <span class="volume">
+              <Volume1 size={20} />
+              <input type="range" class="curseur" min={volume.min || 0} max={volume.max} step="1" value={volume.niveau}
+                onInput={(e) => setVolume({ ...volume, niveau: Number(e.currentTarget.value) })}
+                onChange={(e) => changerVolume(Number(e.currentTarget.value)).then((v) => { if (v) setVolume(v); ecouterSon(choix) })} />
+              <Volume2 size={20} />
+            </span>
+          </label>
+        )}
+        <button class="ligne-reglage bouton" role="switch" aria-checked={choix.alarme} onClick={() => changer({ alarme: !choix.alarme })}>
+          <span>Sonner même en silencieux<small>{choix.alarme ? 'Utilise le volume des alarmes' : 'Suit le volume des notifications'}</small></span>
+          <span class={`interrupteur ${choix.alarme ? 'oui' : ''}`} />
         </button>
-      ))}
-      <button class="ligne-reglage bouton" role="switch" aria-checked={choix.alarme} onClick={() => changer({ alarme: !choix.alarme })}>
-        <span>Sonner même en silencieux<small>Utilise le volume des alarmes</small></span>
-        <span class={`interrupteur ${choix.alarme ? 'oui' : ''}`} />
-      </button>
+      </Groupe>
     </>
   )
 }
@@ -209,7 +227,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
               {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
             </Groupe>
 
-            <Groupe titre="Son des rappels"><ChoixSon /></Groupe>
+            <ReglagesSon />
 
             <Groupe titre="Tester">
               <button class="ligne-reglage bouton" onClick={() => notificationTest()}><span>Notification dans 5 s</span><ChevronRight size={20} class="chevron" /></button>

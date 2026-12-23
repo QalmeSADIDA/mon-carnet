@@ -402,6 +402,11 @@ button.ligne:active { background: var(--creux); }
 .ligne-reglage.bouton:active { opacity: .6; }
 .ligne-reglage .son { display: flex; align-items: center; gap: 14px; }
 .ligne-reglage .son svg { color: var(--vert); }
+.ligne-volume { display: block; padding: 6px 0 14px; }
+.ligne-volume small { display: block; margin-top: 1px; }
+.volume { display: flex; align-items: center; gap: 12px; margin-top: 8px; color: var(--gris); }
+.volume .curseur { flex: 1; height: 32px; }
+.ligne-volume + .ligne-reglage { border-top: 1px solid var(--trait); }
 .heure-rappel { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .etat-rappels { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
 .etapes { margin: 10px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.45; }

@@ -36,7 +36,7 @@ public class RappelsNatifs extends BroadcastReceiver {
     static final String ACTION_RAPPEL = "dz.mahmoud.moncarnet.RAPPEL";
     static final String PREFS = "CapacitorStorage";
     static final String CLE_LISTE = "rappels_natifs";
-    static final String CLE_SON = "rappels_son"; // {"son": "carillon", "alarme": true}
+    static final String CLE_SON = "rappels_son"; // {"son": "carillon", "alarme": true, "niveau": 1}
     static final List<String> SONS = Arrays.asList("carillon", "cristal", "marimba", "bulle", "goutte", "harpe");
     static final int ID_RELANCE = 49999; // une relance remplace la précédente (pas de pile de notifications)
     static final int DECALAGE = 50000; // pour ne pas mélanger nos codes avec ceux du widget
@@ -154,16 +154,14 @@ public class RappelsNatifs extends BroadcastReceiver {
      * il y a donc un canal par choix, et on efface les autres.
      * Avec « alarme », le son passe par le volume des alarmes : il sonne même en mode silencieux.
      */
-    static String canal(Context c, NotificationManager nm, String son, boolean alarme) {
-        String id = "rappels_" + son + (alarme ? "_alarme" : "_normal");
+    static String canal(Context c, NotificationManager nm, String son, boolean alarme, int niveau) {
+        String id = "rappels_" + son + (alarme ? "_alarme" : "_normal") + (niveau > 1 ? "_" + niveau : "");
         if (nm.getNotificationChannel(id) == null) {
             NotificationChannel canal = new NotificationChannel(id, "Rappels du Carnet", NotificationManager.IMPORTANCE_HIGH);
             canal.setDescription("Bilan du soir, rappels du matin, rendez-vous, relances");
             canal.enableVibration(true);
             canal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            canal.setSound(uriSon(c, son), new AudioAttributes.Builder()
-                    .setUsage(alarme ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            canal.setSound(uriSon(c, son, niveau), usage(alarme));
             nm.createNotificationChannel(canal);
         }
         for (NotificationChannel autre : nm.getNotificationChannels()) {
@@ -172,9 +170,17 @@ public class RappelsNatifs extends BroadcastReceiver {
         return id;
     }
 
-    static Uri uriSon(Context c, String son) {
+    /** Le fichier du son choisi, en version normale (1), forte (2) ou très forte (3). */
+    static Uri uriSon(Context c, String son, int niveau) {
         // Par nom (et pas par numéro) : le numéro peut changer à chaque mise à jour de l'appli
-        return Uri.parse("android.resource://" + c.getPackageName() + "/raw/son_" + son);
+        String nom = (SONS.contains(son) ? son : "carillon") + (niveau == 2 ? "_fort" : niveau >= 3 ? "_tresfort" : "");
+        return Uri.parse("android.resource://" + c.getPackageName() + "/raw/son_" + nom);
+    }
+
+    static AudioAttributes usage(boolean alarme) {
+        return new AudioAttributes.Builder()
+                .setUsage(alarme ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
     }
 
     static void afficher(Context c, int idNotif, String titre, String texte, String ecran) {
@@ -182,14 +188,16 @@ public class RappelsNatifs extends BroadcastReceiver {
         if (nm == null) return;
         String son = "carillon";
         boolean alarme = true;
+        int niveau = 1;
         try {
             JSONObject choix = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CLE_SON, "{}"));
             if (SONS.contains(choix.optString("son"))) son = choix.optString("son");
             alarme = choix.optBoolean("alarme", true);
+            niveau = Math.max(1, Math.min(3, choix.optInt("niveau", 1)));
         } catch (JSONException ignore) { }
         PendingIntent ouvrirAppli = PendingIntent.getActivity(c, 20000 + idNotif, ouvrir(c, ecran),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, canal(c, nm, son, alarme)) : new Notification.Builder(c);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, canal(c, nm, son, alarme, niveau)) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat_carnet)
                 .setContentTitle(titre)
                 .setContentText(texte)
@@ -200,7 +208,7 @@ public class RappelsNatifs extends BroadcastReceiver {
                 .setAutoCancel(true)
                 .setContentIntent(ouvrirAppli);
         if (Build.VERSION.SDK_INT < 26) {
-            b.setDefaults(Notification.DEFAULT_VIBRATE).setSound(uriSon(c, son), alarme ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION);
+            b.setDefaults(Notification.DEFAULT_VIBRATE).setSound(uriSon(c, son, niveau), alarme ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION);
         }
         try {
             nm.notify(idNotif, b.build());

@@ -1,34 +1,61 @@
-// Sons des rappels : 6 sons originaux (fabriqués par outils/fabriquer_sons.py).
+// Sons des rappels : 6 sons originaux, chacun en 3 intensités (fabriqués par outils/fabriquer_sons.py).
 // Le choix est gardé dans le stockage du téléphone (« rappels_son ») et lu par RappelsNatifs.java.
+import { registerPlugin } from '@capacitor/core'
 import { Preferences } from '@capacitor/preferences'
-import carillon from './sons/carillon.wav'
-import cristal from './sons/cristal.wav'
-import marimba from './sons/marimba.wav'
-import bulle from './sons/bulle.wav'
-import goutte from './sons/goutte.wav'
-import harpe from './sons/harpe.wav'
+import { natif } from './notifs.js'
+import carillon1 from './sons/carillon.ogg'
+import carillon2 from './sons/carillon_fort.ogg'
+import carillon3 from './sons/carillon_tresfort.ogg'
+import cristal1 from './sons/cristal.ogg'
+import cristal2 from './sons/cristal_fort.ogg'
+import cristal3 from './sons/cristal_tresfort.ogg'
+import marimba1 from './sons/marimba.ogg'
+import marimba2 from './sons/marimba_fort.ogg'
+import marimba3 from './sons/marimba_tresfort.ogg'
+import bulle1 from './sons/bulle.ogg'
+import bulle2 from './sons/bulle_fort.ogg'
+import bulle3 from './sons/bulle_tresfort.ogg'
+import goutte1 from './sons/goutte.ogg'
+import goutte2 from './sons/goutte_fort.ogg'
+import goutte3 from './sons/goutte_tresfort.ogg'
+import harpe1 from './sons/harpe.ogg'
+import harpe2 from './sons/harpe_fort.ogg'
+import harpe3 from './sons/harpe_tresfort.ogg'
 
+const Natif = registerPlugin('CarnetNatif')
 export const SONS = [
-  { id: 'carillon', label: 'Carillon', detail: 'trois notes claires', url: carillon },
-  { id: 'cristal', label: 'Cristal', detail: 'verre, très fin', url: cristal },
-  { id: 'marimba', label: 'Marimba', detail: 'bois, chaleureux', url: marimba },
-  { id: 'bulle', label: 'Bulle', detail: 'deux « pop » légers', url: bulle },
-  { id: 'goutte', label: 'Goutte', detail: 'deux gouttes d’eau', url: goutte },
-  { id: 'harpe', label: 'Harpe', detail: 'cinq notes qui montent', url: harpe },
+  { id: 'carillon', label: 'Carillon', detail: 'trois notes claires', urls: [carillon1, carillon2, carillon3] },
+  { id: 'cristal', label: 'Cristal', detail: 'verre, très fin', urls: [cristal1, cristal2, cristal3] },
+  { id: 'marimba', label: 'Marimba', detail: 'bois, chaleureux', urls: [marimba1, marimba2, marimba3] },
+  { id: 'bulle', label: 'Bulle', detail: 'deux « pop » légers', urls: [bulle1, bulle2, bulle3] },
+  { id: 'goutte', label: 'Goutte', detail: 'deux gouttes d’eau', urls: [goutte1, goutte2, goutte3] },
+  { id: 'harpe', label: 'Harpe', detail: 'cinq notes qui montent', urls: [harpe1, harpe2, harpe3] },
 ]
+export const INTENSITES = [{ id: 1, label: 'Normal' }, { id: 2, label: 'Fort' }, { id: 3, label: 'Très fort' }]
 const CLE = 'rappels_son'
-const DEFAUT = { son: 'carillon', alarme: true } // alarme : sonne même en mode silencieux
+const DEFAUT = { son: 'carillon', alarme: true, niveau: 1 } // alarme : sonne même en mode silencieux ; niveau : intensité 1 à 3
 
 export async function lireSon() {
   try { const { value } = await Preferences.get({ key: CLE }); return { ...DEFAUT, ...(value ? JSON.parse(value) : {}) } } catch { return DEFAUT }
 }
 export async function changerSon(choix) { try { await Preferences.set({ key: CLE, value: JSON.stringify(choix) }) } catch {} }
 
+// Volume des alarmes du téléphone (le vrai bouton de volume : il règle aussi le réveil)
+let volumeApercu = { niveau: 4, max: 7 } // aperçu : volume fictif
+export async function lireVolume() { try { return natif ? await Natif.volumeAlarme() : volumeApercu } catch { return null } }
+export async function changerVolume(niveau) {
+  if (!natif) { volumeApercu = { ...volumeApercu, niveau }; return volumeApercu }
+  try { return await Natif.changerVolumeAlarme({ niveau }) } catch { return lireVolume() }
+}
+
 let lecteur = null
-export function ecouterSon(id) {
-  const s = SONS.find((x) => x.id === id)
+/** Fait entendre le son comme il sonnera : sur le téléphone, avec le vrai volume (alarmes ou notifications). */
+export async function ecouterSon({ son, niveau = 1, alarme = true }) {
+  if (natif) { try { await Natif.ecouterSon({ son, niveau, alarme }); return } catch {} }
+  const s = SONS.find((x) => x.id === son)
   if (!s) return
   lecteur?.pause()
-  lecteur = new Audio(s.url)
+  lecteur = new Audio(s.urls[niveau - 1] || s.urls[0])
+  if (!natif && alarme) lecteur.volume = volumeApercu.niveau / volumeApercu.max
   lecteur.play().catch(() => {})
 }

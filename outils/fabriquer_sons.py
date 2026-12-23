@@ -1,6 +1,6 @@
 """Fabrique les 6 sons de rappel de Mon Carnet (sons originaux, calculés ici).
-Usage : python3 outils/fabriquer_sons.py  -> src/sons/*.wav et android/.../res/raw/son_*.wav"""
-import numpy as np, wave, shutil, os
+Usage : python3 outils/fabriquer_sons.py  -> src/sons/*.ogg et android/.../res/raw/son_*.ogg (il faut ffmpeg)"""
+import numpy as np, wave, shutil, os, subprocess, tempfile
 SR = 44100
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -36,11 +36,33 @@ SONS = {
     'harpe': melange(1.7, [(i * .085, note(f, 1.3, CORDE), .7) for i, f in enumerate([523.3, 659.3, 784, 987.8, 1174.7])]),
 }
 
+# Trois intensités, à volume de téléphone égal. Un fichier son ne peut pas dépasser un maximum : on relève donc
+# ses parties faibles (il s'entend plus longtemps), puis on arrondit ses crêtes, ce qui le rend aussi plus brillant.
+# (p : 1 = son d'origine, plus petit = plus relevé ; crete : force de l'arrondi)
+INTENSITES = {'': (1.0, 0), '_fort': (.55, 1.3), '_tresfort': (.25, 3.0)}
+
+def renforcer(s, p, crete):
+    s = s / np.abs(s).max()
+    if p < 1:
+        n = int(SR * .012)
+        pic = np.array([np.abs(s[max(0, i - n):i + n]).max() for i in range(0, len(s), n // 2)])
+        env = np.interp(np.arange(len(s)), np.arange(0, len(s), n // 2), pic)
+        env = np.convolve(np.pad(env, n, mode='edge'), np.hanning(2 * n + 1) / np.hanning(2 * n + 1).sum(), 'valid')[:len(s)]
+        s = s * np.maximum(env, .02) ** (p - 1)
+        s = np.tanh(crete * s / np.abs(s).max()) / np.tanh(crete)
+    return s * (.85 if p == 1 else .94)
+
 for nom, s in SONS.items():
-    fin = int(SR * .06); s[-fin:] *= np.linspace(1, 0, fin)            # fin en douceur
-    s = np.concatenate([np.zeros(int(SR * .03)), s / np.abs(s).max() * .85])
-    p = f'{ICI}/src/sons/{nom}.wav'
-    with wave.open(p, 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((s * 32767).astype('<i2').tobytes())
-    shutil.copy(p, f'{ICI}/android/app/src/main/res/raw/son_{nom}.wav')
-    print(nom, round(len(s) / SR, 2), 's')
+    for suffixe, (p, crete) in INTENSITES.items():
+        x = renforcer(s.copy(), p, crete)
+        fin = int(SR * (.06 if p == 1 else .25)); x[-fin:] *= np.linspace(1, 0, fin) ** 1.5   # fin en douceur
+        x = np.concatenate([np.zeros(int(SR * .03)), x])
+        with tempfile.NamedTemporaryFile(suffix='.wav') as f:
+            with wave.open(f.name, 'wb') as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes())
+            sortie = f'{ICI}/src/sons/{nom}{suffixe}.ogg'
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-c:a', 'libvorbis', '-q:a', '6', sortie], check=True)
+        shutil.copy(sortie, f'{ICI}/android/app/src/main/res/raw/son_{nom}{suffixe}.ogg')
+        # Force ressentie : la plus forte tranche de 0,4 s
+        n = int(SR * .4); rms = max(np.sqrt((x[i:i + n] ** 2).mean()) for i in range(0, max(1, len(x) - n), 2000))
+        print(f'{nom + suffixe:20s} {20 * np.log10(rms):6.1f} dB  {os.path.getsize(sortie) // 1024} Ko')

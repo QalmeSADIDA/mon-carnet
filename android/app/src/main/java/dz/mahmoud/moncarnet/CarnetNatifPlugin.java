@@ -5,6 +5,8 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -186,5 +188,65 @@ public class CarnetNatifPlugin extends Plugin {
         r.put("jours", WidgetTaches.historiqueDhikr(
                 getContext().getSharedPreferences(WidgetTaches.PREFS, Context.MODE_PRIVATE)).toString());
         call.resolve(r);
+    }
+
+    // ---------- Son des rappels : écouter, et régler le volume des alarmes ----------
+
+    private MediaPlayer lecteur;
+
+    /** Joue le son choisi avec le vrai volume (alarmes ou notifications), comme le fera le rappel. */
+    @PluginMethod
+    public void ecouterSon(PluginCall call) {
+        arreterSon();
+        MediaPlayer mp = new MediaPlayer();
+        try {
+            mp.setAudioAttributes(RappelsNatifs.usage(Boolean.TRUE.equals(call.getBoolean("alarme", true))));
+            mp.setDataSource(getContext(), RappelsNatifs.uriSon(getContext(), call.getString("son", "carillon"), call.getInt("niveau", 1)));
+            mp.setOnCompletionListener(fini -> { if (fini == lecteur) arreterSon(); });
+            mp.prepare();
+            lecteur = mp;
+            mp.start();
+            call.resolve();
+        } catch (Exception e) {
+            mp.release();
+            lecteur = null;
+            call.reject("Lecture impossible");
+        }
+    }
+
+    private void arreterSon() {
+        if (lecteur != null) {
+            lecteur.release();
+            lecteur = null;
+        }
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        arreterSon();
+    }
+
+    @PluginMethod
+    public void volumeAlarme(PluginCall call) {
+        call.resolve(lireVolumeAlarme());
+    }
+
+    /** Change le volume des alarmes du téléphone (le même que celui du réveil), à la demande de l'utilisateur. */
+    @PluginMethod
+    public void changerVolumeAlarme(PluginCall call) {
+        AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        try {
+            if (am != null) am.setStreamVolume(AudioManager.STREAM_ALARM, call.getInt("niveau", 1), 0);
+        } catch (SecurityException ignore) { } // « Ne pas déranger » peut l'interdire : on renvoie le volume réel
+        call.resolve(lireVolumeAlarme());
+    }
+
+    private JSObject lireVolumeAlarme() {
+        AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        JSObject r = new JSObject();
+        r.put("niveau", am == null ? 0 : am.getStreamVolume(AudioManager.STREAM_ALARM));
+        r.put("max", am == null ? 1 : am.getStreamMaxVolume(AudioManager.STREAM_ALARM));
+        r.put("min", am != null && Build.VERSION.SDK_INT >= 28 ? am.getStreamMinVolume(AudioManager.STREAM_ALARM) : 0);
+        return r;
     }
 }
