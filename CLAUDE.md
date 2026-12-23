@@ -203,9 +203,9 @@ Autres onglets : `TeteEcran` (grand titre + résumé) et titres de section sobre
 - Engagements rangés par « Je dois / On me doit / Promesses » avec le total de chaque groupe ; les montants affichés = ce qui reste dû.
 - Textes d'aide des gestes retirés partout (Mahmoud les a fait enlever). Étapes possibles ensuite : graphiques, gestes entre onglets, couleurs du téléphone.
 
-## Prochaine version 1.20 — PRÊTE sur la branche `prochaine-version`, PAS sur `main` (23/12/2026)
-**Mahmoud : « tu l'appliques avec les prochaines modifications, pas maintenant ».** Ajouter ses prochaines demandes sur cette même branche ;
-quand il dit « vasy fais la mise à jour » : `git checkout main && git merge --ff-only prochaine-version && git push`.
+## Mise à jour 1.20 (23/12/2026, envoyée sur « vasy » de Mahmoud)
+Préparée sur la branche `prochaine-version`, puis fusionnée dans `main`. Pour la suite, même méthode : regrouper ses demandes sur `prochaine-version`,
+montrer dans l'aperçu, et à son « vasy » : `git checkout main && git merge --ff-only prochaine-version && git push`. Il lance lui-même la fabrication sur codemagic.io.
 - **Force du son** (Réglages → Rappels, `ReglagesSon` dans `src/main.jsx`) : 3 intensités par son (Normal / Fort ≈ +5 dB / Très fort ≈ +8 dB à volume égal),
   fichiers `son_<nom>[_fort|_tresfort].ogg` fabriqués par `outils/fabriquer_sons.py` (les .wav sont remplacés par des .ogg). `rappels_son` = {son, alarme, niveau 1-3} ;
   canal Android `rappels_<son>_<alarme|normal>[_2|_3]`.
