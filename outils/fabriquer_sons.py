@@ -27,6 +27,12 @@ def glisse(f0, f1, duree, ext):
     f = f1 + (f0 - f1) * np.exp(-t * 28)
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * ext) * np.minimum(1, t / .003)
 
+# Petits sons de confirmation dans l'appli (courts et discrets, une seule intensité)
+CONFIRMATIONS = {
+    'ok': melange(.42, [(0, note(880, .25, BOIS), .7), (.075, note(1318.5, .34, BOIS), 1)]),
+    'retour': melange(.36, [(0, note(659.3, .2, BOIS), .8), (.075, note(493.9, .28, BOIS), .8)]),
+}
+
 SONS = {
     'carillon': melange(1.5, [(0, note(1046.5, 1.3, CLOCHE), .8), (.16, note(1318.5, 1.2, CLOCHE), .8), (.32, note(1975.5, 1.1, CLOCHE), .7)]),
     'cristal': melange(1.5, [(0, note(1760, 1.4, VERRE), .8), (.12, note(2637, 1.3, VERRE), .6)]),
@@ -51,6 +57,15 @@ def renforcer(s, p, crete):
         s = s * np.maximum(env, .02) ** (p - 1)
         s = np.tanh(crete * s / np.abs(s).max()) / np.tanh(crete)
     return s * (.85 if p == 1 else .94)
+
+for nom, s in CONFIRMATIONS.items():
+    x = s / np.abs(s).max() * .6
+    fin = int(SR * .05); x[-fin:] *= np.linspace(1, 0, fin)
+    with tempfile.NamedTemporaryFile(suffix='.wav') as f:
+        with wave.open(f.name, 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype('<i2').tobytes())
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f.name, '-c:a', 'libvorbis', '-q:a', '6', f'{ICI}/src/sons/{nom}.ogg'], check=True)
+    shutil.copy(f'{ICI}/src/sons/{nom}.ogg', f'{ICI}/android/app/src/main/res/raw/son_{nom}.ogg')
 
 for nom, s in SONS.items():
     for suffixe, (p, crete) in INTENSITES.items():

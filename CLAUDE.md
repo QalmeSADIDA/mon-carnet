@@ -215,6 +215,14 @@ montrer dans l'aperçu, et à son « vasy » : `git checkout main && git merge -
   « Voir tout (N) » (`VoirTout` dans `src/screens.jsx`, `.repli` dans `style.css` : la liste se déplie, les lignes arrivent l'une après l'autre). Quand aujourd'hui est fini
   (ou vide) : section « Demain » avec demain seulement, le reste toujours derrière « Voir tout ». Les tâches en retard restent toujours affichées.
 
+## Prochaine version 1.21 — PRÊTE sur `prochaine-version`, PAS sur `main` (23/12/2026)
+Mahmoud : « applique à la prochaine mise à jour quand je te dis de mettre à jour ».
+- **Vibration des rappels** : `RappelsNatifs.vibrer` (usage « alarme » : marche aussi en silencieux) ; la vibration du canal est coupée (canaux en `_v2`) pour ne pas vibrer deux fois.
+  Réglage « Vibrer avec le son » (`rappels_son.vibration`, oui par défaut).
+- **Confirmations** (`src/confirmer.js`) : petit son + vibration à chaque message du bas (`toast`) et à `vibre('succes')`, un seul par action (900 ms) ;
+  genre `ok` (ajout, fait, enregistré) ou `retour` (annulé, supprimé). Natif : `CarnetNatif.confirmer` (SoundPool ; son muet si téléphone en silencieux ou vibreur, vibration gardée).
+  Réglages → Rappels → « Confirmations dans l'appli » (Preferences `confirmations` = {son, vibration}). Cocher sur le widget vibre aussi.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

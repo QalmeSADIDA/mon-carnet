@@ -1,4 +1,5 @@
 // Écrans « Sommeil » et « Rapport du mois ».
+import { confirmer } from './confirmer.js'
 import { useEffect, useState } from 'preact/hooks'
 import { BedDouble, ChartNoAxesColumn, ChevronRight, Pencil } from 'lucide-preact'
 import { Feuille, TitreSection } from './ui.jsx'
@@ -85,6 +86,7 @@ function CorrigerNuit({ nuit, onFermer }) {
     const lever = new Date(`${nuit.date}T${l}`)
     if (lever <= coucher) return alert('Le lever doit être après le coucher')
     enregistrer('sommeil', { id: nuit.id, coucher: coucher.toISOString(), lever: lever.toISOString(), duree_min: Math.round((lever - coucher) / 60000), corrige: true })
+    confirmer()
     onFermer()
   }
   return (
@@ -92,7 +94,7 @@ function CorrigerNuit({ nuit, onFermer }) {
       <label class="etiquette-champ">Coucher<input class="champ" type="time" value={c} onInput={(e) => setC(e.currentTarget.value)} /></label>
       <label class="etiquette-champ">Lever<input class="champ" type="time" value={l} onInput={(e) => setL(e.currentTarget.value)} /></label>
       <button class="btn-principal" onClick={enregistrerNuit}>Enregistrer</button>
-      <button class="lien danger" onClick={() => { enregistrer('sommeil', { id: nuit.id, supprime: true, corrige: true }); onFermer() }}>Supprimer cette nuit</button>
+      <button class="lien danger" onClick={() => { enregistrer('sommeil', { id: nuit.id, supprime: true, corrige: true }); confirmer('retour'); onFermer() }}>Supprimer cette nuit</button>
     </Feuille>
   )
 }

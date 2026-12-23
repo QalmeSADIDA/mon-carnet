@@ -23,6 +23,7 @@ import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
 import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne, ModifierArgent, MenuActions } from './sheets.jsx'
+import { confirmer, lireConfirmations, changerConfirmations } from './confirmer.js'
 import { Feuille, demander, Segments, useCompteur, retourPile, vibre } from './ui.jsx'
 import { Rond } from './icones.jsx'
 import { fmtDA, total, budgetDuMois } from './logic.js'
@@ -138,8 +139,10 @@ const ONGLETS_REGLAGES = [
 function ReglagesSon() {
   const [choix, setChoix] = useState(null)
   const [volume, setVolume] = useState(null)
-  useEffect(() => { lireSon().then(setChoix); lireVolume().then(setVolume) }, [])
-  if (!choix) return null
+  const [conf, setConf] = useState(null) // son et vibration des confirmations dans l'appli
+  useEffect(() => { lireConfirmations().then(setConf); lireSon().then(setChoix); lireVolume().then(setVolume) }, [])
+  if (!choix || !conf) return null
+  const changerConf = (c) => changerConfirmations(c).then((n) => { setConf({ ...n }); confirmer() })
   const changer = (c) => { const n = { ...choix, ...c }; setChoix(n); changerSon(n).then(() => ecouterSon(n)) }
   return (
     <>
@@ -167,6 +170,17 @@ function ReglagesSon() {
         <button class="ligne-reglage bouton" role="switch" aria-checked={choix.alarme} onClick={() => changer({ alarme: !choix.alarme })}>
           <span>Sonner même en silencieux<small>{choix.alarme ? 'Utilise le volume des alarmes' : 'Suit le volume des notifications'}</small></span>
           <span class={`interrupteur ${choix.alarme ? 'oui' : ''}`} />
+        </button>
+        <button class="ligne-reglage bouton" role="switch" aria-checked={choix.vibration} onClick={() => changer({ vibration: !choix.vibration })}>
+          <span>Vibrer avec le son</span><span class={`interrupteur ${choix.vibration ? 'oui' : ''}`} />
+        </button>
+      </Groupe>
+      <Groupe titre="Confirmations dans l'appli">
+        <button class="ligne-reglage bouton" role="switch" aria-checked={conf.son} onClick={() => changerConf({ son: !conf.son })}>
+          <span>Petit son<small>Muet si le téléphone est en silencieux</small></span><span class={`interrupteur ${conf.son ? 'oui' : ''}`} />
+        </button>
+        <button class="ligne-reglage bouton" role="switch" aria-checked={conf.vibration} onClick={() => changerConf({ vibration: !conf.vibration })}>
+          <span>Petite vibration</span><span class={`interrupteur ${conf.vibration ? 'oui' : ''}`} />
         </button>
       </Groupe>
     </>
@@ -404,6 +418,7 @@ function App() {
   // Le message du bas peut proposer « Annuler » (on remet la photo d'avant)
   const toast = (texte, photo) => {
     clearTimeout(window.__minuterieToast)
+    confirmer(/annulée|supprimé/i.test(texte.split(' : ')[0]) ? 'retour' : 'ok') // tout message du bas = une confirmation
     setMessage({ texte, photo })
     window.__minuterieToast = setTimeout(() => setMessage(null), photo ? 5000 : 2600)
   }

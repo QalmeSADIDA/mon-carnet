@@ -33,7 +33,7 @@ export const SONS = [
 ]
 export const INTENSITES = [{ id: 1, label: 'Normal' }, { id: 2, label: 'Fort' }, { id: 3, label: 'Très fort' }]
 const CLE = 'rappels_son'
-const DEFAUT = { son: 'carillon', alarme: true, niveau: 1 } // alarme : sonne même en mode silencieux ; niveau : intensité 1 à 3
+const DEFAUT = { son: 'carillon', alarme: true, niveau: 1, vibration: true } // alarme : sonne même en mode silencieux ; niveau : intensité 1 à 3
 
 export async function lireSon() {
   try { const { value } = await Preferences.get({ key: CLE }); return { ...DEFAUT, ...(value ? JSON.parse(value) : {}) } } catch { return DEFAUT }
@@ -50,8 +50,9 @@ export async function changerVolume(niveau) {
 
 let lecteur = null
 /** Fait entendre le son comme il sonnera : sur le téléphone, avec le vrai volume (alarmes ou notifications). */
-export async function ecouterSon({ son, niveau = 1, alarme = true }) {
-  if (natif) { try { await Natif.ecouterSon({ son, niveau, alarme }); return } catch {} }
+export async function ecouterSon({ son, niveau = 1, alarme = true, vibration = true }) {
+  if (natif) { try { await Natif.ecouterSon({ son, niveau, alarme, vibration }); return } catch {} }
+  if (vibration) try { navigator.vibrate?.([350, 200, 350]) } catch {}
   const s = SONS.find((x) => x.id === son)
   if (!s) return
   lecteur?.pause()

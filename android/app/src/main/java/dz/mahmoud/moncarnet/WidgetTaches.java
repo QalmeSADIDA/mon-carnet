@@ -118,6 +118,7 @@ public class WidgetTaches extends AppWidgetProvider {
         super.onReceive(c, intent);
         String action = intent.getAction();
         if (ACTION_COCHER.equals(action)) {
+            vibrer(c);
             basculer(c, intent.getStringExtra("id"), "1".equals(intent.getStringExtra("faite")));
             prolongerAffichage(c); // on vient d'agir : encore 10 s visibles
             toutRafraichir(c);

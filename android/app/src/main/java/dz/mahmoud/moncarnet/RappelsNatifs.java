@@ -13,6 +13,10 @@ import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -36,7 +40,8 @@ public class RappelsNatifs extends BroadcastReceiver {
     static final String ACTION_RAPPEL = "dz.mahmoud.moncarnet.RAPPEL";
     static final String PREFS = "CapacitorStorage";
     static final String CLE_LISTE = "rappels_natifs";
-    static final String CLE_SON = "rappels_son"; // {"son": "carillon", "alarme": true, "niveau": 1}
+    static final String CLE_SON = "rappels_son"; // {"son": "carillon", "alarme": true, "niveau": 1, "vibration": true}
+    static final long[] VIBRATION = {0, 350, 200, 350}; // attente, vibre, pause, vibre (ms)
     static final List<String> SONS = Arrays.asList("carillon", "cristal", "marimba", "bulle", "goutte", "harpe");
     static final int ID_RELANCE = 49999; // une relance remplace la précédente (pas de pile de notifications)
     static final int DECALAGE = 50000; // pour ne pas mélanger nos codes avec ceux du widget
@@ -47,6 +52,9 @@ public class RappelsNatifs extends BroadcastReceiver {
     public void onReceive(Context c, Intent intent) {
         String action = intent.getAction();
         if (ACTION_RAPPEL.equals(action)) {
+            // Garder l'appli éveillée un instant : Android arrête la vibration si l'appli s'éteint
+            PendingResult attente = goAsync();
+            new Handler(Looper.getMainLooper()).postDelayed(attente::finish, 1500);
             String taches = intent.getStringExtra("taches");
             if (taches != null && !taches.isEmpty()) {
                 relancer(c, taches);
@@ -155,11 +163,11 @@ public class RappelsNatifs extends BroadcastReceiver {
      * Avec « alarme », le son passe par le volume des alarmes : il sonne même en mode silencieux.
      */
     static String canal(Context c, NotificationManager nm, String son, boolean alarme, int niveau) {
-        String id = "rappels_" + son + (alarme ? "_alarme" : "_normal") + (niveau > 1 ? "_" + niveau : "");
+        String id = "rappels_" + son + (alarme ? "_alarme" : "_normal") + (niveau > 1 ? "_" + niveau : "") + "_v2";
         if (nm.getNotificationChannel(id) == null) {
             NotificationChannel canal = new NotificationChannel(id, "Rappels du Carnet", NotificationManager.IMPORTANCE_HIGH);
             canal.setDescription("Bilan du soir, rappels du matin, rendez-vous, relances");
-            canal.enableVibration(true);
+            canal.enableVibration(false); // on vibre nous-mêmes (vibrer), sinon rien en mode silencieux
             canal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             canal.setSound(uriSon(c, son, niveau), usage(alarme));
             nm.createNotificationChannel(canal);
@@ -188,11 +196,13 @@ public class RappelsNatifs extends BroadcastReceiver {
         if (nm == null) return;
         String son = "carillon";
         boolean alarme = true;
+        boolean vibration = true;
         int niveau = 1;
         try {
             JSONObject choix = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CLE_SON, "{}"));
             if (SONS.contains(choix.optString("son"))) son = choix.optString("son");
             alarme = choix.optBoolean("alarme", true);
+            vibration = choix.optBoolean("vibration", true);
             niveau = Math.max(1, Math.min(3, choix.optInt("niveau", 1)));
         } catch (JSONException ignore) { }
         PendingIntent ouvrirAppli = PendingIntent.getActivity(c, 20000 + idNotif, ouvrir(c, ecran),
@@ -208,11 +218,22 @@ public class RappelsNatifs extends BroadcastReceiver {
                 .setAutoCancel(true)
                 .setContentIntent(ouvrirAppli);
         if (Build.VERSION.SDK_INT < 26) {
-            b.setDefaults(Notification.DEFAULT_VIBRATE).setSound(uriSon(c, son, niveau), alarme ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION);
+            b.setSound(uriSon(c, son, niveau), alarme ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION);
         }
         try {
             nm.notify(idNotif, b.build());
+            if (vibration && (Build.VERSION.SDK_INT < 24 || nm.areNotificationsEnabled())) vibrer(c, VIBRATION, usage(alarme));
         } catch (SecurityException ignore) { } // notifications refusées par l'utilisateur
+    }
+
+    /** Vibre selon un rythme. Avec l'usage « alarme », ça vibre même en mode silencieux. */
+    static void vibrer(Context c, long[] rythme, AudioAttributes usage) {
+        try {
+            Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null || !v.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(rythme, -1), usage);
+            else v.vibrate(rythme, -1, usage);
+        } catch (Exception ignore) { }
     }
 
     /** Ouvre l'appli sur un écran (lien dz.mahmoud.moncarnet://ecran/…). */

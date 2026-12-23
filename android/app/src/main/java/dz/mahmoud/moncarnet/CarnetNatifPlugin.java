@@ -6,7 +6,9 @@ import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
+import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.media.SoundPool;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -190,6 +192,34 @@ public class CarnetNatifPlugin extends Plugin {
         call.resolve(r);
     }
 
+    // ---------- Confirmations dans l'appli : petit son + petite vibration ----------
+
+    private SoundPool petits; // sons courts gardés en mémoire, pour qu'ils partent sans attendre
+    private int sonOk, sonRetour;
+
+    @Override
+    public void load() {
+        petits = new SoundPool.Builder().setMaxStreams(2).setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+        sonOk = petits.load(getContext(), R.raw.son_ok, 1);
+        sonRetour = petits.load(getContext(), R.raw.son_retour, 1);
+    }
+
+    @PluginMethod
+    public void confirmer(PluginCall call) {
+        boolean retour = "retour".equals(call.getString("genre", "ok"));
+        AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        boolean silencieux = am != null && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
+        if (petits != null && !silencieux && Boolean.TRUE.equals(call.getBoolean("son", true))) {
+            petits.play(retour ? sonRetour : sonOk, 1f, 1f, 1, 0, 1f);
+        }
+        if (Boolean.TRUE.equals(call.getBoolean("vibration", true))) {
+            RappelsNatifs.vibrer(getContext(), retour ? new long[]{0, 40} : new long[]{0, 30, 60, 45}, RappelsNatifs.usage(true)); // « alarme » : on la sent aussi en silencieux
+        }
+        call.resolve();
+    }
+
     // ---------- Son des rappels : écouter, et régler le volume des alarmes ----------
 
     private MediaPlayer lecteur;
@@ -206,6 +236,9 @@ public class CarnetNatifPlugin extends Plugin {
             mp.prepare();
             lecteur = mp;
             mp.start();
+            if (Boolean.TRUE.equals(call.getBoolean("vibration", true))) {
+                RappelsNatifs.vibrer(getContext(), RappelsNatifs.VIBRATION, RappelsNatifs.usage(Boolean.TRUE.equals(call.getBoolean("alarme", true))));
+            }
             call.resolve();
         } catch (Exception e) {
             mp.release();
@@ -224,6 +257,8 @@ public class CarnetNatifPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         arreterSon();
+        if (petits != null) petits.release();
+        petits = null;
     }
 
     @PluginMethod

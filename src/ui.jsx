@@ -1,20 +1,19 @@
 // Petits éléments d'interface réutilisés partout : feuille du bas, pavé numérique, puces.
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
+import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { Capacitor } from '@capacitor/core'
 import { X, Delete } from 'lucide-preact'
 import { DEMO } from './config.js'
+import { confirmer } from './confirmer.js'
 
 // Demande de confirmation (dans l'aperçu web, les fenêtres de confirmation sont bloquées : on accepte directement)
 export const demander = (msg) => (DEMO ? true : window.confirm(msg))
 
-// Petite vibration du téléphone (seulement dans l'APK, avec retenue)
+// Petite vibration du téléphone (seulement dans l'APK, avec retenue) ; « succes » = confirmation, avec son petit son
 export function vibre(type = 'leger') {
+  if (type === 'succes') return confirmer()
   if (!Capacitor.isNativePlatform()) return
-  try {
-    if (type === 'succes') Haptics.notification({ type: NotificationType.Success })
-    else Haptics.impact({ style: ImpactStyle.Light })
-  } catch {}
+  try { Haptics.impact({ style: ImpactStyle.Light }) } catch {}
 }
 
 // Chiffre qui défile doucement vers sa nouvelle valeur (ex. le total)
