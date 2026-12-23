@@ -162,7 +162,19 @@ button.ligne:active { background: var(--creux); }
 .ligne.danger .ligne-titre { color: var(--rouge); }
 .chevron { color: var(--bord-fort); }
 .rien { padding: 18px 16px; color: var(--gris); font-size: 15px; }
-.voir-tout { display: block; width: 100%; min-height: 50px; text-align: center; color: var(--vert); font-weight: 600; font-size: 15px; }
+.voir-tout { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 52px; color: var(--vert); font-weight: 600; font-size: 15px; }
+.voir-tout svg { transition: transform 280ms var(--sortie); }
+.voir-tout.ouvert svg { transform: rotate(180deg); }
+/* Liste qui se déplie sous « Voir tout » : la hauteur s'ouvre, puis les lignes descendent l'une après l'autre */
+.liste > .repli { border: 0; }
+.repli { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 220ms var(--sortie), visibility 0s 220ms; }
+.repli.ouvert { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 300ms var(--sortie), visibility 0s; }
+.repli-int { min-height: 0; overflow: hidden; }
+.repli-int > * { border-top: 1px solid var(--trait); opacity: 0; transform: translateY(-12px); transition: opacity 140ms ease, transform 200ms var(--sortie); }
+.repli.ouvert .repli-int > * { opacity: 1; transform: none; transition: opacity 240ms var(--sortie) var(--retard, 0ms), transform 280ms var(--sortie) var(--retard, 0ms); }
+.repli-int > :nth-child(2) { --retard: 35ms; } .repli-int > :nth-child(3) { --retard: 70ms; } .repli-int > :nth-child(4) { --retard: 105ms; }
+.repli-int > :nth-child(5) { --retard: 140ms; } .repli-int > :nth-child(n+6) { --retard: 170ms; }
+section.arrive { animation: monter 280ms var(--sortie) backwards; }
 .rond { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ton-clair, var(--neutre)); color: var(--ton, var(--texte)); }
 .duo { display: grid; grid-template-columns: 1fr 1fr; }
 .duo > div { padding: 14px 16px; border: 0; }

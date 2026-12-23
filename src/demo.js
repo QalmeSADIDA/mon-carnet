@@ -34,6 +34,8 @@ export function exemple() {
       tache('Envoyer le plan au client', j(1), { par_claude: true, heure: '09:30:00' }),
       tache('Faire le plein', j(1), { repetition: 'semaine', repetition_valeur: 6 }),
       tache('Acheter un cadeau pour maman', j(4)),
+      tache('Rendez-vous chez le dentiste', j(6), { heure: '14:00:00' }),
+      tache('Trier les papiers de la voiture', null),
       tache('Rendre les clés au propriétaire', j(-1), { statut: 'fait', fait_le: new Date(Date.now() - 20 * 3600e3).toISOString(), created_at: new Date(Date.now() - 3 * 86400e3).toISOString() }),
     ],
     engagements: [

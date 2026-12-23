@@ -1,7 +1,7 @@
 // Les écrans principaux : Aujourd'hui, Bilan du soir, Argent, Engagements, Tableau de bord.
-import { useState, useEffect } from 'preact/hooks'
+import { useState, useEffect, useRef } from 'preact/hooks'
 import {
-  Check, SkipForward, ArrowUp, ChevronRight, ChevronLeft, Moon, Flame, Plus, Minus, Briefcase, Handshake, Wallet, BedDouble,
+  Check, SkipForward, ArrowUp, ChevronRight, ChevronLeft, ChevronDown, Moon, Flame, Plus, Minus, Briefcase, Handshake, Wallet, BedDouble,
   CircleCheck, ThumbsUp, PartyPopper,
 } from 'lucide-preact'
 import { Segments, TitreSection, Vide, vibre, useCompteur, Confettis, Balayable, useAppuiLong } from './ui.jsx'
@@ -118,6 +118,34 @@ export function TeteEcran({ titre, resume, children }) {
 
 const jourLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
+// ---------- « Voir tout » : les jours suivants, cachés au départ ----------
+// Le bouton reste à sa place ; la liste se déplie dessous et les lignes arrivent l'une après l'autre (style.css, .repli).
+function VoirTout({ nombre, children }) {
+  const [ouvert, setOuvert] = useState(false)
+  const carte = useRef(null)
+  // Si la liste s'ouvre sous le bas de l'écran, la page remonte doucement pour la montrer (le bouton reste visible)
+  useEffect(() => {
+    if (!ouvert) return
+    const minuteur = setTimeout(() => {
+      const r = carte.current.getBoundingClientRect()
+      const manque = Math.min(r.bottom - (window.innerHeight - 100), r.top - 100) // 100 px : barre du bas / en-tête
+      if (manque > 0) window.scrollBy({ top: manque, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }, 170)
+    return () => clearTimeout(minuteur)
+  }, [ouvert])
+  return (
+    <section>
+      <TitreSection>À venir</TitreSection>
+      <div class="liste" ref={carte}>
+        <button class={`voir-tout ${ouvert ? 'ouvert' : ''}`} aria-expanded={ouvert} onClick={() => { vibre('leger'); setOuvert(!ouvert) }}>
+          {ouvert ? 'Voir moins' : `Voir tout (${nombre})`} <ChevronDown size={18} strokeWidth={2.4} />
+        </button>
+        <div class={`repli ${ouvert ? 'ouvert' : ''}`} inert={!ouvert}><div class="repli-int">{children}</div></div>
+      </div>
+    </section>
+  )
+}
+
 // ---------- Aujourd'hui ----------
 export function Aujourdhui({ data, ouvrir, toast }) {
   const t0 = today()
@@ -130,21 +158,26 @@ export function Aujourdhui({ data, ouvrir, toast }) {
   const duJour = actives.filter((t) => t.date === jour)
   // Tout ce qui vient après aujourd'hui, du plus proche au plus loin ; les tâches sans date à la fin
   const aVenir = [...actives.filter((t) => t.date > t0).sort((a, b) => a.date.localeCompare(b.date) || (a.heure || '99').localeCompare(b.heure || '99')), ...actives.filter((t) => !t.date)]
-  const [toutVoir, setToutVoir] = useState(false)
-  const MAX_VENIR = 4
-  // Sections : le jour choisi d'abord ; « À venir » seulement quand on regarde aujourd'hui
+  // Tant qu'il reste des tâches aujourd'hui, la suite reste cachée derrière « Voir tout ».
+  // Quand aujourd'hui est fini, on montre demain, et seulement demain.
+  const demain = addDays(t0, 1)
+  const jourFini = !jourChoisi && !duJour.length
+  const toutFait = jourFini && data.taches.some((t) => !t.supprime && t.statut === 'fait' && t.date === t0)
+  const pourDemain = jourFini ? aVenir.filter((t) => t.date === demain) : []
+  const cachees = jourFini ? aVenir.filter((t) => t.date !== demain) : aVenir
+  const finiAuDepart = useRef(jourFini) // demain n'arrive en animation que si on vient de finir la journée
   const sections = jourChoisi ? [
     { cle: 'jour', titre: 'Prévu ce jour-là', liste: duJour },
   ] : [
     { cle: 'retard', titre: 'En retard', ton: 'rouge', liste: retard },
     { cle: 'jour', titre: "Aujourd'hui", liste: duJour },
-    { cle: 'venir', titre: 'À venir', liste: aVenir },
+    { cle: 'demain', titre: 'Demain', liste: pourDemain, jour: demain },
   ]
   const engProches = data.engagements.filter((e) => !e.supprime && e.statut === 'en_cours' && e.echeance && e.echeance <= addDays(t0, 7)).sort((a, b) => a.echeance.localeCompare(b.echeance))
   const heure = new Date().getHours()
-  const resume = [duJour.length ? `${duJour.length} à faire` : 'Rien de prévu', !jourChoisi && retard.length ? `${retard.length} en retard` : null].filter(Boolean).join(' · ')
-  const lignes = (liste) => liste.map((t) => (
-    <LigneTache key={t.id} t={t} jourAffiche={jour} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
+  const resume = [duJour.length ? `${duJour.length} à faire` : toutFait ? 'Tout est fait' : 'Rien de prévu', !jourChoisi && retard.length ? `${retard.length} en retard` : null].filter(Boolean).join(' · ')
+  const lignes = (liste, jourAffiche = jour) => liste.map((t) => (
+    <LigneTache key={t.id} t={t} jourAffiche={jourAffiche} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
   ))
   return (
     <div class="ecran">
@@ -157,16 +190,14 @@ export function Aujourdhui({ data, ouvrir, toast }) {
       <SaisieRapide toast={toast} />
 
       {sections.filter((g) => g.liste.length || g.cle === 'jour').map((g) => (
-        <section key={g.cle}>
+        <section key={g.cle} class={g.cle === 'demain' && !finiAuDepart.current ? 'arrive' : ''}>
           <TitreSection ton={g.ton} droite={g.liste.length || null}>{g.titre}</TitreSection>
           <div class="liste">
-            {g.liste.length ? lignes(g.cle === 'venir' && !toutVoir ? g.liste.slice(0, MAX_VENIR) : g.liste) : <div class="rien">Rien de prévu</div>}
-            {g.cle === 'venir' && g.liste.length > MAX_VENIR && (
-              <button class="voir-tout" onClick={() => setToutVoir(!toutVoir)}>{toutVoir ? 'Voir moins' : `Voir tout (${g.liste.length})`}</button>
-            )}
+            {g.liste.length ? lignes(g.liste, g.jour) : <div class="rien">{toutFait ? 'Tout est fait' : 'Rien de prévu'}</div>}
           </div>
         </section>
       ))}
+      {!jourChoisi && cachees.length > 0 && <VoirTout nombre={cachees.length}>{lignes(cachees)}</VoirTout>}
 
       {(() => {
         // Tâches faites aujourd'hui : toucher la ligne = remettre en cours (en cas d'erreur)

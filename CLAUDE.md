@@ -211,6 +211,9 @@ quand il dit « vasy fais la mise à jour » : `git checkout main && git merge -
   canal Android `rappels_<son>_<alarme|normal>[_2|_3]`.
 - Curseur **Volume des alarmes du téléphone** (`volumeAlarme` / `changerVolumeAlarme`, flux STREAM_ALARM : c'est aussi le volume du réveil), visible si « Sonner même en silencieux ».
 - `ecouterSon` natif (MediaPlayer) : l'essai se fait avec le vrai volume, comme la notification.
+- **Aujourd'hui → « À venir » caché** (demande du 23/12) : tant qu'il reste des tâches aujourd'hui, les jours suivants (et les tâches sans date) sont repliés derrière
+  « Voir tout (N) » (`VoirTout` dans `src/screens.jsx`, `.repli` dans `style.css` : la liste se déplie, les lignes arrivent l'une après l'autre). Quand aujourd'hui est fini
+  (ou vide) : section « Demain » avec demain seulement, le reste toujours derrière « Voir tout ». Les tâches en retard restent toujours affichées.
 
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
