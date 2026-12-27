@@ -215,8 +215,7 @@ montrer dans l'aperçu, et à son « vasy » : `git checkout main && git merge -
   « Voir tout (N) » (`VoirTout` dans `src/screens.jsx`, `.repli` dans `style.css` : la liste se déplie, les lignes arrivent l'une après l'autre). Quand aujourd'hui est fini
   (ou vide) : section « Demain » avec demain seulement, le reste toujours derrière « Voir tout ». Les tâches en retard restent toujours affichées.
 
-## Prochaine version 1.21 — PRÊTE sur `prochaine-version`, PAS sur `main` (23/12/2026)
-Mahmoud : « applique à la prochaine mise à jour quand je te dis de mettre à jour ».
+## Mise à jour 1.21 (27/12/2026, envoyée sur « oui lance la mise à jour toi-même » de Mahmoud)
 - **Vibration des rappels** : `RappelsNatifs.vibrer` (usage « alarme » : marche aussi en silencieux) ; la vibration du canal est coupée (canaux en `_v2`) pour ne pas vibrer deux fois.
   Réglage « Vibrer avec le son » (`rappels_son.vibration`, oui par défaut).
 - **Confirmations** (`src/confirmer.js`) : petit son + vibration à chaque message du bas (`toast`) et à `vibre('succes')`, un seul par action (900 ms) ;
