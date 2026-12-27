@@ -216,6 +216,7 @@ montrer dans l'aperçu, et à son « vasy » : `git checkout main && git merge -
   (ou vide) : section « Demain » avec demain seulement, le reste toujours derrière « Voir tout ». Les tâches en retard restent toujours affichées.
 
 ## Mise à jour 1.21 (27/12/2026, envoyée sur « oui lance la mise à jour toi-même » de Mahmoud)
+Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` lance la fabrication tout seul (≈ 5 min) ; Mahmoud n'a plus besoin d'aller sur codemagic.io (il a demandé que Claude la lance).
 - **Vibration des rappels** : `RappelsNatifs.vibrer` (usage « alarme » : marche aussi en silencieux) ; la vibration du canal est coupée (canaux en `_v2`) pour ne pas vibrer deux fois.
   Réglage « Vibrer avec le son » (`rappels_son.vibration`, oui par défaut).
 - **Confirmations** (`src/confirmer.js`) : petit son + vibration à chaque message du bas (`toast`) et à `vibre('succes')`, un seul par action (900 ms) ;
