@@ -223,6 +223,9 @@ Mahmoud : « applique à la prochaine mise à jour quand je te dis de mettre à 
   genre `ok` (ajout, fait, enregistré) ou `retour` (annulé, supprimé). Natif : `CarnetNatif.confirmer` (SoundPool ; son muet si téléphone en silencieux ou vibreur, vibration gardée).
   Réglages → Rappels → « Confirmations dans l'appli » (Preferences `confirmations` = {son, vibration}). Cocher sur le widget vibre aussi.
 
+- **Correctif (signalé le 27/12)** : finir une tâche avec `montant_prevu` retire l'argent tout seul (`marquerFait` crée la dépense liée par `tache_id`, appli et widget) ;
+  avant, il fallait toucher une catégorie dans une fenêtre, et le widget ne notait rien. `remettreEnCours` et « Annuler » rendent l'argent.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

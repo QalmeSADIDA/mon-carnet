@@ -45,11 +45,10 @@ function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', jourAf
   )
 }
 
-function faitAvecDepense(t, ouvrir, toast) {
+function faitAvecDepense(t, toast) {
   const photo = instantane()
   marquerFait(t)
-  if (Number(t.montant_prevu) > 0) ouvrir('depense', { montant: t.montant_prevu, categorie: t.categorie, tache_id: t.id, note: t.titre })
-  else toast(`Fait : ${t.titre}`, photo)
+  toast(`Fait : ${t.titre}${Number(t.montant_prevu) > 0 ? ` · ${fmtDA(t.montant_prevu)} retirés` : ''}`, photo)
 }
 
 // ---------- Saisie rapide en une phrase ----------
@@ -177,7 +176,7 @@ export function Aujourdhui({ data, ouvrir, toast }) {
   const heure = new Date().getHours()
   const resume = [duJour.length ? `${duJour.length} à faire` : toutFait ? 'Tout est fait' : 'Rien de prévu', !jourChoisi && retard.length ? `${retard.length} en retard` : null].filter(Boolean).join(' · ')
   const lignes = (liste, jourAffiche = jour) => liste.map((t) => (
-    <LigneTache key={t.id} t={t} jourAffiche={jourAffiche} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
+    <LigneTache key={t.id} t={t} jourAffiche={jourAffiche} onFait={(x) => faitAvecDepense(x, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />
   ))
   return (
     <div class="ecran">
@@ -272,7 +271,7 @@ export function Bilan({ data, ouvrir, toast, retour }) {
         <TitreSection>Aujourd'hui, c'est fait ?</TitreSection>
         <div class="liste">
           {!aValider.length && !engAValider.length && <div class="rien">Rien à valider</div>}
-          {aValider.map((t) => <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, ouvrir, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />)}
+          {aValider.map((t) => <LigneTache key={t.id} t={t} onFait={(x) => faitAvecDepense(x, toast)} onReporter={(x) => ouvrir('reporter', x)} onModifier={(x) => ouvrir('actions', { quoi: 'tache', element: x })} />)}
           {engAValider.map((e) => <LigneEngagement key={e.id} e={e} ouvrir={ouvrir} toast={toast} complet />)}
         </div>
       </section>

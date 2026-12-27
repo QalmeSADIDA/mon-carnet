@@ -127,9 +127,17 @@ export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.re
 // ---------- Actions du Carnet ----------
 export function ajouterTache(t) { return enregistrer('taches', { statut: 'a_faire', nb_reports: 0, rappel_avant_min: 60, par_claude: false, supprime: false, ...t }) }
 
+const depenseDeTache = (t) => etat.mouvements.find((m) => m.tache_id === t.id && m.type === 'depense' && !m.supprime)
+
 export function marquerFait(t, quand) {
   // quand : heure réelle de la coche (ex. cochée sur le widget avant d'ouvrir l'appli)
   enregistrer('taches', { id: t.id, statut: 'fait', fait_le: quand || new Date().toISOString() })
+  // Tâche avec un montant prévu : l'argent part tout seul (une seule fois), au jour où elle a été faite
+  if (Number(t.montant_prevu) > 0 && !depenseDeTache(t)) {
+    const d = new Date(quand || Date.now())
+    const jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    ajouterMouvement({ type: 'depense', montant: Number(t.montant_prevu), categorie: t.categorie || 'divers', date: jour, tache_id: t.id, note: t.titre })
+  }
   if (t.repetition) {
     // La tâche revient : on crée la prochaine occurrence
     const { id, created_at, updated_at, fait_le, user_id, ...modele } = t
@@ -140,6 +148,9 @@ export function marquerFait(t, quand) {
 // Remettre en cours une tâche cochée par erreur (dans l'appli ou sur le widget)
 export function remettreEnCours(t) {
   enregistrer('taches', { id: t.id, statut: 'a_faire', fait_le: null })
+  // L'argent retiré par cette tâche revient
+  const depense = depenseDeTache(t)
+  if (depense) enregistrer('mouvements', { id: depense.id, supprime: true })
   if (t.repetition) {
     // Retirer la copie suivante créée automatiquement quand la tâche a été cochée
     const depuis = t.fait_le ? new Date(t.fait_le).getTime() - 2 * 60 * 1000 : 0
