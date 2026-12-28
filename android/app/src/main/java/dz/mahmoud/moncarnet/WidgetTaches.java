@@ -119,6 +119,7 @@ public class WidgetTaches extends AppWidgetProvider {
         String action = intent.getAction();
         if (ACTION_COCHER.equals(action)) {
             vibrer(c);
+            RappelsNatifs.effacer(c, intent.getStringExtra("id")); // plus besoin d'insister
             basculer(c, intent.getStringExtra("id"), "1".equals(intent.getStringExtra("faite")));
             prolongerAffichage(c); // on vient d'agir : encore 10 s visibles
             toutRafraichir(c);
@@ -200,7 +201,7 @@ public class WidgetTaches extends AppWidgetProvider {
             if (taches != null) {
                 for (int i = 0; i < taches.length(); i++) {
                     JSONObject t = taches.optJSONObject(i);
-                    if (t == null) continue;
+                    if (t == null || RappelsNatifs.annulee(p, t.optString("id"))) continue;
                     String date = t.optString("date", "");
                     if (t.optBoolean("fait", false)) { faitesAuj.add(t); continue; }
                     if (date.isEmpty()) continue;

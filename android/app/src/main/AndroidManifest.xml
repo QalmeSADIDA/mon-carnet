@@ -54,6 +54,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Écran d'alarme des tâches « insister », par-dessus l'écran verrouillé -->
+        <activity
+            android:name=".AlarmeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+            android:turnScreenOn="true" />
+
         <!-- Rappels en « mode réveil » : affiche les rappels, et les remet après un redémarrage ou une mise à jour -->
         <receiver
             android:name=".RappelsNatifs"
@@ -104,6 +115,8 @@
     <!-- Sommeil : savoir quand l'écran s'allume / s'éteint (accès donné par l'utilisateur dans les réglages) -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Écran d'alarme affiché tout seul, comme un appel -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />

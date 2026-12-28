@@ -186,10 +186,22 @@ export function heureReportee(t, minutes) {
 }
 export function reporterMinutes(t, minutes) {
   const { date, heure } = heureReportee(t, minutes)
+  return reporterVers(t, date, heure)
+}
+export function reporterVers(t, date, heure) {
   const origine = t.avant_report || { heure: t.heure || null, rappel_avant_min: t.rappel_avant_min ?? 60 }
   // Le rappel sonne pile à la nouvelle heure ; ce petit délai ne compte pas comme un vrai report
   enregistrer('taches', { id: t.id, date, heure: `${heure}:00`, rappel_avant_min: 0, avant_report: origine })
   return heure
+}
+
+/** « Annuler » depuis un rappel : la tâche disparaît ; si elle se répète, seule cette fois est annulée. */
+export function annulerTache(t) {
+  if (t.repetition) {
+    const { id, created_at, updated_at, fait_le, user_id, ...modele } = t
+    ajouterTache({ ...modele, ...heureOrigine(t), date: prochaineDate(t), nb_reports: 0, statut: 'a_faire', par_claude: false })
+  }
+  supprimer('taches', t)
 }
 
 export function supprimer(table, ligne) { enregistrer(table, { id: ligne.id, supprime: true }) }

@@ -27,7 +27,7 @@ function LigneTache({ t, onReporter, onFait, onModifier, mode = 'normal', jourAf
   const enRetard = t.date && t.date < today()
   const h = t.heure ? t.heure.slice(0, 5) : ''
   const quand = t.date === jourAffiche || !t.date ? h : enRetard ? (t.date === addDays(today(), -1) ? 'hier' : fmtDate(t.date)) : `${t.date === addDays(today(), 1) ? 'demain' : fmtDate(t.date)} ${h}`.trim()
-  const detail = [t.repetition && libelleRepetition(t), Number(t.montant_prevu) > 0 && fmtDA(t.montant_prevu), t.nb_reports > 1 && `reporté ${t.nb_reports} fois`, t.par_claude && 'par Claude'].filter(Boolean).join(' · ')
+  const detail = [t.insister && t.heure && 'Insiste', t.repetition && libelleRepetition(t), Number(t.montant_prevu) > 0 && fmtDA(t.montant_prevu), t.nb_reports > 1 && `reporté ${t.nb_reports} fois`, t.par_claude && 'par Claude'].filter(Boolean).join(' · ')
   const valider = () => { if (faite) return; setFaite(true); vibre('succes'); setTimeout(() => onFait(t), 680) }
   return (
     <div class={`ligne-tache ${faite ? 'part' : ''}`}>

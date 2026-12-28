@@ -182,6 +182,34 @@ public class CarnetNatifPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Essai de la sonnerie : comme une tâche « insister » restée 10 minutes sans réponse. */
+    @PluginMethod
+    public void testSonnerie(PluginCall call) {
+        RappelsNatifs.essayerSonnerie(getContext(), call.getInt("secondes", 5));
+        call.resolve();
+    }
+
+    /** Android 14+ : l'écran d'alarme a-t-il le droit de s'afficher par-dessus l'écran verrouillé ? */
+    @PluginMethod
+    public void etatPleinEcran(PluginCall call) {
+        android.app.NotificationManager nm = (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        JSObject r = new JSObject();
+        r.put("ok", Build.VERSION.SDK_INT < 34 || nm == null || nm.canUseFullScreenIntent());
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void demanderPleinEcran(PluginCall call) {
+        try {
+            Intent i = new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Exception e) {
+            ouvrirReglagesAppli();
+        }
+        call.resolve();
+    }
+
     // ---------- Dhikr : totaux par jour comptés sur le widget ----------
 
     @PluginMethod

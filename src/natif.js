@@ -5,12 +5,13 @@ import { Preferences } from '@capacitor/preferences'
 import { App as AppCap } from '@capacitor/app'
 import { natif } from './notifs.js'
 import { today, addDays } from './logic.js'
-import { getEtat, marquerFait, remettreEnCours } from './store.js'
+import { getEtat, marquerFait, remettreEnCours, reporterVers, annulerTache } from './store.js'
 
 const Natif = registerPlugin('CarnetNatif')
 const K_DONNEES = 'widget_donnees' // liste des tâches lue par le widget
 const K_FAITS = 'widget_faits' //     tâches cochées sur le widget, pas encore enregistrées
 const K_DEFAITS = 'widget_defaits' // tâches faites, remises en cours depuis le widget
+const K_REPONSES = 'rappels_reponses' // réponses données sur une notification « insister » (reporter, annuler)
 const K_STYLE = 'widget_style' //   couleur de fond du widget
 
 // Date locale (AAAA-MM-JJ) d'un instant ISO
@@ -84,9 +85,24 @@ async function appliquer() {
       else await Preferences.remove({ key: K_DEFAITS })
       derniereCopie = ''
     }
-    // 2. Tâches cochées sur le widget
+    // 2. Réponses données sur une notification insistante
+    const reponses = await lireListe(K_REPONSES)
+    if (reponses.length) {
+      for (const r of reponses) {
+        const t = getEtat().taches.find((x) => x.id === r.id)
+        if (!t || t.supprime || t.statut !== 'a_faire') continue
+        if (r.quoi === 'annuler') annulerTache(t)
+        else { const d = new Date(r.at); reporterVers(t, jourLocal(r.at), `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`) }
+      }
+      const vues = new Set(reponses.map((r) => r.id + r.at))
+      const resteR = (await lireListe(K_REPONSES)).filter((r) => !vues.has(r.id + r.at))
+      if (resteR.length) await Preferences.set({ key: K_REPONSES, value: JSON.stringify(resteR) })
+      else await Preferences.remove({ key: K_REPONSES })
+      derniereCopie = ''
+    }
+    // 3. Tâches cochées sur le widget
     const coches = await lireListe(K_FAITS)
-    if (!coches.length) { if (defaits.length) await majWidget(); return 0 }
+    if (!coches.length) { if (defaits.length || reponses.length) await majWidget(); return 0 }
     let n = 0
     for (const c of coches) {
       const t = getEtat().taches.find((x) => x.id === c.id)
@@ -112,6 +128,10 @@ export async function batterieLibre() {
   try { return (await Natif.etatBatterie()).libre } catch { return true }
 }
 export async function demanderBatterie() { if (natif) try { await Natif.demanderBatterie() } catch {} }
+// Tâches « insister » : essai de la sonnerie, et droit d'afficher l'écran d'alarme (Android 14+)
+export async function essayerSonnerie(secondes) { if (natif) try { await Natif.testSonnerie({ secondes }) } catch {} }
+export async function pleinEcranPermis() { if (!natif) return true; try { return (await Natif.etatPleinEcran()).ok } catch { return true } }
+export async function demanderPleinEcran() { if (natif) try { await Natif.demanderPleinEcran() } catch {} }
 export async function reglagesAppli() { if (natif) try { await Natif.reglagesAppli() } catch {} }
 
 // ---------- Couleur de fond du widget (Réglages) ----------

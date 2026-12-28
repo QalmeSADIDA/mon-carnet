@@ -1,6 +1,6 @@
 // Les feuilles de saisie : tâche, report, dépense, revenu, engagement.
 import { useState } from 'preact/hooks'
-import { CircleCheck, Minus, Plus, Handshake, Pencil, Trash2, Send, Check, CalendarDays } from 'lucide-preact'
+import { CircleCheck, Minus, Plus, Handshake, Pencil, Trash2, Send, Check, CalendarDays, BellRing } from 'lucide-preact'
 import { Feuille, Puces, Segments, TitreSection, Pave, Montant, ChoixDate, vibre, demander } from './ui.jsx'
 import { Rond, iconeCat, iconeRevenu, iconeSens, tonSens, tonCat } from './icones.jsx'
 import { CATEGORIES, GROUPES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, rev, depensesFavorites, categoriesFrequentes, signe } from './logic.js'
@@ -44,6 +44,7 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
   const [avecHeure, setAvecHeure] = useState(!!i.heure)
   const [heure, setHeure] = useState(i.heure ? i.heure.slice(0, 5) : '09:00')
   const [rappel, setRappel] = useState(i.rappel_avant_min ?? 60)
+  const [insister, setInsister] = useState(!!i.insister)
   const [repete, setRepete] = useState(!!i.repetition)
   const [rep, setRep] = useState(i.repetition || 'semaine')
   const [repVal, setRepVal] = useState(i.repetition === 'semaine' ? i.repetition_valeur : new Date().getDay())
@@ -61,6 +62,7 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
       date: repete && !date ? premiereDate(rep, valeurRep) : date,
       heure: avecHeure ? `${heure}:00` : null,
       rappel_avant_min: rappel,
+      insister: avecHeure && insister,
       repetition: repete ? rep : null,
       repetition_valeur: repete ? valeurRep : null,
       montant_prevu: avecMontant && Number(montant) > 0 ? Number(montant) : null,
@@ -88,6 +90,10 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
           <Puces options={[0, 15, 30, 60, 120].map((m) => ({ id: m, label: !m ? "À l'heure" : m < 60 ? `${m} min` : `${m / 60} h` }))} valeur={rappel} onChoix={setRappel} />
         </>
       )}
+
+      <h3>Insister</h3>
+      <Segments options={[{ id: false, label: 'Rappel normal' }, { id: true, label: "Jusqu'à ma réponse" }]} valeur={insister && avecHeure} onChoix={(v) => { setInsister(v); if (v) { setAvecHeure(true); if (!date) setDate(today()) } }} />
+      {insister && avecHeure && <p class="aide">À l'heure dite, ça sonne chaque minute. Après 10 minutes sans réponse, ça sonne comme un appel.</p>}
 
       <h3>Répéter</h3>
       <Segments options={[{ id: false, label: 'Une seule fois' }, { id: true, label: 'Répéter' }]} valeur={repete} onChoix={setRepete} />
@@ -272,6 +278,14 @@ export function MenuActions({ quoi, element, onFermer, ouvrir, onFait }) {
     else if (element.type === 'depense') ouvrir('modifier_depense', element)
     else ouvrir('modifier_argent', element)
   }
+  const insiste = quoi === 'tache' && element.insister && element.heure
+  const basculerInsister = () => {
+    // Il faut une heure à venir pour savoir quand sonner : sinon on ouvre le formulaire, déjà réglé sur « insister »
+    const passee = element.date && element.heure && new Date(`${element.date}T${element.heure}`) < new Date()
+    if (!insiste && (!element.heure || !element.date || passee)) return ouvrir('tache', { ...element, insister: true, date: element.date || today(), heure: element.heure || '09:00:00' })
+    enregistrer('taches', { id: element.id, insister: !insiste })
+    onFait(insiste ? 'Rappel normal' : `Insistera à ${element.heure.slice(0, 5).replace(':', ' h ')}`)
+  }
   const effacer = () => {
     const question = quoi === 'engagement' ? "Supprimer cet engagement (et l'argent qui y est lié) ?" : 'Supprimer définitivement ?'
     if (!demander(question)) return
@@ -284,6 +298,9 @@ export function MenuActions({ quoi, element, onFermer, ouvrir, onFait }) {
     <Feuille titre={libelle} onFermer={onFermer}>
       <div class="liste">
         <button class="ligne" onClick={modifier}><Rond de={Pencil} ton="bleu" /><span class="ligne-texte"><span class="ligne-titre">Modifier</span><small>Changer le texte, la date, le montant…</small></span></button>
+        {quoi === 'tache' && (
+          <button class="ligne" onClick={basculerInsister}><Rond de={BellRing} ton="orange" /><span class="ligne-texte"><span class="ligne-titre">{insiste ? 'Ne plus insister' : 'Insister'}</span><small>{insiste ? 'Revenir au rappel normal' : "Sonner jusqu'à ma réponse"}</small></span></button>
+        )}
         <button class="ligne danger" onClick={effacer}><Rond de={Trash2} ton="rouge" /><span class="ligne-texte"><span class="ligne-titre">Supprimer</span><small>« Annuler » reste possible juste après</small></span></button>
       </div>
     </Feuille>

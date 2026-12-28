@@ -79,6 +79,13 @@ export function calculerNotifications({ taches, engagements }, maintenant = new 
     const [h, m] = t.heure.split(':').map(Number)
     const at = aLHeure(t.date, h, m)
     const avant = t.rappel_avant_min ?? 60
+    // 🔁 Insister : à l'heure dite, le téléphone sonne chaque minute jusqu'à une réponse (la suite est gérée par RappelsNatifs.java)
+    if (t.insister && t.date >= t0) {
+      const debut = at.getTime()
+      const prochain = debut > maintenant.getTime() ? debut : (Math.floor((maintenant.getTime() + 20000) / 60000) + 1) * 60000
+      res.push({ id: id++, at: new Date(prochain), debut, insiste: t.id, title: `🔔 ${t.titre}`, body: `Prévu à ${t.heure.slice(0, 5).replace(':', ' h ')} · Réponds pour arrêter`, extra: { ecran: 'aujourdhui' } })
+      if (!avant) continue // même heure : un seul rappel
+    }
     at.setMinutes(at.getMinutes() - avant)
     const delai = avant >= 60 ? `${avant / 60} h` : `${avant} min`
     res.push({ id: id++, at, title: avant ? `⏰ Dans ${delai} : ${t.titre}` : `⏰ C'est l'heure : ${t.titre}`, body: `Prévu à ${t.heure.slice(0, 5).replace(':', ' h ')}`, extra: { ecran: 'aujourdhui' } })
@@ -99,7 +106,7 @@ export async function planifierNotifications(etat) {
     const liste = calculerNotifications(etat)
     try {
       // Mode réveil : chaque rappel est une alarme comme celles de l'Horloge (remplace toute la liste précédente)
-      await Natif.programmerRappels({ rappels: liste.map((n) => ({ id: n.id, at: n.at.getTime(), titre: n.title, texte: n.body, ecran: n.extra?.ecran || 'aujourdhui', ...(n.taches ? { taches: JSON.stringify(n.taches) } : {}) })) })
+      await Natif.programmerRappels({ rappels: liste.map((n) => ({ id: n.id, at: n.at.getTime(), titre: n.title, texte: n.body, ecran: n.extra?.ecran || 'aujourdhui', ...(n.insiste ? { insiste: n.insiste, debut: n.debut } : {}), ...(n.taches ? { taches: JSON.stringify(n.taches) } : {}) })) })
       // Nettoyer les anciens rappels programmés par l'extension (versions précédentes), pour éviter les doublons
       const anciens = (await LocalNotifications.getPending()).notifications
       if (anciens.length) await LocalNotifications.cancel({ notifications: anciens.map((n) => ({ id: n.id })) })

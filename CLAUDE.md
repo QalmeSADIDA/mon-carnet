@@ -235,6 +235,14 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
 
 - **Changement d'onglet** (barre du bas et onglets des Réglages) : « tic » très discret + vibration de 12 ms (`confirmer('onglet')`), réglage « Aussi en changeant d'onglet ».
 
+## Prochaine version 1.23 — PRÊTE sur `prochaine-version`, PAS sur `main` (28/12/2026)
+- **Insister** (toute tâche avec heure : formulaire, ou appui long → « Insister » ; colonne `taches.insister`). À l'heure dite : rappel normal chaque minute pendant 10 min,
+  puis **sonnerie d'appel du téléphone en continu + écran d'alarme** (`AlarmeActivity`, plein écran si verrouillé) jusqu'à 30 min, puis rappel normal toutes les 5 min jusqu'à minuit ou une réponse.
+  Essai : Réglages → Rappels → « Tâches qui insistent » (`essayerSonnerie`), avec l'autorisation plein écran d'Android 14+.
+  Boutons de la notification : Fait / Dans 10 min / Annuler (supprime la tâche ; répétée = seulement cette fois). Toucher la notification = feuille Reporter.
+  Natif : `RappelsNatifs.insister/repondre` (appli fermée comprise) ; réponses dans `rappels_reponses`, enregistrées par `appliquerCochesWidget()`. Une coche du widget arrête aussi.
+- **Règle de Mahmoud** : « rappelle-moi de prendre X avant de sortir du bureau » → tâche à **16:05**, `rappel_avant_min = 5` (donc un rappel à 16 h), `insister = true`.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

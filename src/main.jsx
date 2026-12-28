@@ -18,7 +18,7 @@ import { FeuilleBudget } from './budgetUI.jsx'
 import { synchroSommeil, accesSommeil, demanderAccesSommeil } from './sommeil.js'
 import { synchroDhikr } from './dhikr.js'
 import { SONS, INTENSITES, lireSon, changerSon, ecouterSon, lireVolume, changerVolume } from './sons.js'
-import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli, surLienWidget } from './natif.js'
+import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli, essayerSonnerie, pleinEcranPermis, demanderPleinEcran, surLienWidget } from './natif.js'
 import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
@@ -207,7 +207,9 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
   const [prochaines, setProchaines] = useState([])
   const [batterie, setBatterie] = useState(true)
   const [testLance, setTestLance] = useState(false)
-  const verifier = () => { etatAlarmesExactes().then(setAlarmes); batterieLibre().then(setBatterie) }
+  const [pleinEcran, setPleinEcran] = useState(true)
+  const [essai, setEssai] = useState(false)
+  const verifier = () => { pleinEcranPermis().then(setPleinEcran); etatAlarmesExactes().then(setAlarmes); batterieLibre().then(setBatterie) }
   useEffect(() => {
     verifier(); setProchaines(calculerNotifications(getEtat()).slice(0, 5))
     if (!natif) return
@@ -251,6 +253,11 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
               <button class="ligne-reglage bouton" onClick={() => { notificationTest(60); setTestLance(true) }}>
                 <span>{testLance ? 'Verrouille ton téléphone maintenant…' : 'Téléphone verrouillé (dans 1 min)'}</span>{testLance ? <Hourglass size={18} class="chevron" /> : <ChevronRight size={20} class="chevron" />}
               </button>
+            </Groupe>
+
+            <Groupe titre="Tâches qui insistent">
+              {!pleinEcran && <button class="ligne-reglage bouton" onClick={demanderPleinEcran}><span>Autoriser l'écran d'alarme<small>Pour qu'il s'affiche téléphone verrouillé</small></span><Etat ok={false} /></button>}
+              <button class="ligne-reglage bouton" onClick={() => { essayerSonnerie(15); setEssai(true) }}><span>{essai ? 'Verrouille ton téléphone maintenant…' : 'Essayer la sonnerie (dans 15 s)'}</span><ChevronRight size={20} class="chevron" /></button>
             </Groupe>
 
             <Groupe titre="Prochains rappels">
@@ -404,7 +411,12 @@ function App() {
       if (cible === 'ajouter') { setEcran(null); setOnglet('aujourdhui'); setFeuille({ type: 'menu' }) }
       else if (cible === 'bilan') setEcran('bilan')
       else if (cible === 'salaire') { setOnglet('argent'); setFeuille({ type: 'revenu', data: 'salaire' }) }
-      else { setEcran(null); setOnglet('aujourdhui') }
+      else {
+        setEcran(null); setOnglet('aujourdhui')
+        // Rappel insistant touché : proposer tout de suite les choix de report
+        const t = cible.startsWith('tache-') && getEtat().taches.find((x) => x.id === cible.slice(6))
+        if (t && !t.supprime && t.statut === 'a_faire') setFeuille({ type: 'reporter', data: t, photo: instantane() })
+      }
     })
     if (natif) { batterieLibre().then(setBatterieOk); AppCapacitor.addListener('resume', () => batterieLibre().then(setBatterieOk)) }
     surClicNotification((cible) => {
