@@ -81,7 +81,7 @@ export function calculerNotifications({ taches, engagements }, maintenant = new 
     const avant = t.rappel_avant_min ?? 60
     at.setMinutes(at.getMinutes() - avant)
     const delai = avant >= 60 ? `${avant / 60} h` : `${avant} min`
-    res.push({ id: id++, at, title: `⏰ Dans ${delai} : ${t.titre}`, body: `Prévu à ${t.heure.slice(0, 5).replace(':', ' h ')}`, extra: { ecran: 'aujourdhui' } })
+    res.push({ id: id++, at, title: avant ? `⏰ Dans ${delai} : ${t.titre}` : `⏰ C'est l'heure : ${t.titre}`, body: `Prévu à ${t.heure.slice(0, 5).replace(':', ' h ')}`, extra: { ecran: 'aujourdhui' } })
   }
 
   return res.filter((n) => n.at > maintenant).sort((a, b) => a.at - b.at).slice(0, 120)

@@ -24,7 +24,7 @@ import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
 import { Historique } from './historique.jsx'
 import { MenuAjout, NouvelleTache, Reporter, Depense, Revenu, NouvelEngagement, Partiel, FichePersonne, ModifierArgent, MenuActions } from './sheets.jsx'
 import { confirmer, lireConfirmations, changerConfirmations } from './confirmer.js'
-import { Feuille, demander, Segments, useCompteur, retourPile, vibre } from './ui.jsx'
+import { Feuille, demander, Segments, useCompteur, retourPile } from './ui.jsx'
 import { Rond } from './icones.jsx'
 import { fmtDA, total, budgetDuMois } from './logic.js'
 
@@ -142,7 +142,7 @@ function ReglagesSon() {
   const [conf, setConf] = useState(null) // son et vibration des confirmations dans l'appli
   useEffect(() => { lireConfirmations().then(setConf); lireSon().then(setChoix); lireVolume().then(setVolume) }, [])
   if (!choix || !conf) return null
-  const changerConf = (c) => changerConfirmations(c).then((n) => { setConf({ ...n }); confirmer() })
+  const changerConf = (c) => changerConfirmations(c).then((n) => { setConf({ ...n }); confirmer('onglet' in c ? 'onglet' : 'ok') })
   const changer = (c) => { const n = { ...choix, ...c }; setChoix(n); changerSon(n).then(() => ecouterSon(n)) }
   return (
     <>
@@ -182,6 +182,9 @@ function ReglagesSon() {
         <button class="ligne-reglage bouton" role="switch" aria-checked={conf.vibration} onClick={() => changerConf({ vibration: !conf.vibration })}>
           <span>Petite vibration</span><span class={`interrupteur ${conf.vibration ? 'oui' : ''}`} />
         </button>
+        <button class="ligne-reglage bouton" role="switch" aria-checked={conf.onglet} onClick={() => changerConf({ onglet: !conf.onglet })}>
+          <span>Aussi en changeant d'onglet<small>Très discret</small></span><span class={`interrupteur ${conf.onglet ? 'oui' : ''}`} />
+        </button>
       </Groupe>
     </>
   )
@@ -199,7 +202,7 @@ function Groupe({ titre, children }) {
 
 function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
   const [onglet, setOnglet] = useState(() => { try { return localStorage.getItem('reglages_onglet') || 'rappels' } catch { return 'rappels' } })
-  const choisir = (id) => { setOnglet(id); vibre(); try { localStorage.setItem('reglages_onglet', id) } catch {} }
+  const choisir = (id) => { if (id !== onglet) confirmer('onglet'); setOnglet(id); try { localStorage.setItem('reglages_onglet', id) } catch {} }
   const [alarmes, setAlarmes] = useState('…')
   const [prochaines, setProchaines] = useState([])
   const [batterie, setBatterie] = useState(true)
@@ -466,7 +469,7 @@ function App() {
 
       <nav class="onglets">
         {ONGLETS.map((o) => (
-          <button key={o.id} class={`onglet ${onglet === o.id && !ecran ? 'actif' : ''}`} aria-current={onglet === o.id && !ecran ? 'page' : undefined} onClick={() => { setEcran(null); setOnglet(o.id) }}>
+          <button key={o.id} class={`onglet ${onglet === o.id && !ecran ? 'actif' : ''}`} aria-current={onglet === o.id && !ecran ? 'page' : undefined} onClick={() => { if (onglet !== o.id || ecran) confirmer('onglet'); setEcran(null); setOnglet(o.id) }}>
             <span class="onglet-icone"><o.icone size={24} /></span><span>{o.label}</span>
           </button>
         ))}

@@ -30,6 +30,7 @@ def glisse(f0, f1, duree, ext):
 # Petits sons de confirmation dans l'appli (courts et discrets, une seule intensité)
 CONFIRMATIONS = {
     'ok': melange(.42, [(0, note(880, .25, BOIS), .7), (.075, note(1318.5, .34, BOIS), 1)]),
+    'onglet': melange(.09, [(0, note(1174.7, .09, [(1, 1, 60), (3.93, .2, 120)]), 1)]),   # simple « tic »
     'retour': melange(.36, [(0, note(659.3, .2, BOIS), .8), (.075, note(493.9, .28, BOIS), .8)]),
 }
 
@@ -59,7 +60,7 @@ def renforcer(s, p, crete):
     return s * (.85 if p == 1 else .94)
 
 for nom, s in CONFIRMATIONS.items():
-    x = s / np.abs(s).max() * .6
+    x = s / np.abs(s).max() * (.2 if nom == 'onglet' else .6)
     fin = int(SR * .05); x[-fin:] *= np.linspace(1, 0, fin)
     with tempfile.NamedTemporaryFile(suffix='.wav') as f:
         with wave.open(f.name, 'wb') as w:

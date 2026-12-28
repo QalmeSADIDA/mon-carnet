@@ -226,6 +226,14 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
 - **Correctif (signalé le 27/12)** : finir une tâche avec `montant_prevu` retire l'argent tout seul (`marquerFait` crée la dépense liée par `tache_id`, appli et widget) ;
   avant, il fallait toucher une catégorie dans une fenêtre, et le widget ne notait rien. `remettreEnCours` et « Annuler » rendent l'argent.
 
+## Prochaine version 1.22 — PRÊTE sur `prochaine-version`, PAS sur `main` (28/12/2026)
+- **Reporter de 5 / 10 / 15 / 30 / 45 min / 1 h** (feuille `Reporter`, un toucher, sans raison ; tâches du jour, en retard ou sans date) : `reporterMinutes` (`src/store.js`).
+  Part de maintenant, ou de l'heure prévue si elle est à venir. Rappel pile à la nouvelle heure (`rappel_avant_min` = 0, option « À l'heure » aussi dans le formulaire).
+  Colonne `taches.avant_report` = heure et rappel d'origine, remis pour un autre jour ou la prochaine répétition. Ne compte pas dans `nb_reports`.
+  À son « vasy » : fusionner dans `main` et pousser SANS `[skip ci]`, la fabrication part toute seule.
+
+- **Changement d'onglet** (barre du bas et onglets des Réglages) : « tic » très discret + vibration de 12 ms (`confirmer('onglet')`), réglage « Aussi en changeant d'onglet ».
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

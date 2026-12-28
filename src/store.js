@@ -141,7 +141,7 @@ export function marquerFait(t, quand) {
   if (t.repetition) {
     // La tâche revient : on crée la prochaine occurrence
     const { id, created_at, updated_at, fait_le, user_id, ...modele } = t
-    ajouterTache({ ...modele, date: prochaineDate(t), nb_reports: 0, statut: 'a_faire', par_claude: false })
+    ajouterTache({ ...modele, ...heureOrigine(t), date: prochaineDate(t), nb_reports: 0, statut: 'a_faire', par_claude: false })
   }
 }
 
@@ -169,7 +169,27 @@ export function garderTache(t) { /* "On garde" : rien à changer, la tâche rest
 
 export function reporter(t, nouvelleDate, raison) {
   enregistrer('reports', { tache_id: t.id, ancienne_date: t.date, nouvelle_date: nouvelleDate, raison, supprime: false })
-  enregistrer('taches', { id: t.id, date: nouvelleDate, nb_reports: (t.nb_reports || 0) + 1 })
+  enregistrer('taches', { id: t.id, date: nouvelleDate, nb_reports: (t.nb_reports || 0) + 1, ...heureOrigine(t) })
+}
+
+// ---------- Reporter de quelques minutes ----------
+// L'heure d'origine est gardée dans « avant_report » : elle revient pour un autre jour ou pour la prochaine répétition.
+const heureOrigine = (t) => (t.avant_report ? { ...t.avant_report, avant_report: null } : {})
+
+/** Nouvelle heure = maintenant + X minutes (ou l'heure prévue + X minutes si elle n'est pas encore passée). */
+export function heureReportee(t, minutes) {
+  const prevue = t.date && t.heure ? new Date(`${t.date}T${t.heure.slice(0, 5)}`) : null
+  const base = prevue && prevue > new Date() ? prevue.getTime() : Date.now() + 59000 // jamais moins que le délai choisi
+  const d = new Date(base + minutes * 60000)
+  const p = (n) => String(n).padStart(2, '0')
+  return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, heure: `${p(d.getHours())}:${p(d.getMinutes())}` }
+}
+export function reporterMinutes(t, minutes) {
+  const { date, heure } = heureReportee(t, minutes)
+  const origine = t.avant_report || { heure: t.heure || null, rappel_avant_min: t.rappel_avant_min ?? 60 }
+  // Le rappel sonne pile à la nouvelle heure ; ce petit délai ne compte pas comme un vrai report
+  enregistrer('taches', { id: t.id, date, heure: `${heure}:00`, rappel_avant_min: 0, avant_report: origine })
+  return heure
 }
 
 export function supprimer(table, ligne) { enregistrer(table, { id: ligne.id, supprime: true }) }

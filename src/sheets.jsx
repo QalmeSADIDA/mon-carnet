@@ -4,7 +4,7 @@ import { CircleCheck, Minus, Plus, Handshake, Pencil, Trash2, Send, Check, Calen
 import { Feuille, Puces, Segments, TitreSection, Pave, Montant, ChoixDate, vibre, demander } from './ui.jsx'
 import { Rond, iconeCat, iconeRevenu, iconeSens, tonSens, tonCat } from './icones.jsx'
 import { CATEGORIES, GROUPES, REVENUS, RAISONS, SENS, JOURS_LONGS, today, addDays, prochainWeekend, premiereDate, fmtDA, fmtDate, fmtDateLongue, cat, rev, depensesFavorites, categoriesFrequentes, signe } from './logic.js'
-import { ajouterTache, reporter, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut, enregistrer, supprimer, modifierEngagement, supprimerEngagement, modifierMouvement, supprimerMouvement } from './store.js'
+import { ajouterTache, reporter, reporterMinutes, heureReportee, ajouterMouvement, ajouterEngagement, rembourserPartiel, getEtat, changerDateDebut, enregistrer, supprimer, modifierEngagement, supprimerEngagement, modifierMouvement, supprimerMouvement } from './store.js'
 import { Share } from '@capacitor/share'
 import { Capacitor } from '@capacitor/core'
 
@@ -66,6 +66,8 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
       montant_prevu: avecMontant && Number(montant) > 0 ? Number(montant) : null,
       categorie: avecMontant ? categorie : null,
     }
+    // Heure changée à la main : elle devient la vraie heure (on oublie celle d'avant le report)
+    if (initial?.avant_report && ((initial.heure || '').slice(0, 5) !== (champs.heure || '').slice(0, 5) || initial.rappel_avant_min !== rappel)) champs.avant_report = null
     if (initial) { enregistrer('taches', { id: initial.id, ...champs }); onFait(`Tâche modifiée : ${champs.titre}`) }
     else { const t = ajouterTache(champs); onFait(`Tâche ajoutée : ${t.titre}`) }
   }
@@ -83,7 +85,7 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
         <>
           <input type="time" class="champ" value={heure} onInput={(e) => setHeure(e.currentTarget.value)} />
           <p class="aide">Rappel avant :</p>
-          <Puces options={[15, 30, 60, 120].map((m) => ({ id: m, label: m < 60 ? `${m} min` : `${m / 60} h` }))} valeur={rappel} onChoix={setRappel} />
+          <Puces options={[0, 15, 30, 60, 120].map((m) => ({ id: m, label: !m ? "À l'heure" : m < 60 ? `${m} min` : `${m / 60} h` }))} valeur={rappel} onChoix={setRappel} />
         </>
       )}
 
@@ -141,7 +143,19 @@ export function Reporter({ tache, onFermer, onFait }) {
   const raisonFinale = raison === 'autre' ? autre.trim() : raison
   return (
     <Feuille titre={`Reporter « ${tache.titre} »`} onFermer={onFermer}>
-      <h3>À quand ?</h3>
+      {(!tache.date || tache.date <= today()) && (
+        <>
+          <h3>De quelques minutes</h3>
+          <div class="minutes">
+            {[5, 10, 15, 30, 45, 60].map((m) => (
+              <button key={m} onClick={() => onFait(`Reportée à ${reporterMinutes(tache, m).replace(':', ' h ')}`)}>
+                <b>{m < 60 ? `${m} min` : '1 heure'}</b><small>{heureReportee(tache, m).heure.replace(':', ' h ')}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <h3>À un autre jour</h3>
       <ChoixDate valeur={date} onChoix={setDate} options={options} permettreSansDate={false} />
       <h3>Pourquoi ?</h3>
       <Puces options={[...RAISONS.map((r) => ({ id: r, label: r })), { id: 'autre', label: 'Autre…' }]} valeur={raison} onChoix={setRaison} />

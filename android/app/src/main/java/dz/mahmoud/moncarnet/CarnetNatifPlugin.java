@@ -195,7 +195,7 @@ public class CarnetNatifPlugin extends Plugin {
     // ---------- Confirmations dans l'appli : petit son + petite vibration ----------
 
     private SoundPool petits; // sons courts gardés en mémoire, pour qu'ils partent sans attendre
-    private int sonOk, sonRetour;
+    private int sonOk, sonRetour, sonOnglet;
 
     @Override
     public void load() {
@@ -204,18 +204,20 @@ public class CarnetNatifPlugin extends Plugin {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
         sonOk = petits.load(getContext(), R.raw.son_ok, 1);
         sonRetour = petits.load(getContext(), R.raw.son_retour, 1);
+        sonOnglet = petits.load(getContext(), R.raw.son_onglet, 1);
     }
 
     @PluginMethod
     public void confirmer(PluginCall call) {
-        boolean retour = "retour".equals(call.getString("genre", "ok"));
+        String genre = call.getString("genre", "ok");
+        boolean retour = "retour".equals(genre), onglet = "onglet".equals(genre);
         AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
         boolean silencieux = am != null && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
         if (petits != null && !silencieux && Boolean.TRUE.equals(call.getBoolean("son", true))) {
-            petits.play(retour ? sonRetour : sonOk, 1f, 1f, 1, 0, 1f);
+            petits.play(onglet ? sonOnglet : retour ? sonRetour : sonOk, 1f, 1f, 1, 0, 1f);
         }
         if (Boolean.TRUE.equals(call.getBoolean("vibration", true))) {
-            RappelsNatifs.vibrer(getContext(), retour ? new long[]{0, 40} : new long[]{0, 30, 60, 45}, RappelsNatifs.usage(true)); // « alarme » : on la sent aussi en silencieux
+            RappelsNatifs.vibrer(getContext(), onglet ? new long[]{0, 12} : retour ? new long[]{0, 40} : new long[]{0, 30, 60, 45}, RappelsNatifs.usage(true)); // « alarme » : on la sent aussi en silencieux
         }
         call.resolve();
     }
