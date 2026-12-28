@@ -227,6 +227,7 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
   avant, il fallait toucher une catégorie dans une fenêtre, et le widget ne notait rien. `remettreEnCours` et « Annuler » rendent l'argent.
 
 ## Mise à jour 1.22 (28/12/2026, envoyée sur « oui, lance la mise à jour » de Mahmoud)
+**Le webhook est irrégulier** : il a marché le 27/12, pas le 22 ni le 28/12 (deux envois sans effet). Après un push, vérifier la fabrication (`check-runs` du commit) ; si rien en 2 min, Mahmoud la lance sur codemagic.io (Start new build, `main`).
 - **Reporter de 5 / 10 / 15 / 30 / 45 min / 1 h** (feuille `Reporter`, un toucher, sans raison ; tâches du jour, en retard ou sans date) : `reporterMinutes` (`src/store.js`).
   Part de maintenant, ou de l'heure prévue si elle est à venir. Rappel pile à la nouvelle heure (`rappel_avant_min` = 0, option « À l'heure » aussi dans le formulaire).
   Colonne `taches.avant_report` = heure et rappel d'origine, remis pour un autre jour ou la prochaine répétition. Ne compte pas dans `nb_reports`.
