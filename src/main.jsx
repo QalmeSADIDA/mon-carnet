@@ -8,7 +8,7 @@ import {
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import './style.css'
 import { DEMO, VERSION } from './config.js'
-import { useCarnet, synchroniser, ecouterTempsReel, supabase, onChange, getEtat, viderCache, instantane, restaurer } from './store.js'
+import { useCarnet, synchroniser, ecouterTempsReel, supabase, sessionGardee, onChange, getEtat, viderCache, instantane, restaurer } from './store.js'
 import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes, autoriserAlarmesExactes, notificationTest, calculerNotifications } from './notifs.js'
 import { deverrouiller, surveillerVerrou } from './lock.js'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
@@ -351,7 +351,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
 
 function App() {
   const data = useCarnet()
-  const [session, setSession] = useState(DEMO ? { demo: true } : undefined)
+  const [session, setSession] = useState(() => (DEMO ? { demo: true } : sessionGardee())) // tout de suite, sans attendre Internet
   const [verrouille, setVerrouille] = useState(natif)
   const [onglet, setOnglet] = useState('aujourdhui')
   const [ecran, setEcran] = useState(null)
@@ -388,24 +388,31 @@ function App() {
   }, [])
   const totalAnime = useCompteur(total(data.mouvements.filter((m) => !m.supprime)))
 
+  const voirMiseAJour = () => chercherMiseAJour().then((m) => { if (m) setMaj(m) })
+
   useEffect(() => {
     if (DEMO) return
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: abo } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    // Pas de réponse à cause du réseau ≠ déconnecté : on ne revient à la page de connexion que si la connexion a été effacée
+    const { data: abo } = supabase.auth.onAuthStateChange((e, s) => {
+      setSession((avant) => s || (sessionGardee() ? avant : null))
+      if (e === 'TOKEN_REFRESHED') setTimeout(() => { synchroniser(); voirMiseAJour() }, 0) // le réseau est revenu
+    })
     return () => abo.subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
     if (!session || DEMO) { planifierNotifications(getEtat()); return }
-    synchroniser().then(async () => { await appliquerCochesWidget(); planifierNotifications(getEtat()); majWidget(); synchroSommeil(); synchroDhikr() })
+    // D'abord avec ce qui est gardé sur le téléphone (coches du widget, réponses aux rappels), puis de nouveau après Internet
+    const surPlace = async () => { if (getEtat().taches.length) await appliquerCochesWidget(); planifierNotifications(getEtat()); majWidget() }
+    surPlace().then(synchroniser).then(async () => { await surPlace(); synchroSommeil(); synchroDhikr() })
     ecouterTempsReel()
-    chercherMiseAJour().then(setMaj)
+    voirMiseAJour()
     const inter = setInterval(synchroniser, 60000)
     return () => clearInterval(inter)
-  }, [session])
+  }, [!!session])
 
   useEffect(() => {
-    surveillerVerrou(() => setVerrouille(true), () => synchroniser().then(auRetour))
+    surveillerVerrou(() => setVerrouille(true), () => { appliquerCochesWidget().then(() => { majWidget(); return synchroniser() }).then(auRetour); voirMiseAJour() })
     // Liens : bouton ＋ du widget, ou toucher un rappel (mode réveil)
     surLienWidget((cible) => {
       if (cible === 'ajouter') { setEcran(null); setOnglet('aujourdhui'); setFeuille({ type: 'menu' }) }
@@ -426,7 +433,6 @@ function App() {
     })
   }, [])
 
-  if (session === undefined) return <div class="connexion"><div class="logo"><NotebookPen size={34} /></div></div>
   if (!session) return <Connexion />
   if (verrouille) return <Verrou onOuvert={() => setVerrouille(false)} />
 

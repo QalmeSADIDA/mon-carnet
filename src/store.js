@@ -8,9 +8,32 @@ import { SUPABASE_URL, SUPABASE_KEY, DEMO } from './config.js'
 import { exemple } from './demo.js'
 import { today, addDays, prochaineDate, uid } from './logic.js'
 
+// Réseau trop lent (2G) : on abandonne une demande restée sans réponse au lieu d'attendre sans fin ; elle sera refaite.
+function fetchAvecDelai(url, options = {}) {
+  const arret = new AbortController()
+  const adresse = String(url?.url || url)
+  const minuteur = setTimeout(() => arret.abort(), adresse.includes('/auth/') ? 20000 : 60000)
+  if (options.signal?.aborted) arret.abort()
+  options.signal?.addEventListener('abort', () => arret.abort())
+  return fetch(url, { ...options, signal: arret.signal }).finally(() => clearTimeout(minuteur))
+}
+
 export const supabase = DEMO ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  global: { fetch: fetchAvecDelai },
 })
+
+/**
+ * Connexion gardée sur le téléphone, lue tout de suite, sans Internet.
+ * Elle sert à ouvrir l'appli : Supabase, lui, attend le réseau pour renouveler la connexion (toutes les heures).
+ * Si la connexion est vraiment refusée, Supabase l'efface d'ici et la page de connexion s'affiche.
+ */
+export function sessionGardee() {
+  try {
+    const s = JSON.parse(localStorage.getItem(`sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`))
+    return s?.refresh_token ? s : null
+  } catch { return null }
+}
 
 const TABLES = ['taches', 'engagements', 'mouvements', 'reports', 'sommeil', 'rapports', 'budgets', 'dhikr']
 const K_CACHE = DEMO ? 'carnet_demo_v9' : 'carnet_cache'
@@ -83,10 +106,19 @@ async function envoyer() {
 }
 
 // ---------- Lecture depuis Supabase ----------
-export async function synchroniser() {
-  if (DEMO || !supabase) return
+// Une seule lecture à la fois : sur un réseau lent, elles s'empileraient et le bloqueraient encore plus.
+let synchroEnCours = null
+export function synchroniser() {
+  if (DEMO || !supabase) return Promise.resolve()
+  if (!synchroEnCours) synchroEnCours = toutLire().catch(() => {}).finally(() => { synchroEnCours = null })
+  return synchroEnCours
+}
+async function toutLire() {
   const { data: s } = await supabase.auth.getSession()
-  if (!s?.session) return
+  if (!s?.session) {
+    if (sessionGardee()) { infos = { ...infos, enLigne: false }; publier() } // toujours connecté, mais pas de réseau
+    return
+  }
   infos = { ...infos, enCours: true }; publier()
   try {
     await envoyer()
@@ -120,7 +152,7 @@ export function ecouterTempsReel() {
   canal.subscribe()
 }
 let minuterie = null
-function planifierSynchro() { clearTimeout(minuterie); minuterie = setTimeout(synchroniser, 800) }
+function planifierSynchro() { clearTimeout(minuterie); minuterie = setTimeout(() => (synchroEnCours ? synchroEnCours.then(synchroniser) : synchroniser()), 800) }
 
 export function viderCache() { localStorage.removeItem(K_CACHE); localStorage.removeItem(K_FILE); etat = { taches: [], engagements: [], mouvements: [], reports: [], journal: [], sommeil: [], rapports: [], budgets: [], dhikr: [] }; file = []; publier() }
 
