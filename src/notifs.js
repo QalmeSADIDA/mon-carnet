@@ -50,9 +50,12 @@ export function calculerNotifications({ taches, engagements }, maintenant = new 
     }
 
     // ⏳ Relances : seulement les tâches prévues ce jour-là (les tâches en retard ne sont pas relancées)
-    const aRelancer = actives.filter((t) => t.date === D).map((t) => ({ id: t.id, titre: t.titre }))
-    if (aRelancer.length) {
+    const pasFaites = actives.filter((t) => t.date === D).map((t) => ({ id: t.id, titre: t.titre, reporteeA: t.avant_report && t.heure ? t.heure.slice(0, 5) : null }))
+    if (pasFaites.length) {
       for (const h of HEURES_RELANCE) {
+        // Tâche reportée à plus tard dans la journée : on la laisse tranquille jusqu'à sa nouvelle heure
+        const aRelancer = pasFaites.filter((t) => !t.reporteeA || t.reporteeA <= `${String(h).padStart(2, '0')}:00`)
+        if (!aRelancer.length) continue
         res.push({ id: id++, at: aLHeure(D, h, 0), title: aRelancer.length > 1 ? `⏳ ${aRelancer.length} tâches pas encore faites` : '⏳ Pas encore fait', body: liste(aRelancer.map((t) => t.titre)), taches: aRelancer, extra: { ecran: 'aujourdhui' } })
       }
     }

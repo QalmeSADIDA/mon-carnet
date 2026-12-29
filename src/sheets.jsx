@@ -135,6 +135,11 @@ export function NouvelleTache({ onFermer, onFait, initial }) {
   )
 }
 
+// Délais proposés, par colonnes de deux : les six premiers se voient tout de suite, les autres en faisant glisser vers la gauche
+const DELAIS = [5, 30, 10, 45, 15, 60, 90, 240, 120, 360, 180, 480]
+const nomDelai = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`)
+const heureLue = ({ date, heure }) => `${heure.replace(':', ' h ')}${date > today() ? ' demain' : ''}`
+
 export function Reporter({ tache, onFermer, onFait }) {
   const base = today() > (tache.date || today()) ? today() : tache.date || today()
   const options = [
@@ -151,13 +156,16 @@ export function Reporter({ tache, onFermer, onFait }) {
     <Feuille titre={`Reporter « ${tache.titre} »`} onFermer={onFermer}>
       {(!tache.date || tache.date <= today()) && (
         <>
-          <h3>De quelques minutes</h3>
+          <h3>Plus tard</h3>
           <div class="minutes">
-            {[5, 10, 15, 30, 45, 60].map((m) => (
-              <button key={m} onClick={() => onFait(`Reportée à ${reporterMinutes(tache, m).replace(':', ' h ')}`)}>
-                <b>{m < 60 ? `${m} min` : '1 heure'}</b><small>{heureReportee(tache, m).heure.replace(':', ' h ')}</small>
-              </button>
-            ))}
+            {DELAIS.map((m) => {
+              const quand = heureLue(heureReportee(tache, m))
+              return (
+                <button key={m} onClick={() => { reporterMinutes(tache, m); onFait(`Reportée à ${quand}`) }}>
+                  <b>{nomDelai(m)}</b><small>{quand}</small>
+                </button>
+              )
+            })}
           </div>
         </>
       )}

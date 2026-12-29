@@ -497,8 +497,9 @@ button.ligne:active, .voir-tout:active, .ligne-reglage.bouton:active, .tache-fai
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition: none !important; }
 }
 
-/* Reporter de quelques minutes : six boutons, un seul toucher */
-.minutes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.minutes button { min-height: 60px; border-radius: var(--rayon-petit); background: var(--vert-clair); color: var(--vert); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+/* Reporter à plus tard : deux rangées qui glissent vers la gauche ; la colonne coupée au bord montre qu'il y a une suite */
+.minutes { display: grid; grid-template-rows: repeat(2, 64px); grid-auto-flow: column; grid-auto-columns: max-content; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
+.minutes::-webkit-scrollbar { display: none; }
+.minutes button { scroll-snap-align: start; white-space: nowrap; padding: 0 8px; min-width: calc((min(100vw, 560px) - 72px) / 3.35); border-radius: var(--rayon-petit); background: var(--vert-clair); color: var(--vert); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .minutes b { font-size: 16px; }
 .minutes small { color: var(--gris); font-size: 13px; font-variant-numeric: tabular-nums; }

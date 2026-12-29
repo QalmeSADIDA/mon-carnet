@@ -227,7 +227,7 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
   avant, il fallait toucher une catégorie dans une fenêtre, et le widget ne notait rien. `remettreEnCours` et « Annuler » rendent l'argent.
 
 ## Mise à jour 1.22 (28/12/2026, envoyée sur « oui, lance la mise à jour » de Mahmoud)
-**Le webhook est irrégulier** : il a marché le 27/12, pas le 22 ni le 28/12 (deux envois sans effet). Après un push, vérifier la fabrication (`check-runs` du commit) ; si rien en 2 min, Mahmoud la lance sur codemagic.io (Start new build, `main`).
+**Le webhook démarre parfois avec du retard** : le 28/12 les versions 1.0.29 et 1.0.30 sont sorties 5 à 15 min après, alors que les `check-runs` GitHub restaient vides. Après un push, regarder la table `versions` pendant 15 min avant de dire que ça n'a pas marché, et ne pas renvoyer un deuxième push (il fabrique deux fois).
 - **Reporter de 5 / 10 / 15 / 30 / 45 min / 1 h** (feuille `Reporter`, un toucher, sans raison ; tâches du jour, en retard ou sans date) : `reporterMinutes` (`src/store.js`).
   Part de maintenant, ou de l'heure prévue si elle est à venir. Rappel pile à la nouvelle heure (`rappel_avant_min` = 0, option « À l'heure » aussi dans le formulaire).
   Colonne `taches.avant_report` = heure et rappel d'origine, remis pour un autre jour ou la prochaine répétition. Ne compte pas dans `nb_reports`.
@@ -241,6 +241,8 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
   Essai : Réglages → Rappels → « Tâches qui insistent » (`essayerSonnerie`), avec l'autorisation plein écran d'Android 14+.
   Boutons de la notification : Fait / Dans 10 min / Annuler (supprime la tâche ; répétée = seulement cette fois). Toucher la notification = feuille Reporter.
   Natif : `RappelsNatifs.insister/repondre` (appli fermée comprise) ; réponses dans `rappels_reponses`, enregistrées par `appliquerCochesWidget()`. Une coche du widget arrête aussi.
+- **Reporter « Plus tard » qui glisse** (demande du 29/12) : 5, 10, 15, 30, 45 min, 1 h, puis en glissant à gauche 1 h 30, 2 h, 3 h, 4 h, 6 h, 8 h (`DELAIS`, `src/sheets.jsx`) ;
+  « demain » s'affiche si ça passe minuit. Une tâche reportée n'est plus relancée (9/11/13/15 h) avant sa nouvelle heure (`src/notifs.js`).
 - **Règle de Mahmoud** : « rappelle-moi de prendre X avant de sortir du bureau » → tâche à **16:05**, `rappel_avant_min = 5` (donc un rappel à 16 h), `insister = true`.
 
 ## Version 2 (prévue environ un mois après l'installation)
