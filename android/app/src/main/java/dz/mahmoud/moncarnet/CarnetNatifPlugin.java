@@ -277,6 +277,32 @@ public class CarnetNatifPlugin extends Plugin {
         }
     }
 
+    /** Joue une fois en entier une sonnerie des tâches qui insistent, au volume des alarmes. */
+    @PluginMethod
+    public void ecouterSonnerie(PluginCall call) {
+        arreterSon();
+        MediaPlayer mp = new MediaPlayer();
+        try {
+            mp.setAudioAttributes(RappelsNatifs.usage(true));
+            mp.setDataSource(getContext(), RappelsNatifs.uriSonnerie(getContext(), call.getString("sonnerie", "aube")));
+            mp.setOnCompletionListener(fini -> { if (fini == lecteur) arreterSon(); });
+            mp.prepare();
+            lecteur = mp;
+            mp.start();
+            call.resolve();
+        } catch (Exception e) {
+            mp.release();
+            lecteur = null;
+            call.reject("Lecture impossible");
+        }
+    }
+
+    @PluginMethod
+    public void arreterEcoute(PluginCall call) {
+        arreterSon();
+        call.resolve();
+    }
+
     private void arreterSon() {
         if (lecteur != null) {
             lecteur.release();

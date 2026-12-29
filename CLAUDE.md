@@ -253,6 +253,12 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
 - **Verrouillage au choix** (Réglages → Compte, `ReglageVerrou`, `src/lock.js`, localStorage `verrou`) : empreinte (défaut) / visage / aucun ; il faut s'identifier pour changer.
   Android choisit lui-même empreinte ou visage : beaucoup de téléphones (dont sans doute son OnePlus) ne prêtent pas le visage aux applis.
 
+## Prochaine version 1.25 — PRÊTE sur `prochaine-version`, PAS sur `main` (29/12/2026)
+- **Sonneries des tâches qui insistent** : 6 mélodies originales en boucle (Aube, Soleil, Médina, Néon, Rétro, Alerte), `outils/fabriquer_sonneries.py` → `src/sons/sonnerie_*.ogg` + `res/raw/`.
+  Choix dans Réglages → Rappels (`rappels_son.sonnerie`, défaut aube) ; un canal Android par sonnerie (`sonnerie_<id>`). Plus la sonnerie du téléphone. Jamais de vraies chansons (droits d'auteur).
+- **Écran d'alarme animé** : `AlarmeActivity` (fond vert, heure, cloche qui sonne) + `OndesView` (dessin) ; copie pour l'aperçu dans `src/alarme.jsx` : garder les deux identiques.
+- **Réglages** : « Prochains rappels » retiré (Mahmoud n'en veut pas dans les options) ; 7e onglet **Tests** (essais, état, autorisations, aide OnePlus). Rappels ne montre qu'une alerte si un réglage manque.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)

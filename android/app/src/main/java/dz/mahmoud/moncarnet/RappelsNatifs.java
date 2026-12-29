@@ -17,7 +17,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.provider.Settings;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -342,15 +341,24 @@ public class RappelsNatifs extends BroadcastReceiver {
         afficher(c, idNotif, titre, texte, ecran, null, false);
     }
 
-    /** Canal à part, avec la sonnerie d'appel du téléphone au volume des alarmes. */
-    static String canalSonnerie(NotificationManager nm) {
-        String id = "sonnerie_insister";
+    static final List<String> SONNERIES = Arrays.asList("aube", "soleil", "medina", "neon", "retro", "alerte");
+
+    static Uri uriSonnerie(Context c, String sonnerie) {
+        return Uri.parse("android.resource://" + c.getPackageName() + "/raw/sonnerie_" + (SONNERIES.contains(sonnerie) ? sonnerie : "aube"));
+    }
+
+    /** Canal à part, avec la sonnerie choisie dans Réglages → Rappels, au volume des alarmes. Un canal par sonnerie (Android ne laisse pas changer le son d'un canal). */
+    static String canalSonnerie(Context c, NotificationManager nm, String sonnerie) {
+        String id = "sonnerie_" + sonnerie;
+        for (NotificationChannel autre : nm.getNotificationChannels()) {
+            if (autre.getId().startsWith("sonnerie_") && !autre.getId().equals(id)) nm.deleteNotificationChannel(autre.getId());
+        }
         if (nm.getNotificationChannel(id) == null) {
             NotificationChannel canal = new NotificationChannel(id, "Tâches qui insistent", NotificationManager.IMPORTANCE_HIGH);
             canal.setDescription("Sonne comme un appel après 10 minutes sans réponse");
             canal.enableVibration(false);
             canal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            canal.setSound(Settings.System.DEFAULT_RINGTONE_URI, usage(true));
+            canal.setSound(uriSonnerie(c, sonnerie), usage(true));
             nm.createNotificationChannel(canal);
         }
         return id;
@@ -364,16 +372,18 @@ public class RappelsNatifs extends BroadcastReceiver {
         boolean alarme = true;
         boolean vibration = true;
         int niveau = 1;
+        String melodie = "aube";
         try {
             JSONObject choix = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CLE_SON, "{}"));
             if (SONS.contains(choix.optString("son"))) son = choix.optString("son");
             alarme = choix.optBoolean("alarme", true);
             vibration = choix.optBoolean("vibration", true);
             niveau = Math.max(1, Math.min(3, choix.optInt("niveau", 1)));
+            if (SONNERIES.contains(choix.optString("sonnerie"))) melodie = choix.optString("sonnerie");
         } catch (JSONException ignore) { }
         PendingIntent ouvrirAppli = PendingIntent.getActivity(c, 20000 + idNotif, ouvrir(c, ecran),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, sonnerie ? canalSonnerie(nm) : canal(c, nm, son, alarme, niveau)) : new Notification.Builder(c);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, sonnerie ? canalSonnerie(c, nm, melodie) : canal(c, nm, son, alarme, niveau)) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat_carnet)
                 .setContentTitle(titre)
                 .setContentText(texte)
@@ -398,7 +408,7 @@ public class RappelsNatifs extends BroadcastReceiver {
             b.setCategory(Notification.CATEGORY_ALARM).setFullScreenIntent(plein, true).setContentIntent(plein);
         }
         if (Build.VERSION.SDK_INT < 26) {
-            b.setSound(sonnerie ? Settings.System.DEFAULT_RINGTONE_URI : uriSon(c, son, niveau), alarme || sonnerie ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION);
+            b.setSound(sonnerie ? uriSonnerie(c, melodie) : uriSon(c, son, niveau), alarme || sonnerie ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION);
         }
         try {
             Notification n = b.build();

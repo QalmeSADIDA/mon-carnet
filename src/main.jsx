@@ -3,13 +3,13 @@ import { render } from 'preact'
 import { useEffect, useState, useRef } from 'preact/hooks'
 import {
   ClipboardList, Wallet, Handshake, ChartNoAxesColumn, History, Settings, Moon, Sun, Eye, EyeOff, CloudOff, Plus, Bell, LayoutGrid, Palette,
-  User, BedDouble, Lock, Play, Check, ChevronRight, CircleCheck, CircleAlert, Download, NotebookPen, Fingerprint, ScanFace, LockOpen, Hourglass, RefreshCw, Volume1, Volume2,
+  User, BedDouble, Lock, Play, Square, FlaskConical, Check, ChevronRight, CircleCheck, CircleAlert, Download, NotebookPen, Fingerprint, ScanFace, LockOpen, Hourglass, RefreshCw, Volume1, Volume2,
 } from 'lucide-preact'
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import './style.css'
 import { DEMO, VERSION } from './config.js'
 import { useCarnet, synchroniser, ecouterTempsReel, supabase, sessionGardee, onChange, getEtat, viderCache, instantane, restaurer } from './store.js'
-import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes, autoriserAlarmesExactes, notificationTest, calculerNotifications } from './notifs.js'
+import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes, autoriserAlarmesExactes, notificationTest } from './notifs.js'
 import { deverrouiller, surveillerVerrou, lireVerrou, verrouActif, changerVerrou, visageAnnonce } from './lock.js'
 import { Demarrage } from './demarrage.jsx'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
@@ -18,7 +18,8 @@ import { ReglagesWidget } from './widgetApercu.jsx'
 import { FeuilleBudget } from './budgetUI.jsx'
 import { synchroSommeil, accesSommeil, demanderAccesSommeil } from './sommeil.js'
 import { synchroDhikr } from './dhikr.js'
-import { SONS, INTENSITES, lireSon, changerSon, ecouterSon, lireVolume, changerVolume } from './sons.js'
+import { SONS, INTENSITES, lireSon, changerSon, ecouterSon, lireVolume, changerVolume, SONNERIES, ecouterSonnerie, arreterEcoute } from './sons.js'
+import { EcranAlarme } from './alarme.jsx'
 import { majWidget, appliquerCochesWidget, batterieLibre, demanderBatterie, reglagesAppli, essayerSonnerie, pleinEcranPermis, demanderPleinEcran, surLienWidget } from './natif.js'
 import { App as AppCapacitor } from '@capacitor/app'
 import { Aujourdhui, Bilan, Argent, Engagements, Tableau } from './screens.jsx'
@@ -134,6 +135,7 @@ const ONGLETS_REGLAGES = [
   { id: 'sommeil', ton: 'violet', icone: BedDouble, label: 'Sommeil' },
   { id: 'apparence', ton: 'rose', icone: Palette, label: 'Apparence' },
   { id: 'compte', ton: 'turquoise', icone: User, label: 'Compte' },
+  { id: 'tests', ton: 'jaune', icone: FlaskConical, label: 'Tests' },
 ]
 
 // Son des rappels : lequel, et à quelle force. Chaque changement se fait entendre tout de suite.
@@ -141,16 +143,38 @@ function ReglagesSon() {
   const [choix, setChoix] = useState(null)
   const [volume, setVolume] = useState(null)
   const [conf, setConf] = useState(null) // son et vibration des confirmations dans l'appli
-  useEffect(() => { lireConfirmations().then(setConf); lireSon().then(setChoix); lireVolume().then(setVolume) }, [])
+  const [enEcoute, setEnEcoute] = useState(null) // sonnerie en train de jouer
+  const minuteur = useRef(null)
+  useEffect(() => {
+    lireConfirmations().then(setConf); lireSon().then(setChoix); lireVolume().then(setVolume)
+    return () => { clearTimeout(minuteur.current); arreterEcoute() } // on quitte l'onglet : silence
+  }, [])
   if (!choix || !conf) return null
   const changerConf = (c) => changerConfirmations(c).then((n) => { setConf({ ...n }); confirmer('onglet' in c ? 'onglet' : 'ok') })
-  const changer = (c) => { const n = { ...choix, ...c }; setChoix(n); changerSon(n).then(() => ecouterSon(n)) }
+  const changer = (c) => { const n = { ...choix, ...c }; setChoix(n); arreter(); changerSon(n).then(() => ecouterSon(n)) }
+  // Toucher une sonnerie la choisit et la joue ; la toucher encore l'arrête
+  const arreter = () => { clearTimeout(minuteur.current); setEnEcoute(null); arreterEcoute() }
+  const choisirSonnerie = (id) => {
+    if (enEcoute === id) return arreter()
+    arreter()
+    const n = { ...choix, sonnerie: id }
+    setChoix(n); changerSon(n); setEnEcoute(id)
+    ecouterSonnerie(id)
+    minuteur.current = setTimeout(arreter, 10000)
+  }
   return (
     <>
       <Groupe titre="Son des rappels">
         {SONS.map((s) => (
           <button key={s.id} class="ligne-reglage bouton" aria-pressed={choix.son === s.id} onClick={() => changer({ son: s.id })}>
             <span class="son"><Play size={16} /><span>{s.label}<small>{s.detail}</small></span></span>{choix.son === s.id && <Check size={20} class="vert" />}
+          </button>
+        ))}
+      </Groupe>
+      <Groupe titre="Sonnerie des tâches qui insistent">
+        {SONNERIES.map((s) => (
+          <button key={s.id} class="ligne-reglage bouton" aria-pressed={choix.sonnerie === s.id} onClick={() => choisirSonnerie(s.id)}>
+            <span class="son">{enEcoute === s.id ? <Square size={16} /> : <Play size={16} />}<span>{s.label}<small>{s.detail}</small></span></span>{choix.sonnerie === s.id && <Check size={20} class="vert" />}
           </button>
         ))}
       </Groupe>
@@ -204,15 +228,22 @@ function Groupe({ titre, children }) {
 function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
   const [onglet, setOnglet] = useState(() => { try { return localStorage.getItem('reglages_onglet') || 'rappels' } catch { return 'rappels' } })
   const choisir = (id) => { if (id !== onglet) confirmer('onglet'); setOnglet(id); try { localStorage.setItem('reglages_onglet', id) } catch {} }
+  // Changer d'onglet : on repart du haut de la page, et l'onglet choisi reste visible dans la barre
+  useEffect(() => {
+    document.querySelector('.onglet-reglage.actif')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    const corps = document.querySelector('.page-reglage')?.closest('.feuille-corps')
+    if (corps) corps.scrollTop = 0
+  }, [onglet])
   const [alarmes, setAlarmes] = useState('…')
-  const [prochaines, setProchaines] = useState([])
   const [batterie, setBatterie] = useState(true)
   const [testLance, setTestLance] = useState(false)
   const [pleinEcran, setPleinEcran] = useState(true)
   const [essai, setEssai] = useState(false)
+  const [alarme, setAlarme] = useState(null) // aperçu seulement : l'écran d'alarme
+  const ouvrirAlarme = () => lireSon().then((c) => setAlarme(c.sonnerie))
   const verifier = () => { pleinEcranPermis().then(setPleinEcran); etatAlarmesExactes().then(setAlarmes); batterieLibre().then(setBatterie) }
   useEffect(() => {
-    verifier(); setProchaines(calculerNotifications(getEtat()).slice(0, 5))
+    verifier()
     if (!natif) return
     const abo = AppCapacitor.addListener('resume', verifier) // revenu des réglages Android : on revérifie
     return () => abo.then((a) => a.remove())
@@ -233,9 +264,32 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
 
   return (
     <Feuille titre="Réglages" onFermer={onFermer} plein entete={barre}>
+      {alarme && <EcranAlarme sonnerie={alarme} onFermer={() => setAlarme(null)} />}
       <div class="page-reglage" key={onglet}>
         {onglet === 'rappels' && (
           <>
+            {natif && !toutBon && (
+              <Groupe>
+                <button class="ligne-reglage bouton" onClick={() => choisir('tests')}><span>Un réglage du téléphone bloque tes rappels<small>Touche pour le corriger</small></span><Etat ok={false} /></button>
+              </Groupe>
+            )}
+            <ReglagesSon />
+          </>
+        )}
+
+        {onglet === 'tests' && (
+          <>
+            <Groupe titre="Essayer">
+              <button class="ligne-reglage bouton" onClick={() => notificationTest()}><span>Notification dans 5 s</span><ChevronRight size={20} class="chevron" /></button>
+              <button class="ligne-reglage bouton" onClick={() => { notificationTest(60); setTestLance(true) }}>
+                <span>{testLance ? 'Verrouille ton téléphone maintenant…' : 'Téléphone verrouillé (dans 1 min)'}</span>{testLance ? <Hourglass size={18} class="chevron" /> : <ChevronRight size={20} class="chevron" />}
+              </button>
+              {!pleinEcran && <button class="ligne-reglage bouton" onClick={demanderPleinEcran}><span>Autoriser l'écran d'alarme<small>Pour qu'il s'affiche téléphone verrouillé</small></span><Etat ok={false} /></button>}
+              <button class="ligne-reglage bouton" onClick={() => { if (natif) { essayerSonnerie(15); setEssai(true) } else ouvrirAlarme() }}>
+                <span>{essai ? 'Verrouille ton téléphone maintenant…' : "Sonnerie et écran d'alarme"}<small>{natif ? 'Dans 15 s, comme une tâche qui insiste' : "Aperçu de l'écran affiché téléphone verrouillé"}</small></span>{essai ? <Hourglass size={18} class="chevron" /> : <ChevronRight size={20} class="chevron" />}
+              </button>
+            </Groupe>
+
             <Groupe titre="État">
               <div class="etat-rappels">
                 <Rond de={toutBon || !natif ? Check : CircleAlert} ton={toutBon || !natif ? 'vert' : 'rouge'} />
@@ -245,30 +299,6 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
               {natif && alarmes !== 'granted' && <button class="btn-principal" onClick={async () => { await autoriserAlarmesExactes(); setAlarmes(await etatAlarmesExactes()) }}>Autoriser</button>}
               <div class="ligne-reglage"><span>Pas endormi par la batterie</span><Etat ok={batterie} /></div>
               {natif && !batterie && <button class="btn-principal" onClick={demanderBatterie}>Autoriser en arrière-plan</button>}
-            </Groupe>
-
-            <ReglagesSon />
-
-            <Groupe titre="Tester">
-              <button class="ligne-reglage bouton" onClick={() => notificationTest()}><span>Notification dans 5 s</span><ChevronRight size={20} class="chevron" /></button>
-              <button class="ligne-reglage bouton" onClick={() => { notificationTest(60); setTestLance(true) }}>
-                <span>{testLance ? 'Verrouille ton téléphone maintenant…' : 'Téléphone verrouillé (dans 1 min)'}</span>{testLance ? <Hourglass size={18} class="chevron" /> : <ChevronRight size={20} class="chevron" />}
-              </button>
-            </Groupe>
-
-            <Groupe titre="Tâches qui insistent">
-              {!pleinEcran && <button class="ligne-reglage bouton" onClick={demanderPleinEcran}><span>Autoriser l'écran d'alarme<small>Pour qu'il s'affiche téléphone verrouillé</small></span><Etat ok={false} /></button>}
-              <button class="ligne-reglage bouton" onClick={() => { essayerSonnerie(15); setEssai(true) }}><span>{essai ? 'Verrouille ton téléphone maintenant…' : 'Essayer la sonnerie (dans 15 s)'}</span><ChevronRight size={20} class="chevron" /></button>
-            </Groupe>
-
-            <Groupe titre="Prochains rappels">
-              {prochaines.map((n) => (
-                <div class="ligne-reglage" key={n.id}>
-                  <span>{n.title.replace(/^[^\p{L}\p{N}]+/u, '')}<small>{n.body}</small></span>
-                  <small class="heure-rappel">{n.at.toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
-                </div>
-              ))}
-              {!prochaines.length && <p class="aide">Aucun rappel prévu.</p>}
             </Groupe>
 
             <Groupe titre="Si un rappel n'arrive pas (OnePlus)">

@@ -7,10 +7,13 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
+import android.widget.TextClock;
 import android.widget.TextView;
 
 /**
@@ -56,26 +59,56 @@ public class AlarmeActivity extends Activity {
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
     private void dessiner(Intent i) {
-        tache = i.getStringExtra("tache");
-        if (tache == null) { finish(); return; }
+        String demandee = i.getStringExtra("tache");
+        if (demandee == null) { finish(); return; }
+        if (demandee.equals(tache)) return; // rappel suivant de la même tâche : l'écran est déjà là, on ne le redessine pas
+        tache = demandee;
         String titre = i.getStringExtra("titre"), texte = i.getStringExtra("texte");
+        titre = titre == null ? "" : titre.replace("🔔", "").trim(); // la cloche est déjà dessinée
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setGravity(Gravity.CENTER);
-        page.setPadding(dp(28), dp(48), dp(28), dp(48));
-        page.setBackgroundColor(Color.parseColor("#F4F3EF"));
+        page.setPadding(dp(28), dp(56), dp(28), dp(40));
+        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor("#0B2F24"), Color.parseColor("#1F7A5C")}));
 
-        page.addView(ligne(titre == null ? "" : titre, 28, true, "#1B211F"));
-        TextView detail = ligne(texte == null ? "" : texte, 16, false, "#66706C");
-        detail.setPadding(0, dp(10), 0, dp(40));
+        TextClock heure = new TextClock(this);
+        heure.setFormat24Hour("HH:mm");
+        heure.setFormat12Hour("HH:mm");
+        heure.setTextSize(60);
+        heure.setTextColor(Color.WHITE);
+        heure.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        heure.setGravity(Gravity.CENTER);
+        page.addView(heure);
+
+        // L'animation prend toute la place libre au milieu
+        page.addView(new OndesView(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView nom = ligne(titre, 28, true, "#FFFFFF");
+        nom.setMaxLines(4);
+        nom.setEllipsize(TextUtils.TruncateAt.END);
+        page.addView(nom);
+        TextView detail = ligne(texte == null ? "" : texte, 16, false, "#C4E6D8");
+        detail.setPadding(0, dp(8), 0, dp(16));
         page.addView(detail);
-        page.addView(bouton("Fait", "#1F7A5C", "#FFFFFF", "fait", 0));
-        page.addView(bouton("Dans 10 min", "#E1EFE9", "#1F7A5C", "reporter", 10));
-        page.addView(bouton("Dans 30 min", "#E1EFE9", "#1F7A5C", "reporter", 30));
-        page.addView(bouton("Dans 1 heure", "#E1EFE9", "#1F7A5C", "reporter", 60));
-        page.addView(bouton("Annuler la tâche", "#F4F3EF", "#C23B34", "annuler", 0));
+
+        View fait = bouton("Fait", 18, "#FFFFFF", "#1F7A5C", "fait", 0);
+        page.addView(fait, rang());
+        LinearLayout rangee = new LinearLayout(this);
+        rangee.addView(bouton("+10 min", 16, "#2EFFFFFF", "#FFFFFF", "reporter", 10), colonne(0));
+        rangee.addView(bouton("+30 min", 16, "#2EFFFFFF", "#FFFFFF", "reporter", 30), colonne(10));
+        rangee.addView(bouton("+1 h", 16, "#2EFFFFFF", "#FFFFFF", "reporter", 60), colonne(10));
+        page.addView(rangee);
+        View annuler = bouton("Annuler la tâche", 16, "#00FFFFFF", "#FFC2BB", "annuler", 0);
+        page.addView(annuler, rang());
         setContentView(page);
+
+        // Les textes et les boutons montent doucement, l'un après l'autre (toujours visibles, même sans animation)
+        View[] arrivent = {nom, detail, fait, rangee, annuler};
+        for (int n = 0; n < arrivent.length; n++) {
+            arrivent[n].setTranslationY(dp(28));
+            arrivent[n].animate().translationY(0f).setStartDelay(n * 45L).setDuration(320L).setInterpolator(new DecelerateInterpolator(2f)).start();
+        }
     }
 
     private TextView ligne(String s, int taille, boolean gras, String couleur) {
@@ -88,20 +121,31 @@ public class AlarmeActivity extends Activity {
         return t;
     }
 
-    private View bouton(String s, String fond, String couleur, final String quoi, final int minutes) {
-        TextView t = ligne(s, 18, true, couleur);
+    /** Toute la largeur, 58 dp de haut, espacé de ce qui précède. */
+    private LinearLayout.LayoutParams rang() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58));
+        p.setMargins(0, dp(10), 0, 0);
+        return p;
+    }
+
+    /** Un tiers de la rangée « +10 min · +30 min · +1 h ». */
+    private LinearLayout.LayoutParams colonne(int margeGauche) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        p.setMargins(dp(margeGauche), 0, 0, 0);
+        return p;
+    }
+
+    private View bouton(String s, int taille, String fond, String couleur, final String quoi, final int minutes) {
+        TextView t = ligne(s, taille, true, couleur);
         GradientDrawable forme = new GradientDrawable();
         forme.setColor(Color.parseColor(fond));
-        forme.setCornerRadius(dp(18));
+        forme.setCornerRadius(dp(20));
         t.setBackground(forme);
         t.setClickable(true);
         t.setOnClickListener(v -> {
             RappelsNatifs.repondre(this, tache, quoi, minutes);
             finish();
         });
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58));
-        p.setMargins(0, dp(10), 0, 0);
-        t.setLayoutParams(p);
         return t;
     }
 }

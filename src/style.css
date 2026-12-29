@@ -396,8 +396,9 @@ section.arrive { animation: monter 280ms var(--sortie) backwards; }
 .rapport ul { padding-left: 20px; margin: 6px 0; }
 
 /* ---------- Réglages ---------- */
-.onglets-reglages { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 4px 8px 10px; border-bottom: 1px solid var(--trait); }
-.onglet-reglage { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 0; border-radius: 14px; font-size: 11.5px; font-weight: 500; color: var(--gris); min-height: 56px; }
+.onglets-reglages { flex-shrink: 0; display: flex; gap: 2px; padding: 4px 8px 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--trait); }
+.onglets-reglages::-webkit-scrollbar { display: none; }
+.onglet-reglage { flex: 1 0 auto; min-width: 48px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 3px; border-radius: 14px; font-size: 11.5px; font-weight: 500; color: var(--gris); min-height: 56px; }
 .onglet-reglage svg { color: var(--ton); }
 .onglet-reglage.actif { background: var(--ton-clair); color: var(--ton); font-weight: 600; }
 .page-reglage { padding-top: 4px; animation: monter 200ms var(--sortie) backwards; }
@@ -524,3 +525,15 @@ button.ligne:active, .voir-tout:active, .ligne-reglage.bouton:active, .tache-fai
 @keyframes d-crayon-entre { from { opacity: 0; transform: translate(14.6px, 7.3px); } to { opacity: 1; transform: translate(9.6px, 12.3px); } }
 @keyframes d-crayon { 0% { opacity: 1; transform: translate(9.6px, 12.3px); } 34% { opacity: 1; transform: translate(11.8px, 14.5px); } 100% { opacity: 1; transform: translate(16.2px, 9.5px); } }
 @keyframes d-crayon-sort { from { opacity: 1; transform: translate(16.2px, 9.5px); } to { opacity: 0; transform: translate(19.2px, 6.5px); } }
+
+/* ---------- Écran d'alarme (aperçu ; sur le téléphone : AlarmeActivity.java) ---------- */
+.alarme { position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; padding: 56px 28px 36px; text-align: center; color: #fff; background: linear-gradient(#0B2F24, #1F7A5C); }
+.alarme time { font-size: 60px; font-weight: 300; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.alarme canvas { flex: 1; min-height: 140px; width: 100%; }
+.alarme h2 { font-size: 28px; line-height: 1.2; letter-spacing: -.02em; margin: 0; }
+.alarme p { margin: 8px 0 26px; font-size: 16px; color: #C4E6D8; }
+.alarme button { min-height: 58px; border-radius: 20px; font-size: 18px; font-weight: 700; text-align: center; }
+.alarme .fait { background: #fff; color: #1F7A5C; }
+.alarme .plus-tard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.alarme .plus-tard button { background: rgba(255, 255, 255, .18); font-size: 16px; }
+.alarme .annuler { margin-top: 8px; color: #FFC2BB; font-size: 16px; font-weight: 600; }
