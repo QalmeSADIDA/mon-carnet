@@ -3,14 +3,15 @@ import { render } from 'preact'
 import { useEffect, useState, useRef } from 'preact/hooks'
 import {
   ClipboardList, Wallet, Handshake, ChartNoAxesColumn, History, Settings, Moon, Sun, Eye, EyeOff, CloudOff, Plus, Bell, LayoutGrid, Palette,
-  User, BedDouble, Lock, Play, Check, ChevronRight, CircleCheck, CircleAlert, Download, NotebookPen, Hourglass, RefreshCw, Volume1, Volume2,
+  User, BedDouble, Lock, Play, Check, ChevronRight, CircleCheck, CircleAlert, Download, NotebookPen, Fingerprint, ScanFace, LockOpen, Hourglass, RefreshCw, Volume1, Volume2,
 } from 'lucide-preact'
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import './style.css'
 import { DEMO, VERSION } from './config.js'
 import { useCarnet, synchroniser, ecouterTempsReel, supabase, sessionGardee, onChange, getEtat, viderCache, instantane, restaurer } from './store.js'
 import { planifierNotifications, surClicNotification, natif, etatAlarmesExactes, autoriserAlarmesExactes, notificationTest, calculerNotifications } from './notifs.js'
-import { deverrouiller, surveillerVerrou } from './lock.js'
+import { deverrouiller, surveillerVerrou, lireVerrou, verrouActif, changerVerrou, visageAnnonce } from './lock.js'
+import { Demarrage } from './demarrage.jsx'
 import { chercherMiseAJour, installerMiseAJour } from './update.js'
 import { FeuilleSommeil, FeuilleRapport } from './sommeilUI.jsx'
 import { ReglagesWidget } from './widgetApercu.jsx'
@@ -100,9 +101,9 @@ function Connexion() {
 }
 const traduire = (m) => (/Invalid login/i.test(m) ? 'Email ou mot de passe incorrect.' : /not confirmed/i.test(m) ? "Ton email n'est pas encore confirmé : ouvre le mail de confirmation." : /already registered/i.test(m) ? 'Ce compte existe déjà : touche « Se connecter ».' : m)
 
-function Verrou({ onOuvert }) {
+function Verrou({ pret, onOuvert }) {
   const essayer = async () => { if (await deverrouiller()) onOuvert() }
-  useEffect(() => { essayer() }, [])
+  useEffect(() => { if (pret) essayer() }, [pret]) // après l'animation du logo
   return (
     <div class="connexion">
       <div class="logo"><Lock size={34} /></div>
@@ -331,6 +332,7 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
 
         {onglet === 'compte' && (
           <>
+            <ReglageVerrou />
             <Groupe titre="Synchronisation">
               <p class="aide">{DEMO ? 'Aperçu : données d’exemple, rien n’est enregistré en ligne.' : infos.enLigne ? `Synchronisé${infos.synchro ? ' à ' + infos.synchro.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}` : `Hors ligne : tes changements partiront dès le retour du réseau.`}</p>
               {!DEMO && <button class="btn-secondaire" onClick={() => synchroniser()}><RefreshCw size={18} /> Synchroniser maintenant</button>}
@@ -349,10 +351,50 @@ function Reglages({ onFermer, infos, maj, theme, ouvrir, data }) {
   )
 }
 
+// Choix du verrouillage à l'ouverture (Réglages → Compte)
+function ReglageVerrou() {
+  const [mode, setMode] = useState(lireVerrou())
+  const [visage, setVisage] = useState(true)
+  const [refus, setRefus] = useState(false)
+  useEffect(() => { visageAnnonce().then(setVisage) }, [])
+  const choisir = async (m) => {
+    if (m === mode) return
+    setRefus(false)
+    if (await changerVerrou(m)) { setMode(m); confirmer() } else setRefus(true)
+  }
+  const choix = [
+    { id: 'empreinte', icone: Fingerprint, nom: 'Empreinte', detail: 'Ou le code du téléphone' },
+    { id: 'visage', icone: ScanFace, nom: 'Visage', detail: visage ? 'Ou le code du téléphone' : 'Ton téléphone ne semble pas le proposer aux applis' },
+    { id: 'aucun', icone: LockOpen, nom: 'Aucun verrouillage', detail: "L'appli s'ouvre directement" },
+  ]
+  return (
+    <Groupe titre="Verrouillage à l'ouverture">
+      {choix.map((c) => (
+        <button key={c.id} class="ligne-reglage bouton" role="radio" aria-checked={mode === c.id} onClick={() => choisir(c.id)}>
+          <span class="son"><c.icone size={20} /><span>{c.nom}<small>{c.detail}</small></span></span>
+          {mode === c.id && <Check size={20} class="vert" />}
+        </button>
+      ))}
+      {refus && <p class="aide rouge">Pas changé : le téléphone n'a pas confirmé que c'est toi.</p>}
+      {mode === 'visage' && <p class="aide">Si Android te demande quand même l'empreinte, c'est que ton téléphone garde le visage pour son propre écran de verrouillage.</p>}
+    </Groupe>
+  )
+}
+
 function App() {
+  const [anime, setAnime] = useState(true) // animation du logo, seulement au lancement
+  return (
+    <>
+      <Carnet pret={!anime} />
+      {anime && <Demarrage onFini={() => setAnime(false)} />}
+    </>
+  )
+}
+
+function Carnet({ pret }) {
   const data = useCarnet()
   const [session, setSession] = useState(() => (DEMO ? { demo: true } : sessionGardee())) // tout de suite, sans attendre Internet
-  const [verrouille, setVerrouille] = useState(natif)
+  const [verrouille, setVerrouille] = useState(verrouActif)
   const [onglet, setOnglet] = useState('aujourdhui')
   const [ecran, setEcran] = useState(null)
   const [feuille, setFeuille] = useState(null)
@@ -434,7 +476,7 @@ function App() {
   }, [])
 
   if (!session) return <Connexion />
-  if (verrouille) return <Verrou onOuvert={() => setVerrouille(false)} />
+  if (verrouille) return <Verrou pret={pret} onOuvert={() => setVerrouille(false)} />
 
   // Le message du bas peut proposer « Annuler » (on remet la photo d'avant)
   const toast = (texte, photo) => {

@@ -503,3 +503,24 @@ button.ligne:active, .voir-tout:active, .ligne-reglage.bouton:active, .tache-fai
 .minutes button { scroll-snap-align: start; white-space: nowrap; padding: 0 8px; min-width: calc((min(100vw, 560px) - 72px) / 3.35); border-radius: var(--rayon-petit); background: var(--vert-clair); color: var(--vert); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .minutes b { font-size: 16px; }
 .minutes small { color: var(--gris); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Animation du logo à l'ouverture (src/demarrage.jsx) ---------- */
+.demarrage { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--fond); transition: opacity 240ms var(--sortie); touch-action: none; }
+.demarrage.part { opacity: 0; pointer-events: none; }
+.demarrage-logo { width: 112px; height: 112px; border-radius: 34px; background: #1F7A5C; display: grid; place-items: center; animation: d-tuile 360ms var(--sortie) backwards; transition: transform 240ms var(--sortie); }
+.demarrage.part .demarrage-logo { transform: scale(1.08); }
+.demarrage-logo svg { width: 72px; height: 72px; overflow: visible; }
+.demarrage-nom { position: absolute; top: calc(50% + 78px); font-size: 22px; font-weight: 700; letter-spacing: -.02em; animation: d-nom 320ms var(--sortie) 760ms backwards; }
+.d-carnet { stroke-dasharray: 1; animation: d-trace 460ms cubic-bezier(.65, 0, .35, 1) 120ms backwards; }
+.d-anneau { animation: d-anneau 200ms var(--sortie) calc(420ms + var(--i) * 45ms) backwards; }
+/* La coche et le crayon avancent ensemble : même durée, même départ, même virage à 34 % du chemin */
+.d-coche { stroke-dasharray: 1; animation: d-coche 340ms linear 700ms backwards; }
+.d-crayon { opacity: 0; animation: d-crayon 340ms linear 700ms, d-crayon-entre 180ms var(--sortie) 520ms, d-crayon-sort 200ms ease-out 1040ms; }
+@keyframes d-tuile { from { opacity: 0; transform: scale(.86); } }
+@keyframes d-nom { from { opacity: 0; transform: translateY(8px); } }
+@keyframes d-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes d-anneau { from { opacity: 0; transform: translateX(-2px); } }
+@keyframes d-coche { 0% { stroke-dashoffset: 1; opacity: 1; } 34% { stroke-dashoffset: .682; } 100% { stroke-dashoffset: 0; } }
+@keyframes d-crayon-entre { from { opacity: 0; transform: translate(14.6px, 7.3px); } to { opacity: 1; transform: translate(9.6px, 12.3px); } }
+@keyframes d-crayon { 0% { opacity: 1; transform: translate(9.6px, 12.3px); } 34% { opacity: 1; transform: translate(11.8px, 14.5px); } 100% { opacity: 1; transform: translate(16.2px, 9.5px); } }
+@keyframes d-crayon-sort { from { opacity: 1; transform: translate(16.2px, 9.5px); } to { opacity: 0; transform: translate(19.2px, 6.5px); } }

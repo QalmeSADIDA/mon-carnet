@@ -245,6 +245,14 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
   « demain » s'affiche si ça passe minuit. Une tâche reportée n'est plus relancée (9/11/13/15 h) avant sa nouvelle heure (`src/notifs.js`).
 - **Règle de Mahmoud** : « rappelle-moi de prendre X avant de sortir du bureau » → tâche à **16:05**, `rappel_avant_min = 5` (donc un rappel à 16 h), `insister = true`.
 
+## Prochaine version 1.24 — PRÊTE sur `prochaine-version`, PAS sur `main` (29/12/2026)
+- **Correctif : appli bloquée sur le logo en 2G** (capture du 29/12, 16 h 44). `getSession()` attend le réseau quand la connexion a plus d'une heure. Maintenant l'appli s'ouvre avec
+  `sessionGardee()` (lue dans localStorage) ; retour à la page de connexion seulement si Supabase a effacé la session. `fetchAvecDelai` abandonne une demande sans réponse (20 s connexion, 60 s données),
+  une seule synchro à la fois, coches du widget et rappels traités avant d'attendre Internet, recherche de mise à jour aussi au retour dans l'appli. Ne jamais remettre d'attente réseau avant l'affichage.
+- **Animation du logo** (`src/demarrage.jsx`, `.demarrage` dans `style.css`) : carnet dessiné, crayon qui écrit la coche, ≈ 1,5 s, au lancement seulement ; toucher = passer ; absente si « réduire les animations ».
+- **Verrouillage au choix** (Réglages → Compte, `ReglageVerrou`, `src/lock.js`, localStorage `verrou`) : empreinte (défaut) / visage / aucun ; il faut s'identifier pour changer.
+  Android choisit lui-même empreinte ou visage : beaucoup de téléphones (dont sans doute son OnePlus) ne prêtent pas le visage aux applis.
+
 ## Version 2 (prévue environ un mois après l'installation)
 Plafonds par catégorie (alerte 80 % / 100 %), résumé automatique du 1er du mois, alerte au 3e report,
 synchro en arrière-plan quand l'appli est fermée. (Le widget est fait depuis la 1.6.)
