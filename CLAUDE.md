@@ -235,7 +235,7 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
 
 - **Changement d'onglet** (barre du bas et onglets des Réglages) : « tic » très discret + vibration de 12 ms (`confirmer('onglet')`), réglage « Aussi en changeant d'onglet ».
 
-## Prochaine version 1.23 — PRÊTE sur `prochaine-version`, PAS sur `main` (28/12/2026)
+## Mise à jour 1.23 (29/12/2026, envoyée sur « oui, lance la mise à jour » de Mahmoud)
 - **Insister** (toute tâche avec heure : formulaire, ou appui long → « Insister » ; colonne `taches.insister`). À l'heure dite : rappel normal chaque minute pendant 10 min,
   puis **sonnerie d'appel du téléphone en continu + écran d'alarme** (`AlarmeActivity`, plein écran si verrouillé) jusqu'à 30 min, puis rappel normal toutes les 5 min jusqu'à minuit ou une réponse.
   Essai : Réglages → Rappels → « Tâches qui insistent » (`essayerSonnerie`), avec l'autorisation plein écran d'Android 14+.
