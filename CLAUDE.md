@@ -227,7 +227,7 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
   avant, il fallait toucher une catégorie dans une fenêtre, et le widget ne notait rien. `remettreEnCours` et « Annuler » rendent l'argent.
 
 ## Mise à jour 1.22 (28/12/2026, envoyée sur « oui, lance la mise à jour » de Mahmoud)
-**Le webhook démarre parfois avec du retard** : le 28/12 les versions 1.0.29 et 1.0.30 sont sorties 5 à 15 min après, alors que les `check-runs` GitHub restaient vides. Après un push, regarder la table `versions` pendant 15 min avant de dire que ça n'a pas marché, et ne pas renvoyer un deuxième push (il fabrique deux fois).
+**Le webhook démarre parfois avec du retard** : le 28/12 les versions 1.0.29 et 1.0.30 sont sorties 5 à 15 min après, alors que les `check-runs` GitHub restaient vides. Le 29/12, 16 min d'attente. Après un push, regarder la table `versions` pendant 20 min avant de dire que ça n'a pas marché, et ne pas renvoyer un deuxième push (il fabrique deux fois).
 - **Reporter de 5 / 10 / 15 / 30 / 45 min / 1 h** (feuille `Reporter`, un toucher, sans raison ; tâches du jour, en retard ou sans date) : `reporterMinutes` (`src/store.js`).
   Part de maintenant, ou de l'heure prévue si elle est à venir. Rappel pile à la nouvelle heure (`rappel_avant_min` = 0, option « À l'heure » aussi dans le formulaire).
   Colonne `taches.avant_report` = heure et rappel d'origine, remis pour un autre jour ou la prochaine répétition. Ne compte pas dans `nb_reports`.
@@ -253,7 +253,7 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
 - **Verrouillage au choix** (Réglages → Compte, `ReglageVerrou`, `src/lock.js`, localStorage `verrou`) : empreinte (défaut) / visage / aucun ; il faut s'identifier pour changer.
   Android choisit lui-même empreinte ou visage : beaucoup de téléphones (dont sans doute son OnePlus) ne prêtent pas le visage aux applis.
 
-## Prochaine version 1.25 — PRÊTE sur `prochaine-version`, PAS sur `main` (29/12/2026)
+## Mise à jour 1.25 (29/12/2026, envoyée sur « oui » de Mahmoud)
 - **Sonneries des tâches qui insistent** : 6 mélodies originales en boucle (Aube, Soleil, Médina, Néon, Rétro, Alerte), `outils/fabriquer_sonneries.py` → `src/sons/sonnerie_*.ogg` + `res/raw/`.
   Choix dans Réglages → Rappels (`rappels_son.sonnerie`, défaut aube) ; un canal Android par sonnerie (`sonnerie_<id>`). Plus la sonnerie du téléphone. Jamais de vraies chansons (droits d'auteur).
 - **Écran d'alarme animé** : `AlarmeActivity` (fond vert, heure, cloche qui sonne) + `OndesView` (dessin) ; copie pour l'aperçu dans `src/alarme.jsx` : garder les deux identiques.
