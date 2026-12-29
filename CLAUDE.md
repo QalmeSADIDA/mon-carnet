@@ -245,7 +245,7 @@ Version 1.0.28. **Le webhook remarche** : un push sur `main` sans `[skip ci]` la
   « demain » s'affiche si ça passe minuit. Une tâche reportée n'est plus relancée (9/11/13/15 h) avant sa nouvelle heure (`src/notifs.js`).
 - **Règle de Mahmoud** : « rappelle-moi de prendre X avant de sortir du bureau » → tâche à **16:05**, `rappel_avant_min = 5` (donc un rappel à 16 h), `insister = true`.
 
-## Prochaine version 1.24 — PRÊTE sur `prochaine-version`, PAS sur `main` (29/12/2026)
+## Mise à jour 1.24 (29/12/2026, envoyée sur « oui, lance la mise à jour » de Mahmoud)
 - **Correctif : appli bloquée sur le logo en 2G** (capture du 29/12, 16 h 44). `getSession()` attend le réseau quand la connexion a plus d'une heure. Maintenant l'appli s'ouvre avec
   `sessionGardee()` (lue dans localStorage) ; retour à la page de connexion seulement si Supabase a effacé la session. `fetchAvecDelai` abandonne une demande sans réponse (20 s connexion, 60 s données),
   une seule synchro à la fois, coches du widget et rappels traités avant d'attendre Internet, recherche de mise à jour aussi au retour dans l'appli. Ne jamais remettre d'attente réseau avant l'affichage.
